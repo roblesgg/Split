@@ -47,7 +47,8 @@ Cinco widgets de cristal que se estiran, se encogen y se dan la vuelta al tocarl
 ## Descárgala
 
 - **Android:** baja `split.apk` de la [última versión](https://github.com/roblesgg/split/releases/latest) y ábrelo. A partir de ahí, la app te avisa cuando hay otra nueva y se actualiza sin perder nada.
-- **Ordenador:** descarga el repositorio y abre `index.html`. Ya está. Se adapta a cualquier pantalla.
+- **iPhone:** abre [split.dripdev.dev](https://split.dripdev.dev) en Safari, toca Compartir y «Añadir a pantalla de inicio». Hazlo antes de apuntar nada.
+- **Ordenador:** abre [split.dripdev.dev](https://split.dripdev.dev). Puedes instalarla desde el propio navegador, y funciona sin conexión.
 
 ## Hecho con
 

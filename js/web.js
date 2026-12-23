@@ -27,6 +27,10 @@
   /* Cómo se llama el sitio donde están tus datos. */
   function aqui() { return !hay ? "este móvil" : ios ? "este iPhone" : /Android/.test(navigator.userAgent) ? "este móvil" : "este ordenador"; }
 
+  /* La misma web contesta también en las direcciones que pone Firebase, y lo
+     guardado en una no se ve en la otra: que nadie empiece en la que no es. */
+  if (hay && /^split-f3853\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) location.replace("https://split.dripdev.dev/");
+
   function repinta() { if (window.App && window.App.actual && window.App.actual()) window.App.repinta(); }
 
   /* Chrome y Edge avisan de que se puede instalar; Safari no, se explica. */

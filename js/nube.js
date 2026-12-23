@@ -25,6 +25,11 @@
     messagingSenderId: "217348067079",
     appId: "1:217348067079:web:5cb27342193d7372f93fa2"
   };
+  /* En su propia web se entra sin salir de ella: hace falta en el iPhone, que
+     no deja pasar nada de una dirección a otra. */
+  var CASA = "split.dripdev.dev";
+  if (location.hostname === CASA) CONFIG.authDomain = CASA;
+
   /* A quién va dirigido el permiso que da Google en el móvil. */
   var CLIENTE_GOOGLE = "217348067079-grfjfi74f9tsreirfcco6mn3531mk1n4.apps.googleusercontent.com";
 

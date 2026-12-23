@@ -16,6 +16,9 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   /* Lo de fuera y lo de entrar con Google (/__/) va directo a la red. */
   if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.includes("/__/")) return;
-  const que = e.request.mode === "navigate" ? "index.html" : e.request;
+  /* La app vive en la raíz. Lo demás, como /descargar, no es suyo. */
+  const pag = e.request.mode === "navigate";
+  if (pag && !/^\/(index\.html)?$/.test(u.pathname)) return;
+  const que = pag ? "index.html" : e.request;
   e.respondWith(caches.open(VERSION).then((c) => c.match(que, { ignoreSearch: true })).then((r) => r || fetch(e.request)));
 });

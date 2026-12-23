@@ -25,6 +25,8 @@ console.log("\nsplit — pruebas");
  ["Borrar una cuenta", "./cuentas"],
  ["Las de dentro", "./subcategorias"],
  ["El panel de cada cuenta", "./paneles"],
+ ["Lo que dice el banco", "./banco"],
+ ["Leer el aviso de un banco", "./lector"],
  ["La migración", "./migracion"],
  ["Que no se pierda nada", "./respaldo"]].forEach(function (par) {
   console.log("\n" + par[0]);

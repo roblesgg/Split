@@ -51,6 +51,22 @@
             android:name=".WidgetAcciones"
             android:exported="false" />
 
+        <!-- Lee los avisos del banco, solo si le das permiso en los ajustes de
+             Android y solo de las apps que elijas. La clave de permiso hace que
+             nadie más que el sistema pueda engancharse a él. -->
+        <service
+            android:name=".BancoServicio"
+            android:label="@string/banco_servicio"
+            android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".BancoAcciones"
+            android:exported="false" />
+
         <!-- Los widgets de la pantalla de inicio. Exportados a la fuerza:
              quien los coloca y los repinta es el lanzador del sistema, que
              es otra app. Lo único que hacen es pintar lo que la app deja
@@ -123,6 +139,14 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
     </application>
+
+    <!-- Para enseñar tus apps y que digas cuáles son de tu banco. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <!-- Permissions -->
 

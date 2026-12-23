@@ -225,8 +225,8 @@
       var hoy = S.ymd(new Date()), kind = p.kind || "out", c = p.categoryId && S.catExacta(p.categoryId);
       return { ver: null, abierto: null, d: {
         kind: kind, amount: p.importe || "", categoryId: c && c.kind === kind ? c.id : primera(kind),
-        accountId: cta, toAccountId: segundaCuenta(cta), note: "", memo: "", date: hoy, time: ahora(),
-        ciclo: cicloPropuesto(hoy), tags: [], attachments: [], fotos: [], apartadoId: null,
+        accountId: cta, toAccountId: S.cuentaPorId(p.toAccountId) ? p.toAccountId : segundaCuenta(cta),
+        note: p.note || "", memo: "", date: p.date || hoy, time: p.time || ahora(), ciclo: cicloPropuesto(p.date || hoy), tags: [], attachments: [], fotos: [], apartadoId: null,
         reparto: false, trozos: {}, repite: "" } };
     },
 
@@ -283,7 +283,7 @@
           P.seg([["out", "Gasto"], ["in", "Ingreso"], ["transfer", "Traspaso"]], d.kind, "ap-tipo", "tipo", "seg--x") +
           '</div>' + P.red("close", "Cerrar", "volver") + '</div>' +
         '<div class="lleno__m">' + P.tecleada(A.textoImporte(d.amount), "€", 84, !d.amount) +
-          '<p class="bajo" data-c>' + esc(seQueda(d)) + '</p></div>' +
+          '<p class="bajo" data-c>' + esc((p.banco && d.note ? d.note + ", " + A.diaEnFrase(d.date) + ". " : "") + seQueda(d)) + '</p></div>' +
         '<div class="apunta__zona">' + zona + '</div>' +
         '<div class="apunta__datos">' + P.fichas([
           linea("cta", S.nombreCuenta(d.accountId)),
@@ -307,7 +307,7 @@
 
   function guarda(d) {
     if (!valido(d)) return;
-    var puestos = [], rec = null, v = A.valorImporte(d.amount);
+    var puestos = [], rec = null, v = A.valorImporte(d.amount), banco = A.actual().p.banco;
     if (d.kind === "in" && d.reparto) {
       S.cuentasVivas().forEach(function (a) {
         var x = A.valorImporte(d.trozos[a.id]);
@@ -323,6 +323,12 @@
       puestos.push(S.addTx(o));
       if (d.repite) rec = programar(d, o);
     }
+    /* Viene de un aviso del banco: se queda con su id, para que ese aviso
+       no se pueda apuntar otra vez, y sale de la lista de espera. */
+    if (banco && puestos.length) {
+      puestos[0].id = banco.id;
+      if (S.save()) A.bancoHecho(banco.id);
+    }
     var aviso = A.vigilarLimites();
     U.haptic("success");
     A.vuelve();
@@ -332,6 +338,7 @@
       onAction: function () {
         puestos.forEach(function (t) { S.deleteTx(t.id); });
         if (rec) { S.deleteRecurring(rec.id); A.sincronizarAvisos(); }
+        if (banco) A.bancoDevuelve(banco);
         A.vigilarLimites();
         A.repinta();
       }

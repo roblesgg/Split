@@ -274,7 +274,8 @@
         ve("programados");
         A.abrirAviso({ pendiente: que.pendiente || null, rec: que.id || null,
                        posponer: !!que.posponer });
-      } else if (que.abrir === "pagos") ve("programados");
+      } else if (que.abrir === "banco") A.abrirBanco(que.id);
+      else if (que.abrir === "pagos") ve("programados");
       else if (que.abrir === "limites") ve("limites");
       else if (que.abrir === "cuenta") {
         ve(RAIZ);

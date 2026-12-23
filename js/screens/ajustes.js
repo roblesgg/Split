@@ -38,7 +38,8 @@
           linea("cuadros", "Categorías", String(S.categoriasMadre("out").length + S.categoriasMadre("in").length), "ve", "categorias") +
           linea("calendar", "Tu mes", "Empieza el " + S.diaDeCorte(), "ve", "tumes") +
           linea("target", "Metas", String(S.state.goals.length), "ve", "metas") +
-          linea("bell", "Avisos", "A las " + S.ajuste("hora").replace(/^0/, ""), "ve", "avisos"), "panel--0") +
+          linea("bell", "Avisos", "A las " + S.ajuste("hora").replace(/^0/, ""), "ve", "avisos") +
+          (window.Banco && window.Banco.hay() ? linea("wallet", "Avisos del banco", window.Banco.estado.permiso && Object.keys(window.Banco.estado.apps).length ? "Leyendo" : "Sin poner", "ve", "banco") : ""), "panel--0") +
         P.seg([["light", "Claro"], ["dark", "Oscuro"], ["auto", "Como el móvil"]], S.getTheme(), "tema", "tema") +
         P.h2("Seguridad") + P.panel(
           linea("lock", "Bloqueo", S.ajuste("bloqueo") ? (S.ajuste("huella") && A.hayHuella() ? "Huella y PIN" : "PIN") : "Sin bloqueo", "ve", "bloqueo") +

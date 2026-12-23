@@ -189,6 +189,11 @@
     gastosFrecuentes: D.gastosFrecuentes,
     recogerRapidos: D.recogerRapidos,   /* lo apuntado desde el widget */
 
+    /* lo que dice el banco: qué propone y cómo se apunta */
+    comercios: D.comercios, loQueYaTengo: D.loQueYaTengo, categoriaDe: D.categoriaDe,
+    yaApuntado: D.yaApuntado, programadoDe: D.programadoDe,
+    propuestaDelBanco: D.propuestaDelBanco, apuntarDelBanco: D.apuntarDelBanco,
+
     /* cola de confirmación */
     pendientes: pendientes,
     pendientesDeHoy: pendientesDeHoy,   /* los que toca preguntar hoy */

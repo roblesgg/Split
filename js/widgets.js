@@ -97,6 +97,10 @@
       frecuentes: S.gastosFrecuentes(3).map(function (g) {
         return { nota: g.nota, importe: cent(g.importe), cat: g.cat, cuenta: g.cuenta };
       }),
+      /* Para preguntar «¿Lo apunto en Comida?» con la app cerrada. */
+      comercios: S.comercios(),
+      tengo: S.loQueYaTengo().map(function (x) { return { nota: x.nota, cent: cent(x.importe), entra: x.entra }; }),
+      nombres: S.state.categories.filter(function (c) { return c.kind === "out"; }).map(function (c) { return { id: c.id, nombre: c.name }; }),
       cats: window.App.categoriasPorUso("out").slice(0, 12).map(function (c) {
         return { id: c.id, nombre: c.name, trazos: trazos(S.catIcon(c)) };
       })

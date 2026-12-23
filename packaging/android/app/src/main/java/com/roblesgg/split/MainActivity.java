@@ -60,6 +60,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetsPlugin.class);
         registerPlugin(CopiaPlugin.class);
         registerPlugin(SistemaPlugin.class);
+        registerPlugin(BancoPlugin.class);
 
         /* La marca se queda hasta que la app está pintada, y no más de cuatro
            segundos por si algo no cargara. */

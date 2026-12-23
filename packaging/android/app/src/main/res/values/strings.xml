@@ -16,4 +16,5 @@
     <string name="widget_proximo_desc">El siguiente cobro o pago, para dejarlo hecho</string>
     <string name="widget_acciones_nombre">Botones</string>
     <string name="widget_acciones_desc">Gasto, ingreso, traspaso y programados</string>
+    <string name="banco_servicio">Split, avisos del banco</string>
 </resources>

@@ -31,6 +31,12 @@
 .aviso-g__n { font-size: clamp(30px, 10vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -0.05em; white-space: nowrap; }
 .aviso-g .boton { min-height: 48px; border-radius: 24px; flex: none; }
 
+/* ---------- lo que cuenta el banco ---------- */
+
+.banco { padding-bottom: 16px; }
+.banco + .banco { margin-top: 10px; }
+.banco__p { margin: 0 2px 12px; font-size: 15px; line-height: 1.42; color: var(--suave); }
+
 .novedad__p { margin-top: 4px; font-size: 15px; line-height: 1.42; color: var(--suave); }
 .novedad .dos { margin-top: 14px; }
 

@@ -42,9 +42,13 @@ final class ColaGastos {
 
     /** Devuelve el id, o null si no se ha podido guardar. */
     static synchronized String poner(Context ctx, long cent, String cat, String cuenta, String nota) {
-        if (cent <= 0) return null;
         String id = "w" + Long.toString(System.currentTimeMillis(), 36)
                 + Integer.toString((int) (Math.random() * 46656), 36);
+        return poner(ctx, id, cent, cat, cuenta, nota, Dinero.hoy(), Dinero.hora()) ? id : null;
+    }
+
+    static synchronized boolean poner(Context ctx, String id, long cent, String cat, String cuenta, String nota, String fecha, String hora) {
+        if (cent <= 0 || tiene(ctx, id)) return false;
         try {
             JSONObject g = new JSONObject();
             g.put("id", id);
@@ -52,14 +56,23 @@ final class ColaGastos {
             g.put("cat", cat == null ? "" : cat);
             g.put("cuenta", cuenta == null ? "" : cuenta);
             g.put("nota", nota == null ? "" : nota);
-            g.put("fecha", Dinero.hoy());
-            g.put("hora", Dinero.hora());
+            g.put("fecha", fecha);
+            g.put("hora", hora);
             JSONArray l = lista(ctx);
             l.put(g);
-            return guardar(ctx, l) ? id : null;
+            return guardar(ctx, l);
         } catch (JSONException e) {
-            return null;
+            return false;
         }
+    }
+
+    static synchronized boolean tiene(Context ctx, String id) {
+        JSONArray l = lista(ctx);
+        for (int i = 0; i < l.length(); i++) {
+            JSONObject g = l.optJSONObject(i);
+            if (g != null && g.optString("id").equals(id)) return true;
+        }
+        return false;
     }
 
     static synchronized boolean quitar(Context ctx, Set<String> ids) {

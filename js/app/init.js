@@ -24,14 +24,21 @@
   function recogerDelWidget() {
     if (!window.Widgets) return;
     window.Widgets.recoger().then(function (l) {
+      mirarBanco();
       if (!l.length) return;
       var aviso = A.vigilarLimites();
       A.repinta();
       A.alDesbloquear(function () {
         U.toast(aviso || (l.length === 1 ? "Añadido: " + (l[0].note || S.catById(l[0].categoryId).name) + ", " + A.dinero(l[0].amount)
-                                         : "Añadidos " + l.length + " gastos del widget"), { duration: 4500 });
+                                         : "Añadidos " + l.length + " gastos"), { duration: 4500 });
       });
     });
+  }
+
+  /* Lo que haya contado el banco. Después de lo del widget, que puede traer
+     ya apuntado uno de los que esperaban. */
+  function mirarBanco() {
+    if (window.Banco) window.Banco.mira().then(function (cambia) { if (cambia) A.repinta(); });
   }
 
   /* El tamaño de letra del móvil agranda el texto sin agrandar la caja.

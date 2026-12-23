@@ -168,7 +168,7 @@
       return '<header class="cab cab--casa"><h1 class="cab__t">Todo tu dinero</h1>' + P.ojo() +
           P.red("ajustes", "Ajustes", "ve", "ajustes") + '</header>' +
         P.gorda(A.ui.oculto ? "••••••" : S.money(S.saldoTotal())) +
-        novedad() +
+        novedad() + (A.delBanco ? A.delBanco() : "") +
         '<div class="rejilla rejilla--3">' + uno + dos + tres + '</div>';
     }
   });

@@ -163,7 +163,7 @@
   /* Lo que en el móvil sube desde abajo, aquí sale en medio. */
   .hoja { inset: 0; margin: auto; height: fit-content; max-width: 440px; max-height: calc(100% - 60px); padding-top: 14px; border-radius: 38px; }
   .hoja__asa { display: none; }
-  .toast-stack { left: calc(var(--menu) + 24px); }
+  .app .toast-stack, .app[data-llena] .toast-stack { left: calc(var(--menu) + 24px + var(--lado)); right: auto; top: auto; bottom: 28px; margin: 0; width: 460px; }
 
   /* ---------- movimientos ---------- */
 

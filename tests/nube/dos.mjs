@@ -145,7 +145,8 @@ const C = await movil("Ana");
 await C.evaluate(() => { Store.clearAll(); App.abre("compartidas"); }); await C.waitForTimeout(600);
 await a(C, "co-correo"); await C.locator('[data-a="en-modo"][data-v="entrar"]').click(); await C.waitForTimeout(500); await pon(C, "en-correo", "ana@ejemplo.com"); await pon(C, "en-clave", "mala-mala"); await a(C, "en-ok");
 es("una contraseña mala lo dice", await espera(C, () => /no son esos/.test(document.body.innerText)), true);
-await pon(C, "en-clave", "secreta1"); await a(C, "en-ok");
+/* El campo lleva el cursor al final al tocarlo: se vacía antes. */
+await C.locator('[data-i="en-clave"]').click(); await C.keyboard.press("Control+a"); await C.keyboard.type("secreta1"); await a(C, "en-ok");
 es("entra y le ofrece la suya", await espera(C, () => /Traerla aquí/.test(document.body.innerText)), true);
 await C.waitForTimeout(500); await foto(C, "movil-nuevo");
 if (mal) console.log(JSON.stringify(await C.evaluate(async () => ({ pag: App.actual().id, e: App.actual().e, yo: Comp.yo(), t: document.body.innerText.slice(-600), o: await new Promise((r) => r(Comp.otras())).then((x) => x.length, (x) => String(x.code) + x.message) }))), C.fallos);

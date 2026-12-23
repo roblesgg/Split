@@ -134,17 +134,21 @@
     C.compartidas().forEach(function (a) { subeUna(a.compartida); });
   }
 
+  function cuantos(r, k) { return r.pon.length + r.quita.length + (r.ini != null ? 1 : 0) + k.pon.length + k.quita.length; }
+
   function subeUna(cid) {
     var g = ganchos[cid];
     if (creando[cid] || estado.fuera[cid] || estado.subiendo[cid] || !g || !g.alDia) return;
     var r = C.porSubir(cid), k = C.porSubirCosas(cid) || { pon: [], quita: [] };
     if (!r) return;
-    var f = C.ficha(cid), m = malos[cid] || {};
+    var f = C.ficha(cid), m = malos[cid] || {}, todos = cuantos(r, k);
     r.pon = r.pon.filter(function (x) { return m[x.id] !== x.h; });
     r.quita = r.quita.filter(function (id) { return m[id] !== "x"; });
     if (r.ini === m.ini) r.ini = null;
     k.pon = k.pon.filter(function (x) { return m[x.id] !== JSON.stringify(x.o); });
     k.quita = k.quita.filter(function (id) { return m[id] !== "x"; });
+    /* Lo que no pasó y ya no hace falta que pase no es un atasco. */
+    if (cuantos(r, k) === todos) delete estado.atasco[cid]; else estado.atasco[cid] = true;
     if (!r.pon.length && !r.quita.length && r.ini == null && !k.pon.length && !k.quita.length) return;
     r.pon.forEach(function (x) { x.por = f.sabidos[x.id] && x.por ? x.por : yo().uid; });
 
@@ -190,7 +194,6 @@
         return N.sube(cid, x).then(function () { C.subido(cid, x); }, function (e) {
           if (!/permission-denied|not-found|invalid-argument|failed-precondition/.test(e && e.code)) throw e;
           m[id] = h;
-          estado.atasco[cid] = true;
         });
       });
     };

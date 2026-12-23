@@ -105,7 +105,7 @@
     Object.keys(f.cats).forEach(function (k) { cogida[f.cats[k]] = 1; });
     var vale = function (x) { return llano(x.name) === n && !x.sistema && !cogida[x.id]; };
     c = D.categoriesOf(kind).find(function (x) { return vale(x) && (x.parentId || null) === madre; }) ||
-        D.categoriesOf(kind).find(vale) ||
+        D.categoriesOf(kind).find(function (x) { return vale(x) && !(madre && D.hijasDe(x.id).length); }) ||
         D.addCategory({ name: String(cat.n || "Categoría").slice(0, 24), kind: kind, icon: cat.i, color: cat.c, parentId: madre });
     f.cats[cat.k] = c.id;
     return c.id;
@@ -125,10 +125,10 @@
     if (!tras) {
       d.c = catASubir(f, t.categoryId, k);
       /* De qué apartado sale, para qué mes cuenta y de qué programado viene. */
-      var X = D.Compartir, ap = t.apartadoId && D.apartadoById(t.apartadoId);
-      if (ap && ap.accountId === a.id) d.a = X.idFuera("apa", ap.id, a.compartida);
+      var ap = t.apartadoId && D.apartadoById(t.apartadoId);
+      if (ap && ap.accountId === a.id && ap.id.indexOf("~") > 0) d.a = ap.id;
       if (t.ciclo) d.z = t.ciclo;
-      if (t.fromRecurring) d.r = X.idFuera("pro", t.fromRecurring, a.compartida);
+      if (t.fromRecurring && t.fromRecurring.indexOf("~") > 0) d.r = t.fromRecurring;
     }
     return d;
   }
@@ -171,6 +171,7 @@
       if (t.tras && t.por) { aqui[idNube(t, cid)] = 1; return; }   /* solo lo toca quien lo hizo */
       var id = idNube(t, cid), d = aNube(t, a, f), h = firma(d);
       aqui[id] = 1;
+      if (!(d.v > 0)) return;                                      /* un cero no es un movimiento para nadie más */
       if (f.sabidos[id] !== h) pon.push({ id: id, d: d, por: t.por || (f.autor || {})[id] || "", h: h });
     });
     /* Fuera de la nube, solo lo que borraste tú o lo que te has llevado a
@@ -269,7 +270,7 @@
         var X = D.Compartir, ap = d.a && t.kind === "out" ? X.aqui("apa", d.a, a) : null;
         if (ap) t.apartadoId = ap.id; else delete t.apartadoId;
         if (/^\d{4}-\d{2}$/.test(d.z || "")) t.ciclo = d.z; else delete t.ciclo;
-        if (typeof d.r === "string") { if (!t.fromRecurring || X.idFuera("pro", t.fromRecurring, cid) !== d.r) t.fromRecurring = X.idAqui("pro", d.r, a); }
+        if (typeof d.r === "string") t.fromRecurring = d.r.slice(0, 80);
         cambios++;
         if (nuevo && t.por) nuevos.push(t);
       }

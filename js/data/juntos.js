@@ -28,7 +28,6 @@
     var s = D.state;
     return (q === "pro" ? s.recurring : q === "lim" ? s.limites : q === "apa" ? s.apartados : q === "pen" ? s.pendientes : null) || [];
   }
-  function yo() { return (C.libro().yo || {}).uid || ""; }
 
   /* ---------- qué campos viajan, y de qué clase son ---------- */
 
@@ -56,28 +55,47 @@
     return (clase === "d" ? /^\d{4}-\d{2}-\d{2}$/ : clase === "m" ? /^\d{4}-\d{2}$/ : /^[a-z]{1,12}$/).test(v) ? v : undefined;
   }
 
-  /* ---------- el nombre de cada cosa en la nube ----------
-     Dos personas pueden tener un «rec-alquiler»: lleva detrás de quién es.
-     Lo que ha venido de la nube lleva además de qué cuenta. */
+  /* ---------- el nombre de cada cosa ----------
+     Dentro de un móvil basta con «rec-alquiler». Entre varios, no: tú mismo
+     puedes crear uno en el móvil y otro en el ordenador. Lo de una cuenta
+     compartida lleva detrás algo que no se repite, y ese es su nombre en
+     todas partes. */
 
-  function cola() { return "~" + C.huella(yo()).slice(0, 6); }
-  function idFuera(q, id, cid) {
-    if (q === "pen") return "p-" + id;
-    var fin = "." + cid;
-    if (id.length > fin.length && id.slice(-fin.length) === fin) return id.slice(0, -fin.length);
-    return (id.length > 60 ? "z" + C.huella(id) : id) + cola();
-  }
+  var DONDE = { pro: "recurring", lim: "limites", apa: "apartados", pen: "pendientes" };
+
+  function unico(x) { return x.id.indexOf("~") > 0; }
+  function idFuera(q, id) { return q === "pen" ? "p-" + id : id; }
   function idCat(k) { return "cat-" + C.huella(k); }
   function esSuya(q, x, a) {
     if (q === "lim") return Array.isArray(x.accountIds) && x.accountIds.length === 1 && x.accountIds[0] === a.id;
     return x.accountId === a.id && x.kind !== "transfer";
   }
   function aqui(q, fuera, a) {
-    return lista(q).find(function (x) { return esSuya(q, x, a) && idFuera(q, x.id, a.compartida) === fuera; }) || null;
+    return lista(q).find(function (x) { return idFuera(q, x.id) === fuera && esSuya(q, x, a); }) || null;
   }
-  function idAqui(q, fuera, a) {
-    var x = aqui(q, fuera, a);
-    return x ? x.id : q === "pen" ? fuera.slice(2) : fuera + "." + a.compartida;
+
+  /* Le cambia el nombre, aquí y en lo que habla de él. */
+  function llama(q, x, id) {
+    var era = x.id;
+    x.id = id;
+    if (q === "pro" || q === "apa") D.state.transactions.concat(lista("pen")).forEach(function (t) {
+      if (q === "pro" && t.fromRecurring === era) t.fromRecurring = id;
+      if (q === "apa" && t.apartadoId === era) t.apartadoId = id;
+    });
+  }
+  function azar() { return (Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 9)); }
+  function nombra(q, x) {
+    if (q === "pen" || unico(x)) return x;
+    llama(q, x, x.id.slice(0, 40) + "~" + azar());
+    return x;
+  }
+  /* Todo lo que cuelgue de la cuenta. Dice si ha tocado algo. */
+  function nombraTodo(a) {
+    var n = 0;
+    ["pro", "lim", "apa"].forEach(function (q) {
+      lista(q).forEach(function (x) { if (esSuya(q, x, a) && !unico(x)) { nombra(q, x); n++; } });
+    });
+    return n;
   }
 
   function ficha(cid) {
@@ -130,7 +148,7 @@
       if (v !== undefined) o[k] = v;
     });
     if (q === "pro" || q === "pen") o.c = clave(f, x.categoryId, x.kind);
-    if (q === "pen" && x.fromRecurring) o.r = idFuera("pro", x.fromRecurring, a.compartida);
+    if (q === "pen" && x.fromRecurring) o.r = x.fromRecurring;
     if (q === "lim" || q === "apa") o.cs = claves(f, x.categoryIds);
     if (q === "apa") {
       o.aportes = (x.aportes || []).map(unAporte).filter(Boolean);
@@ -155,7 +173,7 @@
     }
     if (q === "pen") {
       x.tags = x.tags || []; x.attachments = x.attachments || []; x.memo = x.memo || ""; x.createdAt = x.createdAt || Date.now();
-      if (o.r) x.fromRecurring = idAqui("pro", o.r, a);
+      if (o.r) x.fromRecurring = String(o.r).slice(0, 80);
     }
     if (q === "lim" || q === "apa") {
       x.name = x.name || (q === "lim" ? "Límite" : "Apartado");
@@ -224,15 +242,15 @@
     var o = junta(base, mio, suyo), cambia = !mio || texto(orden(o)) !== texto(orden(mio));
     if (cambia) {
       if (q === "cat") {
-        var p = { name: limpia("t", o.name), icon: limpia("t", o.icon), color: o.color };
-        if ((o.m || "") !== (mio.m || "")) p.parentId = deClave(f, o.m);
-        D.updateCategory(x.id, p);
+        /* Primero la madre: al entrar en ella coge su cara. */
+        if ((o.m || "") !== (mio.m || "")) D.updateCategory(x.id, { parentId: deClave(f, o.m) });
+        D.updateCategory(x.id, { name: limpia("t", o.name), icon: limpia("t", o.icon), color: o.color });
       } else {
         if (!x) {
-          x = { id: idAqui(q, id, a) };
+          x = { id: q === "pen" ? id.slice(2) : id };
           if (lista(q).some(function (y) { return y.id === x.id; })) return 0;
           if (q === "pen" && D.state.transactions.some(function (t) { return t.id === x.id; })) return 0;
-          var donde = { pro: "recurring", lim: "limites", apa: "apartados", pen: "pendientes" }[q];
+          var donde = DONDE[q];
           if (!Array.isArray(D.state[donde])) D.state[donde] = [];
           D.state[donde].push(x);
         }
@@ -267,7 +285,7 @@
     var x = q === "cat" || q === "cta" ? null : aqui(q, id, a);
     if (!x) return 0;
     if (q === "apa") D.state.transactions.forEach(function (t) { if (t.apartadoId === x.id) delete t.apartadoId; });
-    var donde = { pro: "recurring", lim: "limites", apa: "apartados", pen: "pendientes" }[q];
+    var donde = DONDE[q];
     D.state[donde] = D.state[donde].filter(function (y) { return y !== x; });
     return 1;
   }
@@ -280,7 +298,8 @@
   function porSubirCosas(cid) {
     C.atento();
     var a = C.local(cid), f = ficha(cid);
-    if (!a || !f.cosasListo || !yo()) return null;
+    if (!a || !f.cosasListo) return null;
+    if (nombraTodo(a)) D.save();
     var pon = [], quita = [], hay = {}, otra = {};
     var mira = function (q, id, o) {
       o = orden(o); hay[id] = 1;
@@ -289,7 +308,7 @@
     mira("cta", "cta", aFicha("cta", a, a, f));
     ["apa", "lim", "pro", "pen"].forEach(function (q) {
       lista(q).forEach(function (x) {
-        var id = idFuera(q, x.id, cid);
+        var id = idFuera(q, x.id);
         if (esSuya(q, x, a)) mira(q, id, aFicha(q, x, a, f)); else otra[id] = 1;
       });
     });
@@ -371,9 +390,9 @@
 
   D.idDeTurno = function (r, fecha, extra) {
     var a = D.cuentaPorId(r.accountId);
-    if (!a || !a.compartida || r.kind === "transfer" || !yo()) return null;
+    if (!a || !a.compartida || r.kind === "transfer") return null;
     var dia = D.ymd(fecha);
-    return "r" + C.huella(idFuera("pro", r.id, a.compartida) + "|" + (D.esDiario(r) || D.esSemanal(r) ? dia : dia.slice(0, 7)) + (extra ? "|extra" : ""));
+    return "r" + C.huella(nombra("pro", r).id + "|" + (D.esDiario(r) || D.esSemanal(r) ? dia : dia.slice(0, 7)) + (extra ? "|extra" : ""));
   };
 
   /* ============================================================
@@ -384,8 +403,8 @@
     var ids = q === "lim" ? x.accountIds || [] : [x.accountId];
     ids.forEach(function (id) {
       var a = D.cuentaPorId(id);
-      if (!a || !a.compartida || !esSuya(q, x, a) || !yo()) return;
-      var f = ficha(a.compartida), fuera = idFuera(q, x.id, a.compartida);
+      if (!a || !a.compartida || !esSuya(q, x, a)) return;
+      var f = ficha(a.compartida), fuera = idFuera(q, x.id);
       if (f.cosasFuera.indexOf(fuera) < 0) f.cosasFuera.push(fuera);
       C.guardaLibro();
     });
@@ -401,22 +420,25 @@
   var vacia = D.vaciarLimites;
   D.vaciarLimites = function () { lista("lim").forEach(function (x) { anota("lim", x); }); return vacia.apply(null, arguments); };
 
+  /* Lo que nace en una cuenta compartida nace con su nombre bueno. */
+  [["addRecurring", "pro"], ["addLimite", "lim"], ["addApartado", "apa"]].forEach(function (p) {
+    var antes = D[p[0]];
+    D[p[0]] = function () {
+      var x = antes.apply(null, arguments);
+      if (x && C.compartidas().some(function (a) { return esSuya(p[1], x, a); })) { nombra(p[1], x); D.save(); }
+      return x;
+    };
+  });
+  var empieza = C.empezar;
+  C.empezar = function (id) { var a = D.cuentaPorId(id); if (a) nombraTodo(a); return empieza.apply(null, arguments); };
+
   /* Al dejarla, lo que cuelga de ella se queda, con nombre nuevo: si algún
      día vuelves a entrar, lo que baje no se confunde con tu copia. */
   var suelta = C.soltar;
   C.soltar = function (cid) {
-    var a = C.local(cid), fin = "_" + Date.now().toString(36);
+    var a = C.local(cid);
     if (a) ["pro", "lim", "apa"].forEach(function (q) {
-      lista(q).forEach(function (x) {
-        if (!esSuya(q, x, a)) return;
-        var era = x.id;
-        x.id = era.replace(/[~_].*$/, "") + fin + Math.random().toString(36).slice(2, 5);
-        if (q === "lim") return;
-        D.state.transactions.concat(lista("pen")).forEach(function (t) {
-          if (q === "pro" && t.fromRecurring === era) t.fromRecurring = x.id;
-          if (q === "apa" && t.apartadoId === era) t.apartadoId = x.id;
-        });
-      });
+      lista(q).forEach(function (x) { if (esSuya(q, x, a)) llama(q, x, x.id.replace(/[~_].*$/, "") + "_" + azar()); });
     });
     return suelta.apply(null, arguments);
   };
@@ -427,7 +449,5 @@
   C.funde = funde;
   C.cosaSubida = cosaSubida;
   C.bajarCosas = bajarCosas;
-  C.idFuera = idFuera;
-  C.idAqui = idAqui;
   C.aqui = aqui;
 })();

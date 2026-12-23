@@ -80,7 +80,10 @@ function nube() {
       var s0 = n.subidas;
       l.forEach(function (m) { n.sube(m, cid); });
       l.forEach(function (m) { n.baja(m, cid); });
-      if (n.subidas === s0) return i;
+      if (n.subidas === s0 && !l.some(function (m) { return m.en(function (S, C) {
+        var r = C.porSubir(cid), k = C.porSubirCosas(cid);
+        return r && k && r.pon.length + r.quita.length + k.pon.length + k.quita.length;
+      }); })) return i;
     }
     return -1;
   };
@@ -371,8 +374,8 @@ function tres() {
           case 3: if ((x = uno(T))) S.updateTx(x.id, { amount: 1 + azar(900) }); break;
           case 4: if ((x = uno(T))) { delete puestos[x.note]; S.deleteTx(x.id); } break;
           case 5: S.corregirSaldo(a.id, azar(3000)); break;
-          case 6: x = azar(3) ? "out" : "in"; S.addRecurring({ kind: x, note: "p" + azar(6), amount: azar(200), categoryId: x === "in" ? "ingreso" : uno(K).id, accountId: a.id, day: 1 + azar(5), confirmar: !azar(2) }); S.runRecurring(); break;
-          case 7: if ((x = uno(R))) S.updateRecurring(x.id, azar(2) ? { amount: azar(500) } : { note: "n" + azar(9) }); break;
+          case 6: x = azar(3) ? "out" : "in"; S.addRecurring({ kind: x, note: "p" + azar(6), amount: 1 + azar(200), categoryId: x === "in" ? "ingreso" : uno(K).id, accountId: a.id, day: 1 + azar(5), confirmar: !azar(2) }); S.runRecurring(); break;
+          case 7: if ((x = uno(R))) S.updateRecurring(x.id, azar(2) ? { amount: 1 + azar(500) } : { note: "n" + azar(9) }); break;
           case 8: if ((x = uno(R)) && azar(2)) S.deleteRecurring(x.id); break;
           case 9: if ((x = uno(R)) && S.sePuedeAdelantar(x)) S.hacerTurno({ rec: x.id }, 5); break;
           case 10: if ((x = uno(P))) (azar(2) ? S.confirmarPendiente(x.id, 9) : S.descartarPendiente(x.id)); break;
@@ -393,6 +396,7 @@ function tres() {
   t.es("60 vueltas y siempre acaban iguales", [vuelta, malas, sinCalma], [60, 0, 0]);
   t.es("sin perder ni repetir un solo gasto", L.map(function (m) {
     var g = m.S.state.transactions.filter(function (y) { return /^g\d+-/.test(y.note); }).map(function (y) { return y.note; });
-    return [g.length, Object.keys(puestos).filter(function (k) { return g.indexOf(k) < 0; }).length];
-  }), L.map(function () { return [Object.keys(puestos).length, 0]; }));
+    var falta = Object.keys(puestos).filter(function (k) { return g.indexOf(k) < 0; }).length;
+    return [falta, g.length - g.filter(function (k, i) { return g.indexOf(k) === i; }).length];
+  }), L.map(function () { return [0, 0]; }));
 }

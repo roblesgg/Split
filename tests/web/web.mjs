@@ -117,6 +117,7 @@ for (const motor of cual) {
   await p.locator(".barra__mas").tap(); await p.waitForTimeout(700);
   await p.screenshot({ path: path.join(FOTOS, motor + "-ipad-apuntar.png") });
   es("están las teclas del importe", await p.locator('.tecla[data-v="7"]').isVisible());
+  es("y el botón de guardar cabe entero", await p.evaluate(() => { const b = document.querySelector('[data-a="ap-guarda"]').getBoundingClientRect(); return b.bottom <= innerHeight - 24; }));
   for (const t of ["8", ",", "2"]) await p.locator('.tecla[data-v="' + t + '"]').tap();
   await p.locator('[data-a="ap-guarda"]').tap(); await p.waitForTimeout(700);
   es("y se apunta", await p.evaluate(() => Store.state.transactions.some((t) => t.amount === 8.2)));

@@ -211,13 +211,14 @@
   .pant[data-pag="programados"] .con-linea .fila__pie { flex: none; width: 116px; margin: 0 !important; justify-content: flex-end; }
   .pant[data-pag="programados"] .pant__d { max-width: 1000px; margin-left: 0; }
 
-  /* Con un teclado delante, las teclas dibujadas sobran. */
+  /* Con ratón hay teclado: las teclas dibujadas sobran y las fichas pueden ocupar
+     varias filas. En un iPad tumbado se queda como en el móvil. */
   :root[data-raton="true"] .pant[data-pag="apuntar"] .teclas { display: none; }
-  .pant[data-pag="apuntar"] .tira { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding: 0; }
-  .pant[data-pag="apuntar"] .apunta__datos { flex-wrap: wrap; margin: 16px -8px 0; padding: 0; }
-  .pant[data-pag="apuntar"] .lleno__m { flex: 0 0 auto; padding: 34px 0 26px; }
-  .pant[data-pag="apuntar"] .lleno { height: auto; min-height: 100%; }
-  .pant[data-pag="apuntar"] .lleno > :last-child { margin-top: auto !important; padding-top: 18px; }
+  :root[data-raton="true"] .pant[data-pag="apuntar"] .tira { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding: 0; }
+  :root[data-raton="true"] .pant[data-pag="apuntar"] .apunta__datos { flex-wrap: wrap; margin: 16px -8px 0; padding: 0; }
+  :root[data-raton="true"] .pant[data-pag="apuntar"] .lleno__m { flex: 0 0 auto; padding: 34px 0 26px; }
+  :root[data-raton="true"] .pant[data-pag="apuntar"] .lleno { height: auto; min-height: 100%; }
+  :root[data-raton="true"] .pant[data-pag="apuntar"] .lleno > :last-child { margin-top: auto !important; padding-top: 18px; }
 
   .guia__d { max-width: 520px; justify-content: center; }
 }

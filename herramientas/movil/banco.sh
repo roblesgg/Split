@@ -16,10 +16,12 @@ web() { node "$D/web.js" "$1"; }
 avisa() { adb shell "cmd notification post -S bigtext -t '$1' $3 '$2'" >/dev/null; sleep 3; }
 cola() { adb shell run-as $P cat shared_prefs/split.banco.xml | sed 's/&quot;/"/g' | grep -o 'name="cola">.*</string>'; }
 dice() { if echo "$2" | grep -qE "$3"; then echo "  bien  $1"; else echo "  MAL   $1"; echo "        $2"; MAL=1; fi; }
-boton() { # pulsa un botón de la notificación por su texto
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null
+boton() { # pulsa lo que ponga eso; con un segundo dato, tira de ello hacia abajo
+  local MODO="${2:-}"; adb shell uiautomator dump /sdcard/u.xml >/dev/null
   local b; b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' '); set -- $b "$1"
-  [ $# -ge 5 ] && adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || echo "        no veo «${!#}»"
+  if [ $# -lt 5 ]; then echo "        no veo «${!#}»"; return; fi
+  local x=$(( ($1+$3)/2 )) y=$(( ($2+$4)/2 ))
+  if [ -n "$MODO" ]; then adb shell input swipe $x $y $x $((y+450)) 400; else adb shell input tap $x $y; fi
 }
 
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; conecta
@@ -37,6 +39,9 @@ web "Banco.guarda({apps:{'com.android.shell':{nombre:'Mi Banco',cuenta:Store.sta
 N0=$(web "Store.state.transactions.length" | grep -oE '[0-9]+' | tail -1)
 adb shell input keyevent 3; sleep 1
 
+# La barra limpia, para que el aviso salga solo y con sus botones a la vista.
+adb shell cmd statusbar expand-notifications; sleep 2; boton "Clear all"; sleep 2; adb shell cmd statusbar collapse; sleep 1
+
 avisa "BBVA" "Compra de 12,57 € en MERCADONA 0231 MURCIA. Saldo disponible: 1.234,56 €" dos
 dice "entiende la compra" "$(cola)" '"cent":1257.*"nota":"Mercadona"'
 avisa "BBVA" "Compra de 12,57 € en MERCADONA 0231 MURCIA. Saldo disponible: 1.234,56 €" dos
@@ -44,6 +49,8 @@ dice "el mismo aviso repetido no cuenta dos veces" "$(cola | grep -o '"id"' | wc
 avisa "BBVA" "Tu codigo es 445566 para la compra de 80,00 € en FNAC" tres
 dice "un código no es un gasto" "$(cola | grep -o '"id"' | wc -l)" '^1$'
 adb shell cmd statusbar expand-notifications; sleep 3; foto 30-pregunta
+adb shell uiautomator dump /sdcard/u.xml >/dev/null
+adb shell cat /sdcard/u.xml | grep -q 'text="Apuntar"' || { boton "Mercadona, 12,57 €" arrastra; sleep 2; foto 30b-abierta; }
 boton "Apuntar"; sleep 2; foto 31-apuntado
 dice "queda apuntado para la app" "$(adb shell run-as $P cat shared_prefs/split.cola.xml)" '1257.*comida'
 boton "Deshacer"; sleep 2

@@ -1049,6 +1049,17 @@ versiones nuevas.
 
 Para regenerarlo tras cambiar algo, mira `packaging/README.md`.
 
+### Lo que cuenta el banco
+
+`BancoServicio` oye los avisos solo de las apps elegidas, `LectorBanco` saca
+importe, sentido y sitio, y `AvisosBanco` guarda la espera **fuera de tus datos**:
+hasta que dices que sí no es un movimiento. La categoría la decide
+`js/data/banco.js` con lo último que pusiste en ese sitio.
+
+- Ante la duda no se apunta: sin categoría conocida el botón dice «Completar».
+- Un aviso que ya tenías, o que es de un programado, lo dice y cambia los botones.
+- Un aviso que se entienda mal se añade a `tests/lector.js` antes de arreglarlo.
+
 ### Widgets en la pantalla de inicio
 
 | Widget | Qué hace |

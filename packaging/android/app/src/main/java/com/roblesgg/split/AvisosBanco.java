@@ -247,6 +247,8 @@ final class AvisosBanco {
     }
 
     private static void sacar(Context ctx, String id, NotificationCompat.Builder b) {
+        /* Cada uno en su grupo: si Android los junta, esconde los botones. */
+        b.setGroup("banco-" + id);
         try { NotificationManagerCompat.from(ctx).notify(codigo(id), b.build()); }
         catch (SecurityException e) { /* sin permiso no se avisa, pero en la app está */ }
     }

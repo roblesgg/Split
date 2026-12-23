@@ -26,6 +26,8 @@
 
 **Los recibos se apuntan solos.** O te preguntan antes el importe, si cambia cada mes. Los puedes posponer, saltar o marcar como hechos antes de que toque.
 
+**Tu banco avisa y Split lo deja listo.** Lee los avisos de las apps que elijas, entiende cuánto y dónde, y te pregunta si lo apunta. Todo pasa en tu móvil.
+
 **Tu mes empieza cuando cobras.** Si cobras el 25, la app entera cuenta del 25 al 24.
 
 **Tus cifras, solo para ti.** Un ojo que las tapa todas, bloqueo con huella o PIN, y una copia que se guarda sola cada vez que cambias algo.

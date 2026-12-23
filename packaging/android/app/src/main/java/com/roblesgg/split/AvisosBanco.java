@@ -221,8 +221,11 @@ final class AvisosBanco {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(CANAL) != null) return;
-        /* Sin ruido: ya ha sonado el aviso del banco. */
-        NotificationChannel c = new NotificationChannel(CANAL, "Del banco", NotificationManager.IMPORTANCE_LOW);
+        /* Arriba, con los que importan y sus botones a mano, pero sin ruido:
+           ya ha sonado el aviso del banco. */
+        NotificationChannel c = new NotificationChannel(CANAL, "Del banco", NotificationManager.IMPORTANCE_DEFAULT);
+        c.setSound(null, null);
+        c.enableVibration(false);
         c.setDescription("Pregunta si apuntas lo que acaba de contar tu banco");
         nm.createNotificationChannel(c);
     }
@@ -243,7 +246,7 @@ final class AvisosBanco {
         return new NotificationCompat.Builder(ctx, CANAL)
                 .setSmallIcon(R.drawable.ic_aviso).setColor(ContextCompat.getColor(ctx, R.color.splitInk))
                 .setContentTitle(titulo).setContentText(texto).setAutoCancel(true).setOnlyAlertOnce(true)
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPriority(NotificationCompat.PRIORITY_LOW);
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPriority(NotificationCompat.PRIORITY_DEFAULT);
     }
 
     private static void sacar(Context ctx, String id, NotificationCompat.Builder b) {

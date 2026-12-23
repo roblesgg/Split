@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El signo de dividir, que es la marca de Split, en silueta: la barra de
+     estado de Android solo quiere la forma. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF" android:pathData="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 6a1.700 1.700 0 1 1 0 3.400a1.700 1.700 0 1 1 0-3.400zM12 14.600a1.700 1.700 0 1 1 0 3.400a1.700 1.700 0 1 1 0-3.400zM7.200 11h9.600a1 1 0 0 1 0 2H7.200a1 1 0 0 1 0-2z" android:fillType="evenOdd" />
+</vector>

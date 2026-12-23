@@ -1,69 +1,76 @@
 package com.roblesgg.split;
 
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
 import android.content.Context;
-import android.content.SharedPreferences;
-import android.os.Bundle;
-import android.widget.RemoteViews;
 
-import androidx.core.content.ContextCompat;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
- * El saldo de la cuenta con la que operas, en la pantalla de inicio.
- *
- * Cuál es esa cuenta no se pregunta al colocar el widget: es la que manda
- * en el Resumen, que la app ya recuerda de una vez para otra. Así hay un
- * solo sitio donde se elige la cuenta y el widget nunca enseña una
- * distinta de la que ves al abrir.
- *
- * El nombre de la cuenta va siempre delante del saldo: sin él, una cifra
- * suelta en la pantalla de inicio no dice de qué es.
+ * Todo tu dinero y tus cuentas. En una sola fila, la cuenta que más usas.
+ * El ojito tapa las cifras de todos los widgets a la vez.
  */
-public class SaldoWidget extends AppWidgetProvider {
+public class SaldoWidget extends WidgetBase {
 
-    @Override
-    public void onUpdate(Context ctx, AppWidgetManager am, int[] ids) {
-        for (int id : ids) pintar(ctx, am, id);
+    @Override int[] deSalida() { return new int[] { 340, 200 }; }
+
+    @Override String cuenta(Context ctx) {
+        return WidgetDatos.oculto(ctx) ? "Tu dinero, oculto"
+                : "Todo tu dinero, " + Dinero.entero(WidgetDatos.foto(ctx).optLong("total"));
     }
 
-    /** Al estirarlo o encogerlo hay que volver a pintar: cambia el layout. */
-    @Override
-    public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager am,
-                                          int id, Bundle nuevas) {
-        super.onAppWidgetOptionsChanged(ctx, am, id, nuevas);
-        pintar(ctx, am, id);
-    }
+    @Override void dibujar(Lienzo l) {
+        JSONObject f = WidgetDatos.foto(l.ctx);
+        JSONArray cuentas = f.optJSONArray("cuentas");
+        if (!f.optBoolean("hay") || cuentas == null || cuentas.length() == 0) { vacio(l); return; }
+        boolean tapado = WidgetDatos.oculto(l.ctx);
+        l.cristal(0, 0, l.w, l.h, 34);
 
-    static void pintar(Context ctx, AppWidgetManager am, int id) {
-        SharedPreferences p = WidgetDatos.prefs(ctx);
-        RemoteViews v = new RemoteViews(ctx.getPackageName(),
-                WidgetMedida.esCorto(am, id)
-                        ? R.layout.widget_saldo_corto
-                        : R.layout.widget_saldo);
+        boolean ojo = l.w >= 170, mas = l.w >= 250 && l.h >= 100;
+        float der = l.w - 16 - (ojo ? 44 : 0) - (mas ? 54 : 0);
 
-        boolean hay = p.getBoolean(WidgetDatos.HAY, false);
-
-        if (hay) {
-            v.setTextViewText(R.id.wsNombre, p.getString(WidgetDatos.CUENTA_NOMBRE, ""));
-            v.setTextViewText(R.id.wsSaldo, p.getString(WidgetDatos.CUENTA_SALDO, ""));
-            v.setTextViewText(R.id.wsTipo, p.getString(WidgetDatos.CUENTA_TIPO, ""));
-            /* La pastilla de color es blanca en el dibujo y se tiñe aquí:
-               el color lo trae la app y un drawable no puede saberlo. */
-            v.setInt(R.id.wsRail, "setColorFilter", WidgetDatos.color(
-                    ctx, p.getString(WidgetDatos.CUENTA_COLOR, ""),
-                    ContextCompat.getColor(ctx, R.color.colorAccent)));
-        } else {
-            /* Antes de abrir la app por primera vez no hay foto que pintar.
-               Se dice, en vez de enseñar un 0,00 € que no es verdad. */
-            v.setTextViewText(R.id.wsNombre, ctx.getString(R.string.widget_sin_datos_titulo));
-            v.setTextViewText(R.id.wsSaldo, "—");
-            v.setTextViewText(R.id.wsTipo, ctx.getString(R.string.widget_sin_datos_pie));
-            v.setInt(R.id.wsRail, "setColorFilter",
-                    ContextCompat.getColor(ctx, R.color.widgetCarril));
+        if (l.h < 100) {
+            JSONObject c = cuentas.optJSONObject(0), fav = f.optJSONObject("cuenta");
+            for (int i = 0; fav != null && i < cuentas.length(); i++) {
+                JSONObject x = cuentas.optJSONObject(i);
+                if (x != null && x.optString("id").equals(fav.optString("id"))) c = x;
+            }
+            l.texto(c.optString("nombre"), 20, l.h / 2 - 15, 14, false, l.suave, der - 24);
+            l.texto(tapado ? Dinero.TAPA : Dinero.entero(c.optLong("saldo")), 20, l.h / 2 + 9,
+                    l.w < 170 ? 23 : 28, true, l.tinta, der - 24);
+            l.zona(0, 0, ojo ? der : l.w, l.h, c.optString("nombre"), app(l, "abrir", "cuenta", "id", c.optString("id")));
+            if (ojo) ojo(l, l.w - 16 - 22, l.h / 2, tapado);
+            return;
         }
 
-        v.setOnClickPendingIntent(R.id.wsRaiz, WidgetDatos.abrirApp(ctx, null, 1));
-        am.updateAppWidget(id, v);
+        int filas = Math.min(cuentas.length(), Math.min(7, (int) ((l.h - 90) / 42)));
+        float cy = filas > 0 ? 44 : l.h / 2;
+        l.texto("Todo tu dinero", 20, cy - 17, 14, false, l.suave, der - 24);
+        l.texto(tapado ? "••••••" : Dinero.entero(f.optLong("total")), 20, cy + 11, 34, true, l.tinta, der - 24);
+        l.zona(0, 0, der, filas > 0 ? 82 : l.h, "Abrir Split", WidgetDatos.abrirApp(l.ctx, null));
+        if (ojo) ojo(l, der + 22, cy, tapado);
+        if (mas) {
+            float cx = l.w - 16 - 23;
+            l.redondo(cx, cy, 23, l.cta, Lienzo.MAS, 23, 2.3f, l.ctaT);
+            boolean hay = f.optJSONArray("cats") != null && f.optJSONArray("cats").length() > 0;
+            l.zona(cx - 25, cy - 25, 50, 50, "Añadir gasto",
+                    hay ? WidgetDatos.abrirRapido(l.ctx, null) : app(l, "abrir", "gasto"));
+        }
+        if (filas <= 0) return;
+        float y0 = 82, alto = Math.min(52, (l.h - y0 - 8) / filas);
+        for (int i = 0; i < filas; i++) {
+            JSONObject c = cuentas.optJSONObject(i);
+            float y = y0 + alto * i;
+            l.caja(20, y, l.w - 40, 1, 0, l.linea);
+            String v = tapado ? Dinero.TAPA : Dinero.entero(c.optLong("saldo"));
+            float a = Math.min(l.ancho(v, 16.5f, false), (l.w - 40) * 0.6f);
+            l.textoDer(v, l.w - 20, y + alto / 2, 16.5f, false, l.tinta, (l.w - 40) * 0.6f);
+            l.texto(c.optString("nombre"), 20, y + alto / 2, 16.5f, false, l.tinta, l.w - 52 - a);
+            l.zona(8, y, l.w - 16, alto, c.optString("nombre"), app(l, "abrir", "cuenta", "id", c.optString("id")));
+        }
+    }
+
+    static void ojo(Lienzo l, float cx, float cy, boolean tapado) {
+        l.redondo(cx, cy, 22, l.puesto, tapado ? Lienzo.OJO_NO : Lienzo.OJO, 23, 2f, l.tinta);
+        l.zona(cx - 24, cy - 24, 48, 48, tapado ? "Enseñar importes" : "Ocultar importes", WidgetAcciones.ojo(l.ctx));
     }
 }

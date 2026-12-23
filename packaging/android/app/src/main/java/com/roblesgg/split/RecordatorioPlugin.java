@@ -1,15 +1,17 @@
 package com.roblesgg.split;
 
 import android.app.AlarmManager;
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Build;
 
+import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -19,33 +21,18 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.util.Calendar;
-import java.util.List;
 
 /**
- * Recordatorios de cobros.
- *
- * Hay trabajos en los que no se sabe lo que se va a cobrar hasta que se
- * cobra. Para esos la app no apunta nada sola: avisa el día que toca, a la
- * hora que se le diga, y pregunta.
+ * Los avisos de lo programado.
  *
  * El aviso tiene que salir aunque la app esté cerrada, así que lo lleva
- * AlarmManager y no un temporizador de JavaScript.
- *
- * Cómo funciona:
- *
- * - El lado web manda la lista completa de avisos cada vez que cambia algo.
- *   No se intenta actualizar uno suelto: recalcular la lista entera es más
- *   corto y no deja restos de programados borrados.
- * - Cada aviso es un día de la semana y una hora, así que se programa la
- *   próxima vez que caiga y, al saltar, se vuelve a programar para la
- *   semana siguiente. Repetir con setRepeating no vale: Android lo trata
- *   como inexacto y puede correrlo horas.
- * - Las alarmas NO sobreviven a un reinicio del teléfono. Por eso también
- *   se reprograma todo cada vez que se abre la app, que es lo que hace el
- *   lado web al arrancar.
+ * AlarmManager y no un temporizador de JavaScript. El lado web manda la
+ * lista completa cada vez que cambia algo, y aquí se pone una alarma por
+ * cada instante. La lista se guarda también en el móvil porque las alarmas
+ * NO sobreviven a un reinicio: al encender se vuelven a poner.
  */
 @CapacitorPlugin(
         name = "Recordatorio",
@@ -55,12 +42,14 @@ import java.util.List;
 public class RecordatorioPlugin extends Plugin {
 
     public static final String CANAL = "cobros";
-    public static final String EXTRA_ID = "recordatorioId";
     public static final String EXTRA_TITULO = "recordatorioTitulo";
     public static final String EXTRA_TEXTO = "recordatorioTexto";
-    public static final String EXTRA_DIA = "recordatorioDia";
-    public static final String EXTRA_HORA = "recordatorioHora";
-    public static final String EXTRA_MINUTO = "recordatorioMinuto";
+    public static final String EXTRA_REC = "recordatorioRec";
+    public static final String EXTRA_PENDIENTE = "recordatorioPendiente";
+    public static final String EXTRA_PREGUNTA = "recordatorioPregunta";
+
+    private static final String PREFS = "split.recordatorios";
+    private static final int TOPE = 100;
 
     /** Los ids de alarma se derivan de esto para no chocar con nada. */
     private static final int BASE = 7000;
@@ -104,22 +93,6 @@ public class RecordatorioPlugin extends Plugin {
     }
 
     /**
-     * Reemplaza todos los avisos. Cada uno llega de una de dos formas:
-     *
-     *   { id, titulo, texto, hora: "HH:MM", dias: [0..6 con lunes=0] }
-     *   { id, titulo, texto, fechas: [instante en ms, ...] }
-     *
-     * `dias` es para lo que de verdad es semanal: la alarma se vuelve a
-     * poner sola cada siete días y sigue avisando aunque no se abra la
-     * app en meses.
-     *
-     * `fechas` es para todo lo demás —mensual, cada tres meses, cada dos
-     * semanas, diario—, porque no hay día de la semana que los describa.
-     * Son alarmas de una sola vez y el lado web repone las siguientes
-     * cada vez que se abre la app. Antes esto también iba por `dias`, y
-     * por eso un recibo mensual avisaba todas las semanas.
-     */
-    /**
      * ¿Puede el sistema poner alarmas a su hora exacta? Desde Android 12
      * no se concede de oficio, y sin ella el aviso puede llegar horas
      * tarde. Se contesta también qué hacer al respecto, para que el lado
@@ -161,199 +134,107 @@ public class RecordatorioPlugin extends Plugin {
         call.resolve();
     }
 
+    /**
+     * Reemplaza todos los avisos. Cada uno es
+     *   { cuando: instante en ms, titulo, texto, rec, pendiente, pregunta }
+     */
     @PluginMethod
     public void programar(PluginCall call) {
-        borrarTodos();
-
         JSArray avisos = call.getArray("avisos");
-        if (avisos == null) { call.resolve(); return; }
-
-        int puestos = 0;
-        try {
-            List<JSONObject> lista = avisos.toList();
-            for (int i = 0; i < lista.size(); i++) {
-                JSONObject a = lista.get(i);
-                String id = a.optString("id", "r" + i);
-                String titulo = a.optString("titulo", "split");
-                String texto = a.optString("texto", "");
-                String hora = a.optString("hora", "09:00");
-
-                String[] hm = hora.split(":");
-                int h = hm.length > 0 ? parseInt(hm[0], 9) : 9;
-                int m = hm.length > 1 ? parseInt(hm[1], 0) : 0;
-
-                org.json.JSONArray fechas = a.optJSONArray("fechas");
-                if (fechas != null) {
-                    for (int d = 0; d < fechas.length(); d++) {
-                        long cuando = fechas.optLong(d, 0L);
-                        if (cuando <= System.currentTimeMillis()) continue;
-                        programarEn(getContext(), BASE + puestos, id, titulo, texto, cuando);
-                        puestos++;
-                        /* Tope de seguridad: nadie necesita mil alarmas, y
-                           así un estado corrupto no llena el sistema. */
-                        if (puestos >= 120) break;
-                    }
-                    if (puestos >= 120) break;
-                    continue;
-                }
-
-                org.json.JSONArray dias = a.optJSONArray("dias");
-                if (dias == null) continue;
-
-                for (int d = 0; d < dias.length(); d++) {
-                    int dia = dias.optInt(d, -1);
-                    if (dia < 0 || dia > 6) continue;
-                    programarUno(getContext(), BASE + puestos, id, titulo, texto, dia, h, m);
-                    puestos++;
-                    if (puestos >= 120) break;
-                }
-                if (puestos >= 120) break;
-            }
-        } catch (Exception e) {
-            call.reject("no se han podido programar los avisos");
-            return;
-        }
-
-        guardarCuantos(getContext(), puestos);
-
+        String lista = avisos == null ? "[]" : avisos.toString();
+        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("lista", lista).apply();
         JSObject r = new JSObject();
-        r.put("programados", puestos);
+        r.put("programados", ponerTodas(getContext()));
         call.resolve(r);
     }
 
-    private static int parseInt(String s, int porDefecto) {
-        try { return Integer.parseInt(s.trim()); } catch (Exception e) { return porDefecto; }
+    /** Pone las alarmas de la lista guardada. También al encender el móvil. */
+    static int ponerTodas(Context ctx) {
+        borrarTodas(ctx);
+        SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        int puestas = 0;
+        try {
+            JSONArray l = new JSONArray(p.getString("lista", "[]"));
+            for (int i = 0; i < l.length() && puestas < TOPE; i++) {
+                JSONObject a = l.optJSONObject(i);
+                if (a == null || a.optLong("cuando") <= System.currentTimeMillis()) continue;
+                poner(ctx, BASE + puestas, a);
+                puestas++;
+            }
+        } catch (Exception e) { /* una lista rota no pone nada */ }
+        p.edit().putInt("cuantos", puestas).apply();
+        return puestas;
     }
 
-    /**
-     * Programa una alarma de una sola vez para un instante concreto. No se
-     * vuelve a poner al saltar: la repone el lado web al abrir la app, que
-     * es quien sabe cuándo toca la siguiente.
-     */
-    static void programarEn(Context ctx, int codigo, String id, String titulo,
-                            String texto, long cuando) {
+    private static void poner(Context ctx, int codigo, JSONObject a) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
-
         Intent i = new Intent(ctx, RecordatorioReceiver.class);
-        i.putExtra(EXTRA_ID, id);
-        i.putExtra(EXTRA_TITULO, titulo);
-        i.putExtra(EXTRA_TEXTO, texto);
-        /* Sin EXTRA_DIA el receptor no la reprograma, que es lo que se
-           quiere: esta alarma es para un día y solo para ese. */
-        i.putExtra(EXTRA_DIA, -1);
-
+        i.putExtra(EXTRA_TITULO, a.optString("titulo", "Split"));
+        i.putExtra(EXTRA_TEXTO, a.optString("texto", ""));
+        i.putExtra(EXTRA_REC, a.optString("rec", ""));
+        i.putExtra(EXTRA_PENDIENTE, a.optString("pendiente", ""));
+        i.putExtra(EXTRA_PREGUNTA, a.optBoolean("pregunta", false));
         PendingIntent pi = PendingIntent.getBroadcast(ctx, codigo, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
+        long cuando = a.optLong("cuando");
+        /* La exacta necesita un permiso que Android 12 no da de oficio: se
+           intenta, y si no, la otra. Llegar diez minutos tarde a un «mañana
+           pagas la luz» no rompe nada. */
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
-                am.set(AlarmManager.RTC_WAKEUP, cuando, pi);
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando, pi);
             } else {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando, pi);
             }
         } catch (SecurityException e) {
-            am.set(AlarmManager.RTC_WAKEUP, cuando, pi);
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando, pi);
         }
     }
 
-    /**
-     * Programa una alarma para el próximo día de la semana indicado a esa
-     * hora. Si hoy es ese día pero ya ha pasado la hora, se va a la semana
-     * que viene: avisar de algo con la hora ya cumplida es ruido.
-     */
-    static void programarUno(Context ctx, int codigo, String id, String titulo,
-                             String texto, int diaLunes0, int hora, int minuto) {
+    private static void borrarTodas(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
-
-        Calendar c = Calendar.getInstance();
-        c.set(Calendar.HOUR_OF_DAY, hora);
-        c.set(Calendar.MINUTE, minuto);
-        c.set(Calendar.SECOND, 0);
-        c.set(Calendar.MILLISECOND, 0);
-
-        /* Calendar cuenta domingo = 1; la app cuenta lunes = 0. */
-        int objetivo = ((diaLunes0 + 1) % 7) + 1;
-        int guard = 0;
-        while ((c.get(Calendar.DAY_OF_WEEK) != objetivo
-                || c.getTimeInMillis() <= System.currentTimeMillis()) && guard++ < 10) {
-            c.add(Calendar.DAY_OF_YEAR, 1);
-        }
-
-        Intent i = new Intent(ctx, RecordatorioReceiver.class);
-        i.putExtra(EXTRA_ID, id);
-        i.putExtra(EXTRA_TITULO, titulo);
-        i.putExtra(EXTRA_TEXTO, texto);
-        i.putExtra(EXTRA_DIA, diaLunes0);
-        i.putExtra(EXTRA_HORA, hora);
-        i.putExtra(EXTRA_MINUTO, minuto);
-
-        PendingIntent pi = PendingIntent.getBroadcast(ctx, codigo, i,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        /* setExactAndAllowWhileIdle necesita un permiso que Android 12+ no
-           da de oficio, así que se intenta y se cae a la versión inexacta,
-           que para un aviso de «hoy cobras» vale de sobra: llegar diez
-           minutos tarde no rompe nada. */
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
-                am.set(AlarmManager.RTC_WAKEUP, c.getTimeInMillis(), pi);
-            } else {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, c.getTimeInMillis(), pi);
-            }
-        } catch (SecurityException e) {
-            am.set(AlarmManager.RTC_WAKEUP, c.getTimeInMillis(), pi);
-        }
-    }
-
-    /** Quita las alarmas puestas la vez anterior. */
-    private void borrarTodos() {
-        Context ctx = getContext();
-        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
-        int cuantos = leerCuantos(ctx);
+        /* 120 era el tope de las versiones de antes. */
+        int cuantos = Math.max(120, ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("cuantos", 0));
         for (int i = 0; i < cuantos; i++) {
-            Intent intent = new Intent(ctx, RecordatorioReceiver.class);
-            PendingIntent pi = PendingIntent.getBroadcast(ctx, BASE + i, intent,
+            PendingIntent pi = PendingIntent.getBroadcast(ctx, BASE + i, new Intent(ctx, RecordatorioReceiver.class),
                     PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
             if (pi != null) { am.cancel(pi); pi.cancel(); }
         }
-        guardarCuantos(ctx, 0);
-    }
-
-    /* Cuántas alarmas hay puestas, para poder cancelarlas luego. Sobrevive
-       a que la app se cierre, que es cuando hace falta. */
-    private static void guardarCuantos(Context ctx, int n) {
-        ctx.getSharedPreferences("split.recordatorios", Context.MODE_PRIVATE)
-           .edit().putInt("cuantos", n).apply();
-    }
-
-    private static int leerCuantos(Context ctx) {
-        return ctx.getSharedPreferences("split.recordatorios", Context.MODE_PRIVATE)
-                  .getInt("cuantos", 0);
     }
 
     /** Lanza la notificación. La llama el receptor cuando salta la alarma. */
-    static void avisar(Context ctx, int codigo, String titulo, String texto) {
+    static void avisar(Context ctx, Intent de) {
         crearCanal(ctx);
+        String titulo = de.getStringExtra(EXTRA_TITULO), texto = de.getStringExtra(EXTRA_TEXTO);
+        String rec = de.getStringExtra(EXTRA_REC), pend = de.getStringExtra(EXTRA_PENDIENTE);
+        if (rec == null) rec = "";
+        if (pend == null) pend = "";
+        boolean pregunta = de.getBooleanExtra(EXTRA_PREGUNTA, false);
+        int codigo = (rec + pend).hashCode() & 0x0000ffff;
 
-        Intent abrir = new Intent(ctx, MainActivity.class);
-        abrir.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(ctx, codigo, abrir,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String abre = WidgetDatos.pedido("abrir", "aviso", "id", rec, "pendiente", pend);
+        String luego = WidgetDatos.pedido("abrir", "aviso", "id", rec, "pendiente", pend, "posponer", "si");
+        PendingIntent ver = WidgetDatos.abrirApp(ctx, abre);
 
-        Notification n = new androidx.core.app.NotificationCompat.Builder(ctx, CANAL)
-                .setSmallIcon(android.R.drawable.ic_menu_my_calendar)
-                .setContentTitle(titulo)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CANAL)
+                .setSmallIcon(R.drawable.ic_aviso)
+                .setColor(ContextCompat.getColor(ctx, R.color.splitInk))
+                .setContentTitle(titulo == null ? "Split" : titulo)
                 .setContentText(texto)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(texto))
                 .setAutoCancel(true)
-                .setContentIntent(pi)
-                .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
-                .build();
-
+                .setContentIntent(ver)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT);
+        if (!rec.isEmpty() || !pend.isEmpty()) {
+            b.addAction(0, pregunta ? "Poner importe" : "Ya está hecho", ver);
+            b.addAction(0, "Posponer", WidgetDatos.abrirApp(ctx, luego));
+        }
         try {
-            NotificationManagerCompat.from(ctx).notify(codigo, n);
+            NotificationManagerCompat.from(ctx).notify(codigo, b.build());
         } catch (SecurityException e) {
             /* sin permiso de notificaciones: no se avisa y ya está */
         }

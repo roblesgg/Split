@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Recorre la app en un emulador y deja capturas en capturas/. La usa el
+# workflow «Probar en el móvil»; a mano también vale, con un emulador puesto.
+set -u
+APK="$1"; P=com.roblesgg.split; D="$(cd "$(dirname "$0")" && pwd)"
+mkdir -p capturas
+foto() { adb exec-out screencap -p > "capturas/$1.png"; echo "· $1"; }
+conecta() {
+  local pid; for _ in $(seq 1 30); do pid=$(adb shell pidof $P | tr -d '\r'); [ -n "$pid" ] && break; sleep 1; done
+  adb forward --remove-all >/dev/null 2>&1; adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid" >/dev/null
+}
+web() { node "$D/web.js" "$1"; }
+toca() { adb shell input tap "$1" "$2"; }
+dp() { echo $(( $1 * DENS / 160 )); }
+DENS=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
+adb logcat -c
+adb install -r -g "$APK"
+adb shell appops set $P SCHEDULE_EXACT_ALARM allow || true
+adb shell appwidget grantbind --package $P --user 0 || true
+
+adb shell am start -W -n $P/.MainActivity; sleep 3; foto 01-arranque; sleep 5; conecta
+foto 02-guia
+web "Store.reset(); Store.setAjuste('avisoCopia',false); localStorage.getItem('split.state.v1').length"
+adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity; sleep 6; conecta
+foto 03-inicio
+web "JSON.stringify({t:getComputedStyle(document.documentElement).getPropertyValue('--safe-t-native'),b:getComputedStyle(document.documentElement).getPropertyValue('--safe-b-native'),w:innerWidth,h:innerHeight,ua:navigator.userAgent})"
+web "Capacitor.Plugins.Sistema.puede()"
+web "(async()=>{let c=Capacitor.Plugins.Copia;let g=await c.guardar({nombre:'split-2026-12-23.json',texto:Store.exportJson()});let l=await c.listar();let t=await c.leer({id:l.copias[0].id});return [g,l,t.texto.length===Store.exportJson().length||t.texto.length]})()"
+web "Widgets.publicar()"; sleep 1
+# avisos: uno para dentro de un minuto
+web "Capacitor.Plugins.Recordatorio.programar({avisos:[{rec:Store.state.recurring[0].id,pendiente:'',cuando:Date.now()+70000,pregunta:true,titulo:'Luz, mañana',texto:'¿Cuánto es? Suele ser 43,00 €.'}]})"
+
+adb shell am start -n $P/.PruebaWidgets; sleep 4; foto 10-widgets
+toca $(dp 60) $(dp 170); sleep 0.15; foto 11-pulsando; sleep 1; foto 12-apuntado; sleep 7; foto 13-vuelve
+adb shell am start -n $P/.PruebaWidgets --es otros si --activity-clear-task; sleep 4; foto 14-otros
+toca $(dp 246) $(dp 190); sleep 1.5; foto 15-ojo; toca $(dp 246) $(dp 190); sleep 1
+adb shell cmd uimode night yes; sleep 3
+adb shell am start -n $P/.PruebaWidgets --activity-clear-task; sleep 4; foto 16-noche
+toca $(dp 170) $(dp 90); sleep 2; foto 17-rapido-noche
+adb shell cmd uimode night no; sleep 3
+adb shell am start -n $P/.PruebaWidgets --activity-clear-task; sleep 4
+toca $(dp 170) $(dp 90); sleep 2; foto 18-rapido
+W=$(adb shell wm size | grep -oE '[0-9]+x' | tr -d x | tail -1)
+adb shell uiautomator dump /sdcard/u.xml >/dev/null
+pulsa() { local b; b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' '); set -- $b; [ $# -ge 4 ] && toca $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || echo "no veo eso"; }
+pulsa 1; pulsa 2; pulsa ,; pulsa 5; sleep 0.6; foto 19-rapido-125
+pulsa "Guardar en .*"; sleep 1.2; foto 20-guardado
+adb shell run-as $P cat shared_prefs/split.cola.xml
+adb shell am start -W -n $P/.MainActivity; sleep 4; conecta; foto 21-recogido
+web "JSON.stringify(Store.state.transactions.slice(0,3).map(t=>[t.id,t.amount,t.note,t.categoryId,t.accountId,t.date,t.time]))"
+adb shell run-as $P cat shared_prefs/split.cola.xml
+adb shell cmd statusbar expand-notifications; sleep 2; foto 22-aviso
+adb shell cmd statusbar collapse; sleep 1
+web "App.desdeFuera({abrir:'aviso',id:Store.state.recurring[0].id,posponer:'si'})"; sleep 2; foto 23-posponer
+adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+web "App.abre('programado',{})"; sleep 1; web "document.querySelector('[data-i=pr-nombre]').focus()"; sleep 0.5
+T=$(adb shell dumpsys input_method | grep -c "mInputShown=true"); toca $(dp 80) $(dp 215); sleep 2; foto 24-teclado; echo "teclado: $T"
+adb shell input keyevent 4; sleep 1
+web "Store.setTheme('dark');App.temaAlMovil();while(App.vuelve());App.ve('inicio');App.repinta()"; sleep 2; foto 25-oscuro
+for i in 1 2 3 4; do adb shell input keyevent 4; sleep 0.8; done; foto 26-atras-sale
+adb shell am start -n $P/.PruebaWidgets --es vistas si --activity-clear-task; sleep 3
+adb pull /sdcard/Android/data/$P/files/ capturas/vistas || true
+adb logcat -d | grep -E "PRUEBA|AndroidRuntime|FATAL|RemoteViews|Capacitor/Console|chromium.*(Error|Uncaught)|split" | tail -120 > capturas/registro.txt
+grep -E "FATAL|AndroidRuntime" capturas/registro.txt | head -40 || true
+exit 0

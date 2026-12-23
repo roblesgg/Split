@@ -20,19 +20,56 @@
             </intent-filter>
         </activity>
 
-        <!-- Recibe la alarma de un recordatorio y saca la notificación.
-             No exportado: solo lo despierta la propia app. -->
+        <!-- Apuntar un gasto desde el widget, sin abrir la app. Con su propia
+             pila y fuera de las recientes: es una ventanita de paso. -->
+        <activity
+            android:name=".GastoActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:noHistory="true"
+            android:screenOrientation="behind"
+            android:label="@string/widget_apuntar_nombre"
+            android:theme="@style/GastoRapido" />
+
+        <!-- Recibe la alarma de un aviso y saca la notificación, y vuelve a
+             ponerlas al encender el móvil o al actualizar. No exportado: solo
+             lo despiertan la propia app y el sistema. -->
         <receiver
             android:name=".RecordatorioReceiver"
             android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Los toques de los widgets que no abren nada. -->
+        <receiver
+            android:name=".WidgetAcciones"
             android:exported="false" />
 
         <!-- Los widgets de la pantalla de inicio. Exportados a la fuerza:
              quien los coloca y los repinta es el lanzador del sistema, que
-             es otra app. Lo único que hacen es leer la foto que la app deja
-             guardada y abrir la app; no reciben datos de nadie. -->
+             es otra app. Lo único que hacen es pintar lo que la app deja
+             guardado; no reciben datos de nadie. -->
+        <receiver
+            android:name=".ApuntarWidget"
+            android:label="@string/widget_apuntar_nombre"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_apuntar_info" />
+        </receiver>
+
         <receiver
             android:name=".SaldoWidget"
+            android:label="@string/widget_saldo_nombre"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -44,6 +81,7 @@
 
         <receiver
             android:name=".LimiteWidget"
+            android:label="@string/widget_limite_nombre"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -54,14 +92,27 @@
         </receiver>
 
         <receiver
-            android:name=".ApuntarWidget"
+            android:name=".ProximoWidget"
+            android:label="@string/widget_proximo_nombre"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_apuntar_info" />
+                android:resource="@xml/widget_proximo_info" />
+        </receiver>
+
+        <receiver
+            android:name=".AccionesWidget"
+            android:label="@string/widget_acciones_nombre"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_acciones_info" />
         </receiver>
 
         <provider
@@ -92,4 +143,11 @@
          servir. No se concede de oficio: el usuario lo da desde los
          ajustes del móvil, y la app lo lleva ahí cuando hace falta. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- Las alarmas se pierden al apagar el móvil: hace falta enterarse de
+         que se ha encendido para volver a ponerlas. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Para abrir Split con la huella, si lo activas. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 </manifest>

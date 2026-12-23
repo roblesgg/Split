@@ -269,7 +269,7 @@
       if (que.abrir === "gasto" || que.abrir === "ingreso" || que.abrir === "traspaso") {
         ve(RAIZ);
         A.openAdd(que.abrir === "ingreso" ? "in" : que.abrir === "traspaso" ? "transfer" : "out",
-                  null, { categoryId: que.cat || null });
+                  null, { categoryId: que.cat || null, importe: que.importe || "" });
       } else if (que.abrir === "aviso") {
         ve("programados");
         A.abrirAviso({ pendiente: que.pendiente || null, rec: que.id || null,

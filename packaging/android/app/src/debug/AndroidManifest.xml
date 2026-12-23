@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en la compilación de prueba. No va en la app que se publica. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".PruebaWidgets"
+            android:exported="true"
+            android:theme="@style/GastoRapido" />
+    </application>
+</manifest>

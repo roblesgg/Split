@@ -1,6 +1,9 @@
 package com.roblesgg.split;
 
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.ActionMode;
 import android.view.View;
@@ -10,36 +13,34 @@ import androidx.activity.OnBackPressedCallback;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
+
+import org.json.JSONObject;
 
 /**
  * Desde Android 15 (targetSdk 35) el sistema fuerza el modo edge-to-edge:
  * la ventana ocupa toda la pantalla e ignora android:statusBarColor y
  * android:navigationBarColor. Hay que repartir a mano el hueco de las
- * barras, y arriba y abajo no interesa lo mismo.
+ * barras. Aquí se hace igual en todas las versiones.
  *
- * ARRIBA se aparta el contenido, porque si no la cabecera de la app queda
- * debajo del reloj y no se lee.
- *
- * ABAJO no. Apartarlo dejaba al descubierto una franja con el fondo de la
- * ventana, que se veía como un trozo negro pegado a la barra de navegación.
- * El WebView llega hasta el borde y es la propia app la que se ve por
- * detrás de la barra.
- *
- * El hueco de abajo se le pasa al CSS en --safe-b-native, y así la barra de
- * pestañas se separa lo que mida la barra de ese móvil en concreto: no es
- * lo mismo el gesto (~24dp) que los tres botones (~48dp), y hay fabricantes
- * con sus propias medidas.
+ * La app ocupa la pantalla entera, de borde a borde: el fondo de cristal
+ * pasa por detrás del reloj y de la barra de gestos. Los dos huecos se le
+ * dicen al CSS en --safe-t-native y --safe-b-native, con la medida real de
+ * ese móvil —no es lo mismo el gesto (~24dp) que los tres botones (~48dp)—,
+ * y es ella la que separa lo que se lee.
  *
  * Se manda el valor y NO se calcula en CSS con env(safe-area-inset-bottom)
  * porque en el WebView de Android ese valor no es de fiar.
  */
 public class MainActivity extends BridgeActivity {
 
-    /** Último hueco conocido, en píxeles CSS. */
+    /** Últimos huecos conocidos, en píxeles CSS. */
+    private int huecoArriba = 0;
     private int huecoAbajo = 0;
 
     /** Lo que pidió el widget que abrió la app, mientras no se pueda servir. */
@@ -56,6 +57,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RecordatorioPlugin.class);
         registerPlugin(WidgetsPlugin.class);
         registerPlugin(CopiaPlugin.class);
+        registerPlugin(SistemaPlugin.class);
 
         super.onCreate(savedInstanceState);
 
@@ -75,6 +77,16 @@ public class MainActivity extends BridgeActivity {
                 atenderLoPedido();
             }
         });
+
+        /* De borde a borde también antes de Android 15. */
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? Color.TRANSPARENT : 0x66000000);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) getWindow().setNavigationBarContrastEnforced(false);
+        /* El tema de la última vez, para no dar un fogonazo al abrir. */
+        boolean noche = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        vestir(getSharedPreferences(SistemaPlugin.PREFS, MODE_PRIVATE).getBoolean("oscuro", noche));
 
         recordarLoPedido(getIntent());
 
@@ -100,13 +112,14 @@ public class MainActivity extends BridgeActivity {
                esto vale 0 y todo queda como estaba. */
             int teclado = windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
 
-            view.setPadding(barras.left, barras.top, barras.right, teclado);
+            view.setPadding(barras.left, 0, barras.right, teclado);
 
             /* en píxeles CSS, no físicos: el CSS razona en los primeros */
             float densidad = getResources().getDisplayMetrics().density;
             /* Con el teclado abierto el inset del teclado ya se come la
                barra de navegación: reservarla otra vez dejaría un hueco de
                más encima del teclado. */
+            huecoArriba = Math.round(barras.top / densidad);
             huecoAbajo = teclado > 0 ? 0 : Math.round(barras.bottom / densidad);
             pasarHuecoAlWeb();
 
@@ -147,23 +160,30 @@ public class MainActivity extends BridgeActivity {
 
     private void atenderLoPedido() {
         if (pedido == null || !cargada) return;
-        if (!WidgetDatos.ABRIR_GASTO.equals(pedido)) { pedido = null; return; }
+        final String q = pedido;
         pedido = null;
 
         if (getBridge() == null) return;
         final WebView web = getBridge().getWebView();
         if (web == null) return;
 
-        /* Envuelto en try: si por lo que sea no hubiera App, la app se
-           queda abierta por donde estaba, que es un mal menor. */
-        final String js = "(function(){try{if(window.App&&App.openAdd)App.openAdd('out')}"
-                + "catch(e){}})()";
-        web.post(new Runnable() {
-            @Override
-            public void run() {
-                web.evaluateJavascript(js, null);
-            }
-        });
+        /* Lo pedido viaja como texto y lo entiende la app: aquí no se monta
+           ninguna orden con él. */
+        final String js = "(function(){try{if(window.App&&App.desdeFuera)App.desdeFuera(JSON.parse("
+                + JSONObject.quote(q) + "))}catch(e){}})()";
+        web.post(() -> web.evaluateJavascript(js, null));
+    }
+
+    /** El fondo de detrás y el color de los iconos del sistema. */
+    void vestir(boolean oscuro) {
+        int fondo = oscuro ? 0xFF14181C : 0xFFDCE2E6;
+        getWindow().getDecorView().setBackgroundColor(fondo);
+        View root = findViewById(android.R.id.content);
+        if (root != null) root.setBackgroundColor(fondo);
+        if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().setBackgroundColor(fondo);
+        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        c.setAppearanceLightStatusBars(!oscuro);
+        c.setAppearanceLightNavigationBars(!oscuro);
     }
 
     /**
@@ -238,8 +258,8 @@ public class MainActivity extends BridgeActivity {
         final WebView web = getBridge().getWebView();
         if (web == null) return;
 
-        final String js = "document.documentElement.style.setProperty("
-                + "'--safe-b-native','" + huecoAbajo + "px')";
+        final String js = "(function(s){s.setProperty('--safe-t-native','" + huecoArriba + "px');"
+                + "s.setProperty('--safe-b-native','" + huecoAbajo + "px')})(document.documentElement.style)";
 
         /* evaluateJavascript exige el hilo de interfaz */
         web.post(new Runnable() {

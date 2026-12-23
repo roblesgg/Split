@@ -1,21 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Mismos tonos que los tokens de la app en modo oscuro -->
-    <color name="colorPrimary">#F2F3F6</color>
-    <color name="colorPrimaryDark">#1C1E22</color>
-    <color name="colorAccent">#8B90FF</color>
-    <color name="splitPage">#1C1E22</color>
-    <color name="splitInk">#F2F3F6</color>
-
-    <!-- En oscuro la caja es gris carbón y no negra: sobre un fondo de
-         pantalla oscuro, una caja negra desaparece. -->
-    <color name="widgetFondo">#22242A</color>
-    <color name="widgetTinta">#F2F3F6</color>
-    <color name="widgetTintaSuave">#A2A8B5</color>
-    <color name="widgetCarril">#3A3D45</color>
-    <color name="widgetBotonAlto">#9AA0FF</color>
-    <color name="widgetBotonBajo">#6B71F5</color>
-    <color name="widgetBien">#6BD6A0</color>
-    <color name="widgetAviso">#F0C36B</color>
-    <color name="widgetMal">#FF8A80</color>
+    <!-- Los mismos tonos que css/tokens.css, en grafito -->
+    <color name="colorPrimary">#F2F4F6</color>
+    <color name="colorPrimaryDark">#14181C</color>
+    <color name="colorAccent">#F2F4F6</color>
+    <color name="splitPage">#14181C</color>
+    <color name="splitInk">#F2F4F6</color>
+    <color name="widgetCristal">#D6262B30</color>
+    <color name="widgetOnda">#40FFFFFF</color>
 </resources>

@@ -1,41 +1,49 @@
 package com.roblesgg.split;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
- * El puente entre la app y los widgets de la pantalla de inicio.
- *
- * Un widget es una vista del sistema: se dibuja fuera del WebView, con la
- * app cerrada, y no puede leer localStorage, que es donde está todo. Así
- * que la app le deja una foto pequeña en SharedPreferences y el widget
- * pinta esa foto.
- *
- * Aquí no se decide nada: se guarda lo que llega y se avisa a los widgets
- * de que hay foto nueva. Qué se enseña lo decide el lado web, que es quien
- * sabe de dinero, y los textos vienen ya formateados para que no haya dos
- * sitios distintos donde se escribe un euro en español.
+ * El puente entre la app y los widgets: la app deja aquí la foto de cómo
+ * están las cuentas y se lleva los gastos que se hayan apuntado fuera.
  */
 @CapacitorPlugin(name = "Widgets")
 public class WidgetsPlugin extends Plugin {
 
-    /**
-     * Guarda la foto y repinta los widgets que haya puestos.
-     *
-     * Se responde siempre bien: que no haya ningún widget colocado no es un
-     * error, es lo normal hasta que alguien pone el primero.
-     */
     @PluginMethod
     public void publicar(PluginCall call) {
-        JSObject datos = call.getData();
-        WidgetDatos.guardar(getContext(), datos);
-        WidgetDatos.repintarTodos(getContext());
+        String foto = call.getString("foto");
+        if (foto != null) {
+            WidgetDatos.guardar(getContext(), foto);
+            WidgetDatos.repintarTodos(getContext());
+        }
+        call.resolve();
+    }
 
+    @PluginMethod
+    public void recoger(PluginCall call) {
+        /* Desde aquí ya no se puede deshacer en el widget: el gasto pasa a
+           ser de la app. */
+        WidgetDatos.olvidarHecho(getContext());
         JSObject r = new JSObject();
-        r.put("ok", true);
+        r.put("gastos", ColaGastos.lista(getContext()));
         call.resolve(r);
+    }
+
+    /** La app ya los ha guardado: se quitan esos, y solo esos. */
+    @PluginMethod
+    public void recogido(PluginCall call) {
+        Set<String> ids = new HashSet<>();
+        JSArray l = call.getArray("ids");
+        for (int i = 0; l != null && i < l.length(); i++) ids.add(l.optString(i));
+        if (ColaGastos.quitar(getContext(), ids)) call.resolve();
+        else call.reject("no se ha podido vaciar la cola");
     }
 }

@@ -1,47 +1,63 @@
 package com.roblesgg.split;
 
+import android.app.Activity;
 import android.content.ClipData;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 
+import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * Saca una copia de los datos fuera de la app: la escribe en un archivo y
- * abre el menú de compartir de Android, para guardarla en Drive, mandarla
- * por correo o por WhatsApp, o dejarla en Archivos.
+ * Las copias de los datos.
  *
- * Por qué hace falta: el botón de exportar de la parte web crea un archivo
- * con un enlace de descarga del navegador, y dentro del WebView de
- * Capacitor eso no guarda nada —se comprobó en un móvil real: tras pulsarlo
- * no aparece ningún archivo en todo el almacenamiento—. Pero la app decía
- * «Archivo descargado» igualmente.
+ * - `compartir`: la que se saca a mano. La escribe en la caché y abre el menú
+ *   de compartir de Android, para llevarla a Drive, al correo o a Archivos.
+ *   Hace falta porque un enlace de descarga, dentro del WebView de
+ *   Capacitor, no guarda nada.
+ * - `guardar`: la semanal, que va sola. Siempre deja una dentro de la app y,
+ *   si has elegido una carpeta, otra ahí. La de dentro se pierde con el
+ *   móvil; la de la carpeta, si es de Drive, no.
  *
- * El archivo va a la caché privada de la app y se le pasa al menú de
- * compartir con un content:// del FileProvider que ya existe, así que no
- * hace falta ningún permiso de almacenamiento. Contiene las finanzas de
- * alguien: se tira el anterior cada vez, para que no se acumulen copias en
- * la caché, y Android puede vaciarla cuando quiera.
+ * No pide permisos de almacenamiento: Android da acceso a la carpeta que
+ * señalas tú y a ninguna otra.
  */
 @CapacitorPlugin(name = "Copia")
 public class CopiaPlugin extends Plugin {
 
-    private static final String CARPETA = "copias";
+    private static final String CACHE = "copias";
+    private static final String DENTRO = "copias";
+    private static final int GUARDADAS = 8;
+    private static final Pattern NOMBRE = Pattern.compile("^split-(\\d{4}-\\d{2}-\\d{2}).*\\.json$");
 
-    /** Para que el lado web sepa si puede contar con esto. */
     @PluginMethod
     public void disponible(PluginCall call) {
         JSObject r = new JSObject();
@@ -49,64 +65,218 @@ public class CopiaPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /* El nombre llega de la web: se deja en letras, números, punto, guion y
+       guion bajo, y siempre acaba en .json. Nada de barras. */
+    private static String limpio(String nombre) {
+        if (nombre == null || nombre.isEmpty()) nombre = "split.json";
+        nombre = nombre.replaceAll("[^A-Za-z0-9._-]", "_");
+        return nombre.endsWith(".json") ? nombre : nombre + ".json";
+    }
+
+    private static void escribir(OutputStream o, String texto) throws IOException {
+        try { o.write(texto.getBytes(StandardCharsets.UTF_8)); } finally { o.close(); }
+    }
+
+    /* ---------- a mano ---------- */
+
     @PluginMethod
     public void compartir(PluginCall call) {
         final String texto = call.getString("texto");
-        String nombre = call.getString("nombre");
-
-        if (texto == null || texto.isEmpty()) {
-            call.reject("No hay nada que guardar.");
-            return;
-        }
-        /* El nombre llega de la web: se deja en letras, números, punto,
-           guion y guion bajo, y siempre acaba en .json. Nada de barras. */
-        if (nombre == null || nombre.isEmpty()) nombre = "split.json";
-        nombre = nombre.replaceAll("[^A-Za-z0-9._-]", "_");
-        if (!nombre.endsWith(".json")) nombre = nombre + ".json";
+        if (texto == null || texto.isEmpty()) { call.reject("No hay nada que guardar."); return; }
 
         final Context ctx = getContext();
         try {
-            File dir = new File(ctx.getCacheDir(), CARPETA);
-            if (!dir.exists() && !dir.mkdirs()) {
-                call.reject("No se ha podido preparar la copia.");
-                return;
-            }
+            File dir = new File(ctx.getCacheDir(), CACHE);
+            if (!dir.exists() && !dir.mkdirs()) { call.reject("No se ha podido preparar la copia."); return; }
+            /* Son las finanzas de alguien: que no se acumulen en la caché. */
             File[] viejas = dir.listFiles();
-            if (viejas != null) {
-                for (File f : viejas) {
-                    //noinspection ResultOfMethodCallIgnored
-                    f.delete();
-                }
-            }
+            if (viejas != null) for (File f : viejas) f.delete();
 
-            File destino = new File(dir, nombre);
-            Writer w = new OutputStreamWriter(new FileOutputStream(destino), StandardCharsets.UTF_8);
-            try {
-                w.write(texto);
-            } finally {
-                w.close();
-            }
-
+            File destino = new File(dir, limpio(call.getString("nombre")));
+            escribir(new FileOutputStream(destino), texto);
             Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", destino);
 
             Intent envio = new Intent(Intent.ACTION_SEND);
             envio.setType("application/json");
             envio.putExtra(Intent.EXTRA_STREAM, uri);
-            envio.putExtra(Intent.EXTRA_SUBJECT, "Copia de split");
+            envio.putExtra(Intent.EXTRA_SUBJECT, "Copia de Split");
             /* El permiso de lectura tiene que ir también en el ClipData: es
                lo que lo hace llegar a la app que elijas en el menú. */
             envio.setClipData(ClipData.newRawUri("copia", uri));
             envio.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-            Intent menu = Intent.createChooser(envio, "Guardar copia de split");
+            Intent menu = Intent.createChooser(envio, "Guardar copia de Split");
             menu.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(menu);
-
-            JSObject r = new JSObject();
-            r.put("bytes", destino.length());
-            call.resolve(r);
+            call.resolve();
         } catch (Exception e) {
             call.reject("No se ha podido preparar la copia.");
         }
+    }
+
+    /* ---------- la carpeta ---------- */
+
+    private SharedPreferences prefs() {
+        return getContext().getSharedPreferences("split.copias", Context.MODE_PRIVATE);
+    }
+
+    private Uri carpeta() {
+        String s = prefs().getString("carpeta", null);
+        return s == null ? null : Uri.parse(s);
+    }
+
+    private String nombreDe(Uri arbol) {
+        if (arbol == null) return "";
+        Uri doc = DocumentsContract.buildDocumentUriUsingTree(arbol, DocumentsContract.getTreeDocumentId(arbol));
+        try (Cursor c = getContext().getContentResolver().query(doc,
+                new String[] { DocumentsContract.Document.COLUMN_DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0);
+        } catch (Exception e) { /* se ha borrado o ya no hay permiso */ }
+        return "";
+    }
+
+    @PluginMethod
+    public void elegirCarpeta(PluginCall call) {
+        try {
+            startActivityForResult(call, new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), "trasCarpeta");
+        } catch (Exception e) {
+            call.reject("Este móvil no deja elegir carpeta.");
+        }
+    }
+
+    @ActivityCallback
+    private void trasCarpeta(PluginCall call, ActivityResult r) {
+        if (call == null) return;
+        JSObject o = new JSObject();
+        Uri u = r.getResultCode() == Activity.RESULT_OK && r.getData() != null ? r.getData().getData() : null;
+        if (u != null) {
+            int f = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+            try {
+                getContext().getContentResolver().takePersistableUriPermission(u, f);
+                prefs().edit().putString("carpeta", u.toString()).apply();
+                String n = nombreDe(u);
+                o.put("carpeta", n.isEmpty() ? "tu carpeta" : n);
+            } catch (SecurityException e) { /* sin permiso no hay carpeta */ }
+        }
+        call.resolve(o);
+    }
+
+    /* ---------- la semanal ---------- */
+
+    @PluginMethod
+    public void guardar(final PluginCall call) {
+        final String texto = call.getString("texto"), nombre = limpio(call.getString("nombre"));
+        if (texto == null || texto.isEmpty()) { call.reject("No hay nada que guardar."); return; }
+        new Thread(() -> {
+            boolean dentro = false, fuera = false;
+            try {
+                File dir = new File(getContext().getFilesDir(), DENTRO);
+                if (dir.exists() || dir.mkdirs()) {
+                    /* Primero aparte y luego en su sitio: una copia a medias
+                       es peor que ninguna. */
+                    File tmp = new File(dir, nombre + ".tmp"), bien = new File(dir, nombre);
+                    escribir(new FileOutputStream(tmp), texto);
+                    dentro = tmp.renameTo(bien);
+                    tirarViejas(dir);
+                }
+            } catch (IOException e) { /* no hay sitio */ }
+            Uri arbol = carpeta();
+            if (arbol != null) {
+                try {
+                    ContentResolver cr = getContext().getContentResolver();
+                    Uri padre = DocumentsContract.buildDocumentUriUsingTree(arbol, DocumentsContract.getTreeDocumentId(arbol));
+                    Uri doc = DocumentsContract.createDocument(cr, padre, "application/json", nombre);
+                    if (doc != null) {
+                        OutputStream o = cr.openOutputStream(doc);
+                        if (o != null) { escribir(o, texto); fuera = true; }
+                    }
+                } catch (Exception e) { /* la carpeta ya no está */ }
+            }
+            if (!dentro && !fuera) { call.reject("No se ha podido guardar la copia."); return; }
+            JSObject r = new JSObject();
+            r.put("dentro", dentro);
+            r.put("fuera", fuera);
+            call.resolve(r);
+        }).start();
+    }
+
+    private static String[] copias(File dir) {
+        String[] l = dir.list((d, n) -> NOMBRE.matcher(n).matches());
+        if (l == null) return new String[0];
+        Arrays.sort(l, Collections.reverseOrder());
+        return l;
+    }
+
+    /* Solo las de dentro. En tu carpeta no se borra nada nunca. */
+    private static void tirarViejas(File dir) {
+        String[] l = copias(dir);
+        for (int i = GUARDADAS; i < l.length; i++) new File(dir, l[i]).delete();
+    }
+
+    @PluginMethod
+    public void listar(final PluginCall call) {
+        new Thread(() -> {
+            List<String[]> l = new ArrayList<>();      /* día, id, dónde */
+            Uri arbol = carpeta();
+            String nombre = nombreDe(arbol);
+            if (arbol != null) {
+                Uri hijos = DocumentsContract.buildChildDocumentsUriUsingTree(arbol, DocumentsContract.getTreeDocumentId(arbol));
+                try (Cursor c = getContext().getContentResolver().query(hijos, new String[] {
+                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME }, null, null, null)) {
+                    while (c != null && c.moveToNext()) {
+                        Matcher m = NOMBRE.matcher(String.valueOf(c.getString(1)));
+                        if (m.matches()) l.add(new String[] { m.group(1), "f:" + c.getString(0), nombre.isEmpty() ? "Tu carpeta" : nombre });
+                    }
+                } catch (Exception e) { /* la carpeta ya no está */ }
+            }
+            for (String n : copias(new File(getContext().getFilesDir(), DENTRO))) {
+                Matcher m = NOMBRE.matcher(n);
+                if (!m.matches()) continue;
+                boolean ya = false;
+                for (String[] x : l) if (x[0].equals(m.group(1))) ya = true;
+                if (!ya) l.add(new String[] { m.group(1), "d:" + n, "En este móvil" });
+            }
+            Collections.sort(l, (a, b) -> b[0].compareTo(a[0]));
+            JSArray a = new JSArray();
+            for (int i = 0; i < Math.min(12, l.size()); i++) {
+                JSObject o = new JSObject();
+                o.put("dia", l.get(i)[0]);
+                o.put("id", l.get(i)[1]);
+                o.put("donde", l.get(i)[2]);
+                a.put(o);
+            }
+            JSObject r = new JSObject();
+            r.put("copias", a);
+            r.put("carpeta", nombre);
+            call.resolve(r);
+        }).start();
+    }
+
+    @PluginMethod
+    public void leer(final PluginCall call) {
+        final String id = call.getString("id", "");
+        new Thread(() -> {
+            try {
+                InputStream in;
+                if (id.startsWith("d:")) {
+                    /* solo el nombre: nada de salirse de la carpeta */
+                    in = new FileInputStream(new File(new File(getContext().getFilesDir(), DENTRO), new File(id.substring(2)).getName()));
+                } else {
+                    in = getContext().getContentResolver().openInputStream(
+                            DocumentsContract.buildDocumentUriUsingTree(carpeta(), id.substring(2)));
+                }
+                if (in == null) throw new IOException();
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                byte[] b = new byte[16384];
+                int n;
+                try { while ((n = in.read(b)) > 0) o.write(b, 0, n); } finally { in.close(); }
+                JSObject r = new JSObject();
+                r.put("texto", new String(o.toByteArray(), StandardCharsets.UTF_8));
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("No se ha podido leer esa copia.");
+            }
+        }).start();
     }
 }

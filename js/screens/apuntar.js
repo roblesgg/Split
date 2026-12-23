@@ -155,7 +155,8 @@
     opts = opts || {};
     var h = A.actual();
     if (h && h.id === "apuntar") A.vuelve();
-    A.abre("apuntar", { kind: kind || "out", accountId: opts.accountId, categoryId: opts.categoryId });
+    A.abre("apuntar", { kind: kind || "out", accountId: opts.accountId, categoryId: opts.categoryId,
+                        importe: /^\d{1,7}(,\d{0,2})?$/.test(opts.importe || "") ? opts.importe : "" });
   }
 
   function segundaCuenta(id) {
@@ -223,7 +224,7 @@
       var cta = S.cuentaPorId(p.accountId) ? p.accountId : S.cuentaDelPanel();
       var hoy = S.ymd(new Date()), kind = p.kind || "out", c = p.categoryId && S.catExacta(p.categoryId);
       return { ver: null, abierto: null, d: {
-        kind: kind, amount: "", categoryId: c && c.kind === kind ? c.id : primera(kind),
+        kind: kind, amount: p.importe || "", categoryId: c && c.kind === kind ? c.id : primera(kind),
         accountId: cta, toAccountId: segundaCuenta(cta), note: "", memo: "", date: hoy, time: ahora(),
         ciclo: cicloPropuesto(hoy), tags: [], attachments: [], fotos: [], apartadoId: null,
         reparto: false, trozos: {}, repite: "" } };

@@ -141,7 +141,7 @@
       }));
       if (!puestos) return [];
       ultima = null;
-      return W.recogido({ ids: l.map(function (g) { return g.id; }) }).then(function () { return puestos; },
+      return W.recogido({ ids: l.map(function (g) { return g.id; }) }).then(function () { publicar(); return puestos; },
                                                                          function () { return puestos; });
     }, function () { return []; });
   }

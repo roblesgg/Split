@@ -1,0 +1,71 @@
+# Compila la app de prueba y la recorre en un emulador, con capturas. No
+# publica nada ni usa la clave de firma: solo dice si funciona.
+
+name: Probar en el móvil
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "rediseno-*"
+      - "prueba/**"
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pasar las pruebas
+        run: node tests/run.js
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Copiar la app y sincronizar Capacitor
+        working-directory: packaging
+        run: |
+          npm install
+          npm run sync
+      - name: Compilar
+        working-directory: packaging/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-de-prueba
+          path: packaging/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Encender un móvil
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | "$SDK/sdkmanager" --install emulator platform-tools "$IMG" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n movil -k "$IMG" -d pixel_6
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd movil -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulador.txt 2>&1 &
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device
+          for _ in $(seq 1 120); do
+            [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 2
+          done
+          "$ANDROID_HOME/platform-tools/adb" shell settings put global window_animation_scale 1
+          "$ANDROID_HOME/platform-tools/adb" shell input keyevent 82
+      - name: Recorrer la app
+        run: bash herramientas/movil/prueba.sh packaging/android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-${{ matrix.api }}
+          path: capturas/

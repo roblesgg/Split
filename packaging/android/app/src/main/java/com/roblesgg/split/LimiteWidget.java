@@ -1,75 +1,89 @@
 package com.roblesgg.split;
 
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
 import android.content.Context;
-import android.content.SharedPreferences;
-import android.os.Bundle;
-import android.widget.RemoteViews;
 
-import androidx.core.content.ContextCompat;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
- * El límite del mes que esté más apurado.
- *
- * Es el que se quiere mirar sin abrir nada: el que está a punto de
- * reventar. Si tienes cinco límites y cuatro van bien, el quinto es la
- * única noticia.
- *
- * La severidad la lleva el texto y no solo el color de la barra: en un
- * widget de dos dedos de alto, y con el fondo que cada uno tenga puesto,
- * un color no se lee.
+ * El límite que más aprieta, que es el que se quiere mirar sin abrir nada.
+ * Si lo estiras hacia abajo, caben más.
  */
-public class LimiteWidget extends AppWidgetProvider {
+public class LimiteWidget extends WidgetBase {
 
-    @Override
-    public void onUpdate(Context ctx, AppWidgetManager am, int[] ids) {
-        for (int id : ids) pintar(ctx, am, id);
+    @Override int[] deSalida() { return new int[] { 165, 165 }; }
+
+    private static float parte(JSONObject l) {
+        long t = l.optLong("tope");
+        return t > 0 ? l.optLong("gastado") / (float) t : 0;
     }
 
-    /** Al estirarlo o encogerlo hay que volver a pintar: cambia el layout. */
-    @Override
-    public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager am,
-                                          int id, Bundle nuevas) {
-        super.onAppWidgetOptionsChanged(ctx, am, id, nuevas);
-        pintar(ctx, am, id);
+    private static JSONObject[] ordenados(JSONObject f) {
+        JSONArray a = f.optJSONArray("limites");
+        JSONObject[] r = new JSONObject[a == null ? 0 : a.length()];
+        for (int i = 0; i < r.length; i++) r[i] = a.optJSONObject(i);
+        java.util.Arrays.sort(r, (x, y) -> Float.compare(parte(y), parte(x)));
+        return r;
     }
 
-    static void pintar(Context ctx, AppWidgetManager am, int id) {
-        SharedPreferences p = WidgetDatos.prefs(ctx);
-        RemoteViews v = new RemoteViews(ctx.getPackageName(),
-                WidgetMedida.esCorto(am, id)
-                        ? R.layout.widget_limite_corto
-                        : R.layout.widget_limite);
+    @Override String cuenta(Context ctx) {
+        JSONObject[] l = ordenados(WidgetDatos.foto(ctx));
+        if (l.length == 0) return "Sin límites";
+        long q = l[0].optLong("tope") - l[0].optLong("gastado");
+        return l[0].optString("nombre") + (WidgetDatos.oculto(ctx) ? "" : (q < 0 ? ", te has pasado " : ", quedan ") + Dinero.justo(Math.abs(q)));
+    }
 
-        boolean hay = p.getBoolean(WidgetDatos.HAY_LIMITE, false);
+    private int color(Lienzo l, float p) { return p > 1 ? l.rojo : p >= 0.85f ? l.cobre : l.tinta; }
 
-        if (hay) {
-            String nivel = p.getString(WidgetDatos.LIMITE_NIVEL, "ok");
-            int pct = Math.max(0, Math.min(100, p.getInt(WidgetDatos.LIMITE_PCT, 0)));
+    @Override void dibujar(Lienzo l) {
+        JSONObject f = WidgetDatos.foto(l.ctx);
+        if (!f.optBoolean("hay")) { vacio(l); return; }
+        JSONObject[] lim = ordenados(f);
+        boolean tapado = WidgetDatos.oculto(l.ctx);
+        l.cristal(0, 0, l.w, l.h, 34);
+        l.zona(0, 0, l.w, l.h, "Ver tus límites", app(l, "abrir", "limites"));
 
-            v.setTextViewText(R.id.wlNombre, p.getString(WidgetDatos.LIMITE_NOMBRE, ""));
-            v.setTextViewText(R.id.wlPct, pct + " %");
-            v.setTextViewText(R.id.wlQueda, p.getString(WidgetDatos.LIMITE_QUEDA, ""));
-            v.setTextViewText(R.id.wlTexto, p.getString(WidgetDatos.LIMITE_TEXTO, ""));
-            v.setProgressBar(R.id.wlBarra, 100, pct, false);
+        if (lim.length == 0) {
+            l.texto("Sin límites", 20, l.h / 2 - 11, 18, true, l.tinta, l.w - 40);
+            l.texto("Crea uno", 20, l.h / 2 + 12, 14.5f, false, l.suave, l.w - 40);
+            return;
+        }
+        JSONObject x = lim[0];
+        float p = parte(x), an = l.w - 40;
+        long q = x.optLong("tope") - x.optLong("gastado");
+        String cifra = tapado ? Dinero.TAPA : Dinero.justo(Math.abs(q));
+        boolean mal = q < 0;
 
-            int color = ContextCompat.getColor(ctx,
-                    "pasado".equals(nivel) ? R.color.widgetMal
-                            : "cerca".equals(nivel) ? R.color.widgetAviso
-                            : R.color.widgetBien);
-            v.setTextColor(R.id.wlPct, color);
-        } else {
-            /* Sin límites puestos no hay nada que enseñar, y decirlo es
-               mejor que una barra a cero que parece un límite gastado. */
-            v.setTextViewText(R.id.wlNombre, ctx.getString(R.string.widget_sin_limites_titulo));
-            v.setTextViewText(R.id.wlPct, "");
-            v.setTextViewText(R.id.wlQueda, ctx.getString(R.string.widget_sin_limites_pie));
-            v.setTextViewText(R.id.wlTexto, "");
-            v.setProgressBar(R.id.wlBarra, 100, 0, false);
+        if (l.h < 100) {
+            float a = Math.min(an * 0.62f, l.ancho(cifra, 18, true));
+            l.textoDer(cifra, l.w - 20, l.h / 2 - 9, 18, true, mal ? l.rojo : l.tinta, an * 0.62f);
+            l.texto(x.optString("nombre"), 20, l.h / 2 - 8, 14, false, l.suave, an - a - 10);
+            l.raya(20, l.h / 2 + 10, an, p, color(l, p));
+            return;
         }
 
-        v.setOnClickPendingIntent(R.id.wlRaiz, WidgetDatos.abrirApp(ctx, null, 2));
-        am.updateAppWidget(id, v);
+        int caben = Math.min(lim.length, (int) ((l.h - 16) / 62));
+        if (caben >= 3 || (l.w >= 230 && caben >= 2)) {
+            float alto = Math.min(76, (l.h - 20) / caben);
+            for (int i = 0; i < caben; i++) {
+                JSONObject y = lim[i];
+                float cy = 10 + alto * (i + 0.5f), pp = parte(y);
+                long qq = y.optLong("tope") - y.optLong("gastado");
+                String v = tapado ? Dinero.TAPA : Dinero.justo(Math.abs(qq)) + (qq < 0 ? " de más" : "");
+                if (i > 0) l.caja(20, 10 + alto * i, an, 1, 0, l.linea);
+                float a = Math.min(an * 0.62f, l.ancho(v, 18, true));
+                l.textoDer(v, l.w - 20, cy - 9, 18, true, qq < 0 ? l.rojo : l.tinta, an * 0.62f);
+                l.texto(y.optString("nombre"), 20, cy - 8, 16, false, l.tinta, an - a - 10);
+                l.raya(20, cy + 11, an, pp, color(l, pp));
+            }
+            return;
+        }
+
+        float cy = l.h / 2;
+        l.textoDos(x.optString("nombre"), mal ? ", de más" : ", quedan", 20, cy - 45, 14, l.suave, an);
+        l.texto(cifra, 20, cy - 15, l.h < 130 ? 30 : 37, true, mal ? l.rojo : l.tinta, an);
+        l.raya(20, cy + 14, an, p, color(l, p));
+        if (l.h >= 112) l.texto(tapado ? Math.round(p * 100) + " % gastado"
+                : Dinero.justo(x.optLong("gastado")) + " de " + Dinero.justo(x.optLong("tope")), 20, cy + 40, 14, false, l.suave, an);
     }
 }

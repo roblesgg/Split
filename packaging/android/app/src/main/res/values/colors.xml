@@ -1,24 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Mismos tonos que los tokens de la app en modo claro -->
-    <color name="colorPrimary">#16181D</color>
-    <color name="colorPrimaryDark">#E7E9EE</color>
-    <color name="colorAccent">#5B62F0</color>
-    <color name="splitPage">#E7E9EE</color>
-    <color name="splitInk">#16181D</color>
-
-    <!-- Los widgets de la pantalla de inicio. Van sobre el fondo de
-         pantalla de cada uno, así que la caja es opaca: no hay forma de
-         saber qué hay detrás. -->
-    <color name="widgetFondo">#FFFFFF</color>
-    <color name="widgetTinta">#16181D</color>
-    <color name="widgetTintaSuave">#5C6270</color>
-    <color name="widgetCarril">#DDE0E7</color>
-    <!-- El botón de apuntar, con el mismo degradado que en la app -->
-    <color name="widgetBotonAlto">#6B71F5</color>
-    <color name="widgetBotonBajo">#4A51E8</color>
-    <!-- Los tres escalones de un límite, los mismos que en la app -->
-    <color name="widgetBien">#1F7A4D</color>
-    <color name="widgetAviso">#8A5A00</color>
-    <color name="widgetMal">#B3261E</color>
+    <!-- Los mismos tonos que css/tokens.css, en plata -->
+    <color name="colorPrimary">#14171A</color>
+    <color name="colorPrimaryDark">#DCE2E6</color>
+    <color name="colorAccent">#14171A</color>
+    <color name="splitPage">#DCE2E6</color>
+    <color name="splitInk">#14171A</color>
+    <color name="widgetCristal">#D6F2F5F7</color>
+    <color name="widgetOnda">#2E141719</color>
 </resources>

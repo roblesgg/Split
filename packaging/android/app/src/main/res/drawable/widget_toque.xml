@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La onda al pulsar. Sin tocar no se ve nada. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/widgetOnda">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFF" />
+            <corners android:radius="30dp" />
+        </shape>
+    </item>
+</ripple>

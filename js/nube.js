@@ -26,7 +26,7 @@
     appId: "1:217348067079:web:5cb27342193d7372f93fa2"
   };
   /* A quién va dirigido el permiso que da Google en el móvil. */
-  var CLIENTE_GOOGLE = "";
+  var CLIENTE_GOOGLE = "217348067079-grfjfi74f9tsreirfcco6mn3531mk1n4.apps.googleusercontent.com";
 
   var F = null, au = null, bd = null, cargando = null;
 

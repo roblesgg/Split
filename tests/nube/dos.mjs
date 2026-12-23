@@ -112,7 +112,7 @@ await A.evaluate(() => {
   App.ponerseAlDia();
 });
 es("a Bea le llegan el límite, el apartado, el programado y la categoría", await espera(B, () => Store.limites().some((x) => x.name === "Caprichos" && x.categoryIds.length === 1 && Store.catById(x.categoryIds[0]).name === "Churrería") &&
-  Store.apartados().some((x) => x.name === "Fiestas") && Store.state.recurring.some((x) => x.note === "Fibra")), true);
+  Store.state.apartados.some((x) => x.name === "Fiestas") && Store.state.recurring.some((x) => x.note === "Fibra")), true);
 await B.evaluate(() => { App.ponerseAlDia(); Store.updateLimite(Store.limites().find((x) => x.name === "Caprichos").id, { importe: 95 }); Store.updateRecurring(Store.state.recurring.find((x) => x.note === "Fibra").id, { amount: 33 }); Store.updateAccount(Store.Compartir.compartidas()[0].id, { limite: 700 }); });
 es("Bea los cambia y a Ana le cambian", await espera(A, () => Store.limites().some((x) => x.name === "Caprichos" && x.importe === 95) && Store.state.recurring.some((x) => x.note === "Fibra" && x.amount === 33) && Store.Compartir.compartidas()[0].limite === 700), true);
 await A.waitForTimeout(1500);

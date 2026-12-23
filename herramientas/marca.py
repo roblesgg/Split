@@ -41,7 +41,7 @@ RES = R + 'packaging/android/app/src/main/res/'
 
 if __name__ == '__main__':
     for n, f in [('d', 'claro'), ('n', 'oscuro')]:
-        open(R + 'img/marca-' + f + '.svg', 'w').write(svg(n))
+        open(R + 'docs/marca/icono-' + f + '.svg', 'w').write(svg(n))
     todo = svg('d')
     corte = todo.index('<path d="M340 164')
     ini = todo.index('</defs>') + 7
@@ -76,4 +76,8 @@ if __name__ == '__main__':
         png(entero, 512, 512, RES + 'drawable-nodpi/splash_icono.png')
         oscuro = svg('n').replace('viewBox="0 0 512 512"', 'viewBox="24 24 464 464"')
         png(oscuro, 512, 512, RES + 'drawable-night-nodpi/splash_icono.png')
+        # La app los lleva ya dibujados: los desenfoques del SVG los tendría que
+        # calcular el móvil en cada arranque.
+        png(entero, 288, 288, R + 'img/marca-claro.png')
+        png(oscuro, 288, 288, R + 'img/marca-oscuro.png')
         b.close()

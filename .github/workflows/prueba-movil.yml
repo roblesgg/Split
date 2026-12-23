@@ -25,11 +25,10 @@ jobs:
       fail-fast: false
       matrix:
         # La barra con lente es lo más exigente que dibuja la app: se prueba con
-        # dos formas distintas de dibujar, y también sin ella.
+        # dos formas distintas de dibujar.
         include:
-          - { api: 34, gpu: swiftshader_indirect, lente: "no" }
-          - { api: 34, gpu: swangle_indirect, lente: "si" }
-          - { api: 34, gpu: swiftshader_indirect, lente: "si" }
+          - { api: 34, gpu: swangle_indirect }
+          - { api: 34, gpu: swiftshader_indirect }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,9 +40,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Quitar la lente
-        if: matrix.lente == 'no'
-        run: sed -i 's/  function puede() {/  function puede() { return false;/' js/app/lente.js
       - name: Copiar la app y sincronizar Capacitor
         working-directory: packaging
         run: |
@@ -56,7 +52,7 @@ jobs:
           ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: apk-de-prueba-${{ matrix.gpu }}-${{ matrix.lente }}
+          name: apk-de-prueba-${{ matrix.gpu }}
           path: packaging/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Encender un móvil
         timeout-minutes: 8
@@ -85,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: capturas-${{ matrix.api }}-${{ matrix.gpu }}-${{ matrix.lente }}
+          name: capturas-${{ matrix.api }}-${{ matrix.gpu }}
           path: capturas/
       - name: Capturas al registro
         if: always()

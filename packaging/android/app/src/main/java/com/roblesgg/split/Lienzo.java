@@ -155,7 +155,7 @@ final class Lienzo {
         letra(tam, gorda, color);
         float a = letra.measureText(t);
         if (a > cabe && cabe > 0) {
-            letra.setTextSize(Math.max(tam * 0.75f, tam * cabe / a));
+            letra.setTextSize(Math.max(tam * 0.75f, tam * 0.985f * cabe / a));
             t = TextUtils.ellipsize(t, letra, cabe, TextUtils.TruncateAt.END).toString();
             a = letra.measureText(t);
         }

@@ -32,8 +32,8 @@ web "(async()=>{let c=Capacitor.Plugins.Copia;let g=await c.guardar({dia:'2026-1
 web "Widgets.publicar()"; sleep 1
 adb shell am start -n $P/.PruebaWidgets; sleep 4; foto 10-widgets
 toca $(dp 72) $(dp 212); sleep 0.15; foto 11-pulsando; sleep 1.5; foto 12-apuntado; sleep 9; foto 13-vuelve
+toca $(dp 258) $(dp 513); sleep 3; foto 13b-ojo; toca $(dp 258) $(dp 513); sleep 2
 adb shell am start -n $P/.PruebaWidgets --es otros si --activity-clear-task; sleep 12; foto 14-otros
-toca $(dp 232) $(dp 240); sleep 1.5; foto 15-ojo; toca $(dp 232) $(dp 240); sleep 1
 adb shell cmd uimode night yes; sleep 3
 adb shell am start -n $P/.PruebaWidgets --activity-clear-task; sleep 12; foto 16-noche
 toca $(dp 170) $(dp 135); sleep 2; foto 17-rapido-noche

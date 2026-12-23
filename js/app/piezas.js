@@ -256,7 +256,7 @@
   /* La marca, en el cristal del tema que haya puesto. */
   function marca(lado) {
     return '<img class="marca" alt="" width="' + lado + '" height="' + lado + '" src="img/marca-' +
-      (S.temaOscuro() ? "oscuro" : "claro") + '.svg">';
+      (S.temaOscuro() ? "oscuro" : "claro") + '.png">';
   }
 
   /* ---------- cuando no hay nada ---------- */

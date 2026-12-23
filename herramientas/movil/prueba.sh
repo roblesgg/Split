@@ -32,7 +32,7 @@ web "(async()=>{let c=Capacitor.Plugins.Copia;let g=await c.guardar({dia:'2026-1
 web "Widgets.publicar()"; sleep 1
 adb shell am start -n $P/.PruebaWidgets; sleep 4; foto 10-widgets
 toca $(dp 72) $(dp 212); sleep 0.15; foto 11-pulsando; sleep 1.5; foto 12-apuntado; sleep 9; foto 13-vuelve
-toca $(dp 160) $(dp 212); sleep 1.2; toca $(dp 160) $(dp 200); sleep 1.2; foto 13a-deshecho; adb shell run-as $P cat shared_prefs/split.cola.xml
+toca $(dp 160) $(dp 212); sleep 2; toca $(dp 160) $(dp 200); sleep 1.2; foto 13a-deshecho; adb shell run-as $P cat shared_prefs/split.cola.xml
 toca $(dp 258) $(dp 513); sleep 3; foto 13b-ojo; toca $(dp 258) $(dp 513); sleep 2
 adb shell am start -n $P/.PruebaWidgets --es otros si --activity-clear-task; sleep 12; foto 14-otros
 adb shell cmd uimode night yes; sleep 3

@@ -96,21 +96,3 @@ jobs:
         with:
           name: capturas-${{ matrix.api }}-${{ matrix.gpu }}
           path: capturas/
-      - name: Capturas al registro
-        if: always()
-        run: |
-          pip install -q pillow
-          python3 - <<'PY'
-          import base64,glob,io
-          from PIL import Image
-          for f in sorted(glob.glob("capturas/*.png"))+sorted(glob.glob("capturas/vistas/**/*.png",recursive=True)):
-              try: i=Image.open(f)
-              except Exception: continue
-              o=io.BytesIO(); v="vistas" in f
-              if v: i.save(o,"PNG")
-              else: i.convert("RGB").resize((i.width*2//5,i.height*2//5)).save(o,"JPEG",quality=72)
-              b=base64.b64encode(o.getvalue()).decode()
-              print("@@@"+f)
-              for k in range(0,len(b),4000): print("%%%"+b[k:k+4000])
-          PY
-          tail -40 capturas/registro.txt; echo "--- emulador"; tail -40 emulador.txt

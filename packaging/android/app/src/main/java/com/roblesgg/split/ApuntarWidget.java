@@ -140,7 +140,7 @@ public class ApuntarWidget extends WidgetBase {
             l.cristal(0, y, l.w, h, 34);
             l.redondo(11 + r, l.h / 2, r, l.cta, ic, r * 0.96f, 2.3f, l.ctaT);
             l.texto(hecho != null ? "Deshacer" : l.w >= 215 ? "Añadir gasto" : "Gasto",
-                    11 + r * 2 + 12, l.h / 2, 18, true, l.tinta, l.w - r * 2 - 38);
+                    11 + r * 2 + 11, l.h / 2, hecho != null ? 15.5f : 18, true, l.tinta, l.w - r * 2 - 32);
         }
         if (hecho != null) l.zona(0, 0, l.w, l.h, "Deshacer", WidgetAcciones.deshacer(l.ctx, hecho.optString("id")));
         else abrir(l, 0, 0, l.w, l.h, sinDatos, null, "Añadir gasto");

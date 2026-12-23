@@ -23,9 +23,10 @@ public class WidgetAcciones extends BroadcastReceiver {
     private static final String OJO = "com.roblesgg.split.OJO";
     private static final String VOLVER = "com.roblesgg.split.VOLVER";
 
-    /* Dos toques seguidos en el mismo sitio son un toque: con dinero, el
+    /* Dos toques seguidos en el mismo gasto son un toque: con dinero, el
        doble toque sin querer sale caro. */
     private static long ultimo = 0;
+    private static String cual = "";
 
     private static PendingIntent manda(Context ctx, Intent i) {
         i.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);      /* un toque no espera cola */
@@ -53,8 +54,10 @@ public class WidgetAcciones extends BroadcastReceiver {
         String a = i == null ? null : i.getAction();
         if (APUNTAR.equals(a)) {
             long ahora = System.currentTimeMillis();
-            if (ahora - ultimo < 900) return;
+            String este = String.valueOf(i.getStringExtra("gasto"));
+            if (ahora - ultimo < (este.equals(cual) ? 3000 : 600)) return;
             ultimo = ahora;
+            cual = este;
             try {
                 JSONObject g = new JSONObject(i.getStringExtra("gasto"));
                 String nota = g.optString("nota");
@@ -67,6 +70,7 @@ public class WidgetAcciones extends BroadcastReceiver {
                allí se borra como cualquier otro. */
             ColaGastos.quitar(ctx, i.getStringExtra("id"));
             WidgetDatos.olvidarHecho(ctx);
+            ultimo = 0;
             WidgetDatos.repintarTodos(ctx);
         } else if (OJO.equals(a)) {
             WidgetDatos.cambiarOjo(ctx);

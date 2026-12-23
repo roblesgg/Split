@@ -368,13 +368,17 @@
     else r.lastPosted = monthKey(ymd(fecha));
   }
 
-  function movimientoDe(r, fecha, extra) {
+  /* `turno` es el día que tocaba, cuando no es el que se apunta. */
+  function movimientoDe(r, fecha, extra, turno) {
+    var id = D.idDeTurno && D.idDeTurno(r, turno || fecha, extra);
+    /* Si ya hay uno con ese nombre y me piden otro a mano, es otro. */
+    if (id && turno && yaEsta(id)) id = null;
     return {
       /* La tarifa viaja con el movimiento pendiente para que al
          confirmarlo se puedan pedir horas en vez de euros aunque
          entretanto se haya cambiado el programado. */
       tarifa: r.tarifa || null,
-      id: nextId(),
+      id: id || nextId(),
       createdAt: Date.now(),
       date: ymd(fecha),
       time: r.hora || "",
@@ -389,6 +393,11 @@
       attachments: [],
       fromRecurring: r.id
     };
+  }
+
+  function yaEsta(id) {
+    var es = function (x) { return x.id === id; };
+    return D.state.transactions.some(es) || (D.state.pendientes || []).some(es);
   }
 
   /* El mes para el que cuenta lo que se apunta. Se calcula al apuntarlo y
@@ -415,6 +424,8 @@
 
     D.state.recurring.forEach(function (r) {
       if (!r.active) return;
+      /* En una cuenta compartida, primero se mira qué han hecho los demás. */
+      if (D.enEspera && D.enEspera(r)) return;
       vencimientos(r, hoy).forEach(function (v) {
         /* Con las cuotas contadas, al llegar a la última se apaga y no se
            apunta ninguna más. Se apaga en vez de borrarse: el histórico y
@@ -429,7 +440,8 @@
         if (para) mov.ciclo = para;
         /* Sin importe fijo no hay nada que apuntar todavía: se pregunta
            siempre, aunque no se haya marcado «preguntarme el importe». */
-        if (r.confirmar || esAbierto(r)) {
+        if (yaEsta(mov.id)) encolados++;            /* lo ha apuntado otro */
+        else if (r.confirmar || esAbierto(r)) {
           D.state.pendientes.push(mov);
           encolados++;
         } else {
@@ -473,7 +485,7 @@
     var hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
 
-    var mov = movimientoDe(r, hoy, false);
+    var mov = movimientoDe(r, hoy, false, prevista);
     var para = cicloDelMovimiento(r, hoy);
     if (para) mov.ciclo = para;
 

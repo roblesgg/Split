@@ -76,10 +76,17 @@
     var primera = !f.listo;
     /* Dos minutos de repaso: lo que se escribió a la vez desde otro móvil
        puede haber llegado con una hora un poco anterior. */
-    g.corta = N.oye(cid, primera ? 0 : f.ultimo - 120000, function (c) {
+    g.corta = N.oye(cid, { movs: primera ? 0 : f.ultimo - 120000, cosas: f.cosasListo ? (f.ultimoCosas || 0) - 120000 : 0 }, function (c) {
       if (ganchos[cid] !== g) return;
       delete estado.fuera[cid];
       if (C.bajarCuenta(cid, c)) avisa();
+    }, function (lista, alDia) {
+      if (ganchos[cid] !== g) return;
+      var r = C.bajarCosas(cid, lista);
+      if (!r) return;
+      if (alDia && !g.cosas) { g.cosas = true; C.cosasListas(cid); }
+      if (g.alDia) luego();
+      if (r.cambios) avisa({ cosas: true });
     }, function (lista, alDia) {
       if (ganchos[cid] !== g) return;
       var r = C.bajar(cid, lista, yo().uid);
@@ -91,7 +98,7 @@
         C.guardaLibro();
         luego();
       }
-      if (r.cambios || estreno) avisa({ nuevos: primera && estreno ? [] : r.nuevos });
+      if (r.cambios || estreno) avisa({ nuevos: primera && estreno ? [] : r.nuevos, alDia: estreno && g.alDia });
     }, function (e) {
       if (ganchos[cid] !== g) return;
       suelta(cid);
@@ -130,19 +137,21 @@
   function subeUna(cid) {
     var g = ganchos[cid];
     if (creando[cid] || estado.fuera[cid] || estado.subiendo[cid] || !g || !g.alDia) return;
-    var r = C.porSubir(cid);
+    var r = C.porSubir(cid), k = C.porSubirCosas(cid) || { pon: [], quita: [] };
     if (!r) return;
     var f = C.ficha(cid), m = malos[cid] || {};
     r.pon = r.pon.filter(function (x) { return m[x.id] !== x.h; });
     r.quita = r.quita.filter(function (id) { return m[id] !== "x"; });
     if (r.ini === m.ini) r.ini = null;
-    if (!r.pon.length && !r.quita.length && r.ini == null) return;
+    k.pon = k.pon.filter(function (x) { return m[x.id] !== JSON.stringify(x.o); });
+    k.quita = k.quita.filter(function (id) { return m[id] !== "x"; });
+    if (!r.pon.length && !r.quita.length && r.ini == null && !k.pon.length && !k.quita.length) return;
     r.pon.forEach(function (x) { x.por = f.sabidos[x.id] && x.por ? x.por : yo().uid; });
 
     estado.subiendo[cid] = true;
     C.enviando(cid, r);
     avisa();
-    N.sube(cid, r).then(function () { C.subido(cid, r); }, function (e) {
+    subeCosas(cid, k).then(function () { return N.sube(cid, r); }).then(function () { C.subido(cid, r); }, function (e) {
       if (!/permission-denied|not-found|invalid-argument|failed-precondition/.test(e && e.code)) throw e;
       return deUnoEnUno(cid, r);
     }).then(function () {
@@ -154,6 +163,23 @@
       avisa();
       setTimeout(luego, 15000);
     });
+  }
+
+  /* Antes que los movimientos, y las categorías antes que lo que las usa. */
+  function subeCosas(cid, k) {
+    var m = malos[cid] = malos[cid] || {}, n = 0;
+    var tanda = function (l) {
+      return Promise.all(l.map(function (x) {
+        return N.subeCosa(cid, x, x.o ? function (doc) { return C.funde(x, doc); } : null).then(function (o) { n += C.cosaSubida(cid, x, o); }, function (e) {
+          if (!/permission-denied|not-found|invalid-argument|failed-precondition/.test(e && e.code)) throw e;
+          m[x.id] = x.o ? JSON.stringify(x.o) : "x";
+        });
+      }));
+    };
+    var cats = k.pon.filter(function (x) { return x.q === "cat"; });
+    return tanda(cats).then(function () {
+      return tanda(k.pon.filter(function (x) { return x.q !== "cat"; }).concat(k.quita.map(function (id) { return { id: id }; })));
+    }).then(function () { if (n) avisa({ cosas: true }); });
   }
 
   /* Uno que no pasa no puede dejar en tierra a los demás. */
@@ -184,13 +210,13 @@
       N.alCambiar(function (u) {
         /* El nombre recién puesto puede tardar un momento en llegar. */
         if (u && !u.nombre) u.nombre = (libro().yo && libro().yo.uid === u.uid && libro().yo.nombre) || u.correo.split("@")[0];
-        if (u && otroUsuario(u)) { estado.yo = null; estado.mirando = false; si(); avisa(); return; }
+        if (u && otroUsuario(u)) { estado.yo = null; estado.mirando = false; si(); avisa({ alDia: true }); return; }
         estado.yo = u;
         estado.mirando = false;
         if (u) { libro().yo = { uid: u.uid, nombre: u.nombre, correo: u.correo }; C.guardaLibro(); revisa(); }
         else Object.keys(ganchos).forEach(suelta);
         si();
-        avisa();
+        avisa({ alDia: !u });
       }).catch(function (e) { enganchado = null; no(e); });
     });
     return enganchado;
@@ -217,8 +243,8 @@
 
   /* Al abrir la app. Quien no comparte nada no se conecta a nada. */
   function arranca() {
-    if (!hay() || (!C.compartidas().length && !libro().yo && !N.vuelta())) { estado.mirando = false; return; }
-    escucharUsuario().catch(function () { estado.mirando = false; avisa(); });
+    if (!hay() || (!C.compartidas().length && !libro().yo && !N.vuelta())) { estado.mirando = false; if (C.compartidas().length) avisa({ alDia: true }); return; }
+    escucharUsuario().catch(function () { estado.mirando = false; avisa({ alDia: true }); });
   }
 
   function salir() { return N.salir().then(function () { if (!C.compartidas().length) { delete libro().yo; C.guardaLibro(); } }); }
@@ -335,6 +361,14 @@
     if (!g || !g.alDia) return "Poniéndose al día";
     return estado.atasco[cid] ? "Algún cambio no ha podido subir" : "Al día";
   }
+
+  /* Los programados de una cuenta compartida esperan a saber qué han hecho
+     los demás. Si no has entrado no hay a quién esperar. */
+  D.enEspera = function (r) {
+    var a = S.cuentaPorId(r.accountId), cid = a && a.compartida;
+    if (!cid || estado.fuera[cid]) return false;
+    return yo() ? !creando[cid] && !(ganchos[cid] && ganchos[cid].alDia) : estado.mirando;
+  };
 
   /* ---------- el momento ---------- */
 

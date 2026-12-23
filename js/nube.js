@@ -104,6 +104,7 @@
 
   function cu(cid) { return F.doc(bd, "cuentas", cid); }
   function mo(cid, id) { return F.doc(bd, "cuentas", cid, "movs", id); }
+  function co(cid, id) { return F.doc(bd, "cuentas", cid, "cosas", id); }
   function inv(codigo) { return F.doc(bd, "invitaciones", codigo); }
   function uid() { return au.currentUser.uid; }
 
@@ -141,21 +142,53 @@
     return va;
   }
 
-  /* Dos oídos por cuenta: su ficha, y los movimientos desde donde se quedó.
-     `alMov(lista, alDia)`: alDia dice si eso ya es lo último de la nube. */
-  function oye(cid, desde, alCuenta, alMov, alFallo) {
-    var a = F.onSnapshot(cu(cid), function (d) { if (d.exists() && !d.metadata.hasPendingWrites) alCuenta(d.data()); }, alFallo);
-    var q = F.query(F.collection(bd, "cuentas", cid, "movs"), F.where("ts", ">", F.Timestamp.fromMillis(Math.max(0, desde))), F.orderBy("ts"));
-    var b = F.onSnapshot(q, { includeMetadataChanges: true }, function (s) {
+  /* Lo que es de la cuenta y no es un movimiento, de uno en uno: se lee cómo
+     está, se junta con lo mío y se escribe, sin que nadie se cuele en medio.
+     `funde(doc)` dice qué queda. Devuelve lo escrito, o nada si se quita. */
+  function subeCosa(cid, x, funde) {
+    return F.runTransaction(bd, function (t) {
+      return t.get(co(cid, x.id)).then(function (d) {
+        var hay = d.exists() ? d.data() : null;
+        if (!funde) {
+          if (hay && !hay.borrado) t.set(co(cid, x.id), { q: hay.q, j: "{}", borrado: true, por: uid(), ts: F.serverTimestamp() });
+          return null;
+        }
+        var o = funde(hay);
+        t.set(co(cid, x.id), { q: x.q, j: JSON.stringify(o), borrado: false, por: uid(), ts: F.serverTimestamp() });
+        if (x.q === "cta") t.update(cu(cid), { nombre: String(o.name || "Compartida").slice(0, 40), icono: String(o.icon || "wallet").slice(0, 60), color: o.color || 1, tipo: String(o.type || "").slice(0, 40) });
+        return o;
+      });
+    });
+  }
+
+  function trasDe(cid, que, desde, al, alFallo) {
+    var q = F.query(F.collection(bd, "cuentas", cid, que), F.where("ts", ">", F.Timestamp.fromMillis(Math.max(0, desde))), F.orderBy("ts"));
+    return F.onSnapshot(q, { includeMetadataChanges: true }, function (s) {
       var l = [];
       s.docChanges({ includeMetadataChanges: true }).forEach(function (x) {
         if (x.type === "removed" || x.doc.metadata.hasPendingWrites) return;
         var d = x.doc.data();
         l.push({ id: x.doc.id, d: d, ts: d.ts ? d.ts.toMillis() : 0 });
       });
-      alMov(l, !s.metadata.fromCache);
+      al(l, !s.metadata.fromCache);
     }, alFallo);
-    return function () { a(); b(); };
+  }
+
+  /* Tres oídos por cuenta: su ficha, sus cosas y sus movimientos, cada uno
+     desde donde se quedó. Los movimientos van los últimos, porque hablan de
+     las categorías y los apartados. `al…(lista, alDia)`: alDia dice si eso
+     ya es lo último de la nube. */
+  function oye(cid, desde, alCuenta, alCosas, alMov, alFallo) {
+    var cortes = [], cortado = false, movs = false;
+    var losMovs = function () {
+      if (movs || cortado) return;
+      movs = true;
+      cortes.push(trasDe(cid, "movs", desde.movs, alMov, alFallo));
+    };
+    cortes.push(F.onSnapshot(cu(cid), function (d) { if (d.exists() && !d.metadata.hasPendingWrites) alCuenta(d.data()); }, alFallo));
+    cortes.push(trasDe(cid, "cosas", desde.cosas, function (l, alDia) { alCosas(l, alDia); if (alDia) losMovs(); },
+      function (e) { if (/permission-denied/.test(e && e.code)) losMovs(); else alFallo(e); }));
+    return function () { cortado = true; cortes.forEach(function (c) { c(); }); };
   }
 
   /* ---------- la gente ---------- */
@@ -198,9 +231,10 @@
         if (c.dueno === uid()) o.dueno = otros[0];
         return F.updateDoc(cu(cid), o);
       }
+      var ramas = ["cosas", "movs"];
       var tira = function () {
-        return F.getDocsFromServer(F.query(F.collection(bd, "cuentas", cid, "movs"), F.limit(400))).then(function (s) {
-          if (s.empty) return F.deleteDoc(cu(cid));
+        return F.getDocsFromServer(F.query(F.collection(bd, "cuentas", cid, ramas[0]), F.limit(400))).then(function (s) {
+          if (s.empty) { ramas.shift(); return ramas.length ? tira() : F.deleteDoc(cu(cid)); }
           var b = F.writeBatch(bd);
           s.docs.forEach(function (d) { b.delete(d.ref); });
           return b.commit().then(tira);
@@ -216,7 +250,7 @@
   window.Nube = {
     hay: hay, vuelta: vuelta, cargar: cargar, hayGoogle: hayGoogle, entrarGoogle: entrarGoogle, alCambiar: alCambiar, entrar: entrar, crear: crear,
     llamarse: llamarse, olvidada: olvidada, salir: salir, borrarme: borrarme, azar: azar,
-    creaCuenta: creaCuenta, lee: lee, mias: mias, sube: sube, oye: oye, invita: invita, mira: mira, une: une, nombre: nombre,
+    creaCuenta: creaCuenta, lee: lee, mias: mias, sube: sube, subeCosa: subeCosa, oye: oye, invita: invita, mira: mira, une: une, nombre: nombre,
     echa: echa, deja: deja, despierta: despierta
   };
 })();

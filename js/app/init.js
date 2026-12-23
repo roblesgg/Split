@@ -21,6 +21,8 @@
     return hechos;
   }
 
+  A.ponerseAlDia = ponerseAlDia;
+
   function recogerDelWidget() {
     if (!window.Widgets) return;
     window.Widgets.recoger().then(function (l) {

@@ -13,8 +13,11 @@
      móvil que recupera una copia vieja, o que se vacía, no se lleva por
      delante lo que ha apuntado la otra persona.
    - Después de cambiar los datos enteros manda la nube, no el móvil.
-   - Lo que es solo tuyo no sube: etiquetas, fotos, apartados, de qué otra
-     cuenta viene un traspaso, y ninguna cuenta que no compartas.
+   - Lo que es solo tuyo no sube: etiquetas, fotos, de qué otra cuenta viene
+     un traspaso, y ninguna cuenta que no compartas.
+
+   Aquí van la cuenta y sus movimientos. Lo demás que es de ella
+   —categorías, programados, límites, apartados— va en js/data/juntos.js.
 
    En los datos deja tres marcas y solo cuando hacen falta: `compartida` y
    `compartidaDesde` en la cuenta, y `por`, `quien` y `tras` en los
@@ -68,9 +71,9 @@
   }
 
   /* ---------- las categorías ----------
-     Cada uno tiene las suyas. Viaja el nombre con una clave, y cada móvil
-     se acuerda de a cuál de las suyas corresponde: cambiarle el nombre aquí
-     no se lo cambia al otro. */
+     Viaja una clave con su nombre, y cada móvil se acuerda de a cuál de las
+     suyas corresponde. Las que se usan en la cuenta son de todos; las que
+     no, siguen siendo solo tuyas. */
 
   function claveDe(c) {
     var m = c.parentId ? D.catExacta(c.parentId) : null;
@@ -93,9 +96,16 @@
     if (cat.k === kind + ":ajuste") return kind === "in" ? "ajusteIn" : "ajuste";
     var c = D.catExacta(f.cats[cat.k]);
     if (c && c.kind === kind) return c.id;
+    /* Si le han cambiado el nombre después, el bueno es el de ahora. */
+    var s = null;
+    try { s = JSON.parse((f.cosas || {})["cat-" + huella(cat.k)] || "null"); } catch (e) { s = null; }
+    if (s && s.name) cat = { k: cat.k, n: s.name, i: s.icon, c: s.color, m: cat.m };
     var madre = cat.m && cat.m.k ? catABajar(f, cat.m, kind) : null, n = llano(cat.n);
-    c = D.categoriesOf(kind).find(function (x) { return llano(x.name) === n && (x.parentId || null) === madre && !x.sistema; }) ||
-        D.categoriesOf(kind).find(function (x) { return llano(x.name) === n && !x.sistema; }) ||
+    var cogida = {};
+    Object.keys(f.cats).forEach(function (k) { cogida[f.cats[k]] = 1; });
+    var vale = function (x) { return llano(x.name) === n && !x.sistema && !cogida[x.id]; };
+    c = D.categoriesOf(kind).find(function (x) { return vale(x) && (x.parentId || null) === madre; }) ||
+        D.categoriesOf(kind).find(vale) ||
         D.addCategory({ name: String(cat.n || "Categoría").slice(0, 24), kind: kind, icon: cat.i, color: cat.c, parentId: madre });
     f.cats[cat.k] = c.id;
     return c.id;
@@ -112,11 +122,20 @@
     var k = t.kind === "transfer" ? (t.toAccountId === a.id ? "in" : "out") : t.kind;
     var d = { k: k, v: cent(t.amount), f: t.date, h: t.time || "", n: tras && t.kind === "transfer" ? "Traspaso" : String(t.note || "").slice(0, 120),
               m: tras && t.kind === "transfer" ? "" : String(t.memo || "").slice(0, 500), t: tras };
-    if (!tras) d.c = catASubir(f, t.categoryId, k);
+    if (!tras) {
+      d.c = catASubir(f, t.categoryId, k);
+      /* De qué apartado sale, para qué mes cuenta y de qué programado viene. */
+      var X = D.Compartir, ap = t.apartadoId && D.apartadoById(t.apartadoId);
+      if (ap && ap.accountId === a.id) d.a = X.idFuera("apa", ap.id, a.compartida);
+      if (t.ciclo) d.z = t.ciclo;
+      if (t.fromRecurring) d.r = X.idFuera("pro", t.fromRecurring, a.compartida);
+    }
     return d;
   }
   function firma(d) {
-    return huella(JSON.stringify([d.k, d.v, d.f, d.h || "", d.n || "", d.m || "", !!d.t, d.t ? "" : (d.c || {}).k || ""]));
+    var l = [d.k, d.v, d.f, d.h || "", d.n || "", d.m || "", !!d.t, d.t ? "" : (d.c || {}).k || ""];
+    if (d.a || d.z || d.r) l.push(d.a || "", d.z || "", d.r || "");
+    return huella(JSON.stringify(l));
   }
   /* Un traspaso ajeno puede tocar dos cuentas compartidas: aquí son dos
      apuntes, y cada uno lleva detrás de cuál es. */
@@ -152,7 +171,7 @@
       if (t.tras && t.por) { aqui[idNube(t, cid)] = 1; return; }   /* solo lo toca quien lo hizo */
       var id = idNube(t, cid), d = aNube(t, a, f), h = firma(d);
       aqui[id] = 1;
-      if (f.sabidos[id] !== h) pon.push({ id: id, d: d, por: t.por || "", h: h });
+      if (f.sabidos[id] !== h) pon.push({ id: id, d: d, por: t.por || (f.autor || {})[id] || "", h: h });
     });
     /* Fuera de la nube, solo lo que borraste tú o lo que te has llevado a
        otra cuenta. Lo que simplemente no está, no. */
@@ -204,6 +223,7 @@
          tuya y se queda. El que baja lleva su propio nombre. */
       var viejo = !!suelto && suelto.accountId === (leeLibro().antes || {})[cid];
       if (suelto && !viejo && !d.t) t = suelto;
+      if (d.por && d.por !== yo) { f.autor = f.autor || {}; if (d.borrado) f.autor[x.id] = d.por; else delete f.autor[x.id]; }
       if (d.borrado) {
         if (f.sabidos[x.id] === "x" && !t) return;
         f.sabidos[x.id] = "x";
@@ -221,6 +241,11 @@
       /* Tengo un cambio sin subir de este mismo: el mío va detrás y manda. */
       if (t && f.listo && sab && toca(t, a.id) && !(t.tras && t.por) && firma(aNube(t, a, f)) !== sab) { f.sabidos[x.id] = h; return; }
 
+      /* Si estaba esperando respuesta, ya la tiene. */
+      if (D.pendientes().some(function (p) { return p.id === x.id; })) {
+        D.state.pendientes = D.pendientes().filter(function (p) { return p.id !== x.id; });
+        cambios++;
+      }
       var mio = t && t.kind === "transfer" && d.t;
       if (!mio) {
         var nuevo = !t;
@@ -241,7 +266,10 @@
         if (d.t) t.tras = true; else delete t.tras;
         if (d.por && d.por !== yo) { t.por = d.por; t.quien = f.gente[d.por] || quien(d.por) || t.quien || ""; }
         else { delete t.por; delete t.quien; }
-        if (t.kind !== "out" || nuevo) delete t.apartadoId;
+        var X = D.Compartir, ap = d.a && t.kind === "out" ? X.aqui("apa", d.a, a) : null;
+        if (ap) t.apartadoId = ap.id; else delete t.apartadoId;
+        if (/^\d{4}-\d{2}$/.test(d.z || "")) t.ciclo = d.z; else delete t.ciclo;
+        if (typeof d.r === "string") { if (!t.fromRecurring || X.idFuera("pro", t.fromRecurring, cid) !== d.r) t.fromRecurring = X.idAqui("pro", d.r, a); }
         cambios++;
         if (nuevo && t.por) nuevos.push(t);
       }
@@ -281,7 +309,7 @@
     if (desdeHoy) a.compartidaDesde = Date.now(); else delete a.compartidaDesde;
     delete leeLibro().cuentas[cid];
     var f = ficha(cid);
-    f.listo = true;
+    f.listo = f.cosasListo = true;
     f.ini = saldoInicial(a);
     if (!D.save()) { delete a.compartida; delete a.compartidaDesde; return null; }
     guardaLibro();
@@ -327,6 +355,7 @@
       var f = l.cuentas[cid];
       delete f.vuelo;
       f.listo = false; f.ultimo = 0; f.sabidos = {}; f.borrados = [];
+      f.cosasListo = false; f.ultimoCosas = 0; f.cosas = {}; f.cosasFuera = [];
     });
     guardaLibro();
   }
@@ -399,6 +428,7 @@
     libro: leeLibro, guardaLibro: guardaLibro, ficha: ficha, local: local, compartidas: compartidas, quien: quien, conQuien: conQuien,
     porSubir: porSubir, enviando: enviando, subido: subido, bajar: bajar, bajarCuenta: bajarCuenta,
     empezar: empezar, unir: unir, soltar: soltar, volverAMirar: volverAMirar, saldoInicial: saldoInicial,
+    huella: huella, atento: atento, antiguo: antiguo, catASubir: catASubir, catABajar: catABajar,
     olvida: function () { libro = null; }
   };
 })();

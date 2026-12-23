@@ -85,6 +85,21 @@ await no("hacerse dueña", updateDoc(doc(bea, "cuentas/c1"), { dueno: "bea" }));
 await no("sacar al dueño", updateDoc(doc(bea, "cuentas/c1"), { uids: arrayRemove("ana"), "gente.ana": deleteField() }));
 await no("borrar la cuenta", deleteDoc(doc(bea, "cuentas/c1")));
 
+console.log("\n  lo que es de la cuenta");
+const cosa = (por, mas) => ({ q: "lim", j: '{"name":"Súper"}', borrado: false, por, ts: serverTimestamp(), ...mas });
+await si("un límite", setDoc(doc(ana, "cuentas/c1/cosas/lim-1"), cosa("ana")));
+await si("lo cambia cualquiera que esté", setDoc(doc(bea, "cuentas/c1/cosas/lim-1"), cosa("bea", { j: '{"name":"Compra"}' })));
+await si("y lo borra", setDoc(doc(bea, "cuentas/c1/cosas/lim-1"), cosa("bea", { borrado: true, j: "{}" })));
+await si("se ven", getDocs(query(collection(bea, "cuentas/c1/cosas"), where("ts", ">", Timestamp.fromMillis(0)))));
+await no("quien no está, ni verlos", getDocs(collection(eva, "cuentas/c1/cosas")));
+await no("ni tocarlos", setDoc(doc(eva, "cuentas/c1/cosas/lim-1"), cosa("eva")));
+await no("a nombre de otro, no", setDoc(doc(bea, "cuentas/c1/cosas/lim-2"), cosa("ana")));
+await no("ni cosas que no existen", setDoc(doc(bea, "cuentas/c1/cosas/x-1"), cosa("bea", { q: "raro" })));
+await no("ni cambiar una por otra", setDoc(doc(bea, "cuentas/c1/cosas/lim-1"), cosa("bea", { q: "pro" })));
+await no("ni enormes", setDoc(doc(bea, "cuentas/c1/cosas/lim-3"), cosa("bea", { j: "x".repeat(60001) })));
+await no("ni quitarlas del todo", deleteDoc(doc(bea, "cuentas/c1/cosas/lim-1")));
+await si("un gasto con su apartado, su mes y su programado", setDoc(doc(bea, "cuentas/c1/movs/t7"), mov("bea", { a: "ap-1~abc", z: "2026-12", r: "rec-1~abc" })));
+
 console.log("\n  irse");
 await si("el dueño saca a alguien", updateDoc(doc(ana, "cuentas/c1"), { uids: arrayRemove("bea"), "gente.bea": deleteField() }));
 await no("y deja de ver", getDoc(doc(bea, "cuentas/c1")));

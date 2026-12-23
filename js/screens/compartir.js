@@ -75,7 +75,7 @@
       if (!cid) {
         var n = S.accountUsage(a.id).transactions;
         return P.cab("Compartir " + a.name) +
-          P.panel('<div class="fila__t">Una cuenta, varias personas</div><p class="novedad__p">Los que estén dentro apuntan y corrigen, y lo ven al momento. Solo se comparte ' +
+          P.panel('<div class="fila__t">Una cuenta, varias personas</div><p class="novedad__p">Todos apuntan, corrigen y ven lo mismo al momento: gastos, categorías, programados, límites y apartados. Solo se comparte ' +
             esc(a.name) + ': el resto de tus cuentas no sale de ' + window.Web.aqui() + '.</p>', "panel--aire") +
           (X.yo()
             ? (n ? P.h2("Qué verán") + P.seg([["si", "Todo lo apuntado"], ["no", "Desde hoy"]], e.todo, "co-todo", "todo", "seg--0") +
@@ -93,7 +93,7 @@
         : !X.yo() && !X.estado.mirando ? puerta(e)
         : P.h2("Quién está") + P.panel(gente.map(function (u) { return filaPersona(u, f, cid); }).join("") +
             P.fila({ icono: "plus", t: e.espera === "invita" ? "Preparando el código" : "Invitar a alguien", a: "co-invita", dv: cid, k: "mas", cls: "fila--baja" }), "panel--0") +
-          P.nota("Etiquetas, fotos, apartados y límites son de cada uno. Los traspasos se ven como «Traspaso», sin decir de qué cuenta vienen.") +
+          P.nota("Todos podéis apuntar, corregir y borrar, y compartís las categorías que uséis aquí, los programados, los límites y los apartados de esta cuenta. Las etiquetas y las fotos son de cada uno, y los traspasos se ven sin decir de qué cuenta vienen.") +
           '<div style="margin-top:14px">' + P.boton(e.espera === "deja" ? "Un momento" : "Dejar de compartir", "co-deja", cid, "cristal boton--malo boton--b") + '</div>');
     }
   });
@@ -121,7 +121,7 @@
       return P.cab("Cuentas compartidas") +
         (l.length ? P.panel(l.map(function (a) {
           return P.fila({ icono: a.icon || "wallet", t: a.name, s: X.comoVa(a), a: "ve-compartir", dv: a.id, k: a.id, chev: true, cls: "fila--baja" });
-        }).join("")) : '<div style="margin-top:12px">' + P.nada("gente", "Llevad una cuenta a medias", "El piso, el viaje o la compra: los dos apuntáis y los dos lo veis al momento.") + '</div>') +
+        }).join("")) : '<div style="margin-top:12px">' + P.nada("gente", "Llevad una cuenta entre varios", "El piso, el viaje o la compra: todos apuntáis y todos lo veis al momento.") + '</div>') +
         (fuera.length ? P.h2("No están en " + window.Web.aqui()) + P.panel(fuera.map(function (x) {
           return P.fila({ icono: "download", t: x.c.nombre, s: "Traerla aquí", a: "co-trae", dv: x.cid, k: x.cid, cls: "fila--baja" });
         }).join(""), "panel--0") : "") +
@@ -195,6 +195,7 @@
 
   X.alCambiar = function (q) {
     var l = q.nuevos || [];
+    if (q.alDia) A.ponerseAlDia(); else if (q.cosas) A.sincronizarAvisos();
     var aviso = l.length ? A.vigilarLimites() : null;
     A.repinta();
     if (!l.length || document.visibilityState !== "visible") return;

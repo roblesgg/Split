@@ -90,7 +90,8 @@ service cloud.firestore {
 
         function movBien() {
           return id.size() <= 40
-            && m().keys().hasOnly(['k', 'v', 'f', 'h', 'n', 'm', 't', 'c', 'por', 'borrado', 'ts'])
+            && m().keys().hasOnly(['k', 'v', 'f', 'h', 'n', 'm', 't', 'c', 'a', 'z', 'r', 'por', 'borrado', 'ts'])
+            && texto(m().get('a', ''), 200) && texto(m().get('z', ''), 7) && texto(m().get('r', ''), 200)
             && m().k in ['in', 'out']
             && m().v is int && m().v > 0 && m().v <= 100000000000
             && m().f is string && m().f.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -109,6 +110,24 @@ service cloud.firestore {
           && m().por == resource.data.por
           && ((!resource.data.t && !m().t) || resource.data.por == yo());
         allow delete: if dentro(cuenta()) && cuenta().uids.size() == 1;
+      }
+
+      /* Categorías, programados, límites, apartados y el nombre de la cuenta:
+         son de todos los que están, y los cambia cualquiera. */
+      match /cosas/{id} {
+        function suya() { return get(/databases/$(database)/documents/cuentas/$(cid)).data; }
+        function c() { return request.resource.data; }
+        function cosaBien() {
+          return id.size() <= 200
+            && c().keys().hasOnly(['q', 'j', 'borrado', 'por', 'ts']) && c().keys().hasAll(['q', 'j', 'borrado', 'por', 'ts'])
+            && c().q in ['cat', 'cta', 'apa', 'lim', 'pro', 'pen']
+            && texto(c().j, 60000) && c().borrado is bool
+            && c().por == yo() && c().ts == request.time;
+        }
+        allow read: if dentro(suya());
+        allow create: if dentro(suya()) && cosaBien();
+        allow update: if dentro(suya()) && cosaBien() && c().q == resource.data.q;
+        allow delete: if dentro(suya()) && suya().uids.size() == 1;
       }
     }
 

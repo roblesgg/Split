@@ -127,7 +127,7 @@
     var r = programado(t.rec), foto = fotoDe(r);
     var hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
-    var nuevo = D.movimientoDe(r, hoy, false);
+    var nuevo = D.movimientoDe(r, hoy, false, D.nextDue(r));
     nuevo.amount = v;
     nuevo.time = "";
     var para = ciclo !== undefined && ciclo !== null ? D.cicloValido(ciclo) : D.cicloValido(t.ciclo);

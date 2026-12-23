@@ -103,6 +103,29 @@ es("Ana lo borra y a Bea se le va", await espera(B, () => !Store.state.transacti
 await A.locator(".toast button").last().click();
 es("y si deshace, vuelve", await espera(B, () => Store.state.transactions.some((x) => x.note === "Churros")), true);
 
+grupo("lo que cuelga de la cuenta");
+await A.evaluate(() => {
+  const c = Store.Compartir.compartidas()[0].id;
+  Store.addLimite({ name: "Caprichos", importe: 80, ambito: "solo", categoryIds: [Store.addCategory({ name: "Churrería", kind: "out", icon: "cup" }).id], accountIds: [c] });
+  Store.addApartado({ name: "Fiestas", accountId: c, porCiclo: 20 });
+  Store.addRecurring({ kind: "out", note: "Fibra", amount: 30, categoryId: "hogar", accountId: c, day: 1 });
+  App.ponerseAlDia();
+});
+es("a Bea le llegan el límite, el apartado, el programado y la categoría", await espera(B, () => Store.limites().some((x) => x.name === "Caprichos" && x.categoryIds.length === 1 && Store.catById(x.categoryIds[0]).name === "Churrería") &&
+  Store.apartados().some((x) => x.name === "Fiestas") && Store.state.recurring.some((x) => x.note === "Fibra")), true);
+await B.evaluate(() => { App.ponerseAlDia(); Store.updateLimite(Store.limites().find((x) => x.name === "Caprichos").id, { importe: 95 }); Store.updateRecurring(Store.state.recurring.find((x) => x.note === "Fibra").id, { amount: 33 }); Store.updateAccount(Store.Compartir.compartidas()[0].id, { limite: 700 }); });
+es("Bea los cambia y a Ana le cambian", await espera(A, () => Store.limites().some((x) => x.name === "Caprichos" && x.importe === 95) && Store.state.recurring.some((x) => x.note === "Fibra" && x.amount === 33) && Store.Compartir.compartidas()[0].limite === 700), true);
+await A.waitForTimeout(1500);
+es("la fibra está apuntada una vez en cada uno", [await hay(A, "Fibra"), await hay(B, "Fibra")], [1, 1]);
+await Promise.all([A, B].map((p) => p.evaluate(() => Store.hacerTurno({ rec: Store.state.recurring.find((x) => x.note === "Fibra").id }, 33))));
+await A.waitForTimeout(3500);
+es("si los dos dicen a la vez que está pagada, es un pago", [await hay(A, "Fibra"), await hay(B, "Fibra")], [2, 2]);
+es("y todo ha subido", await A.evaluate(() => Comp.comoVa(Store.Compartir.compartidas()[0])), "Al día");
+es("también lo de Bea", await espera(B, () => Comp.comoVa(Store.Compartir.compartidas()[0]) === "Al día", null, 8000), true);
+await B.evaluate(() => Store.deleteLimite(Store.limites().find((x) => x.name === "Caprichos").id));
+es("Bea borra el límite y a Ana se le va", await espera(A, () => !Store.limites().some((x) => x.name === "Caprichos")), true);
+await A.evaluate(() => App.repinta()); await foto(A, "cosas");
+
 grupo("sin conexión");
 await B.ctx.setOffline(true); await B.waitForTimeout(500);
 await B.evaluate(() => { const c = Store.Compartir.compartidas()[0]; for (let i = 0; i < 5; i++) Store.addTx({ kind: "out", amount: 1 + i, note: "Metro " + i, categoryId: "ocio", accountId: c.id, date: Store.ymd(new Date()) }); });

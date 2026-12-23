@@ -40,6 +40,14 @@
   /* Desde aquí hay menú con nombres y panel a la derecha. */
   function pc() { return window.innerWidth >= 1100; }
 
+  /* Que quepa no quiere decir que haya un teclado: un iPad tumbado es tan ancho
+     como un portátil. Solo con ratón se esconden las teclas dibujadas. */
+  var RATON = window.matchMedia ? matchMedia("(hover: hover) and (pointer: fine)") : null;
+  function teclas() { return pc() && !!RATON && RATON.matches && !(window.Web && window.Web.ios); }
+  function anotaRaton() { document.documentElement.setAttribute("data-raton", !!RATON && RATON.matches && !(window.Web && window.Web.ios)); }
+  anotaRaton();
+  if (RATON && RATON.addEventListener) RATON.addEventListener("change", anotaRaton);
+
   /* Lo que se ve de la pila: lo de arriba y, si es un panel, también la
      pantalla sobre la que se ha abierto. */
   function tapas() {
@@ -435,6 +443,7 @@
   A.entrada = entrada;
   A.actual = actual;
   A.pc = pc;
+  A.teclas = teclas;
   A.abre = abre;
   A.vuelve = vuelve;
   A.ve = ve;

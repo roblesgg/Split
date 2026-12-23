@@ -52,7 +52,7 @@
         P.nota((window.Web.hay ? "Versión " + Up.VERSION + ". " : "") + "Todo se guarda en " + window.Web.aqui() + ". " + (S.Compartir.compartidas().length ? "Solo sube lo de las cuentas que compartes, para que lo vea quien las lleva contigo."
           : window.Web.hay ? "Nada sale de aquí: lo que apuntes no pasa por ningún servidor."
           : "No hay servidor y nada sale de aquí: Split solo se conecta a GitHub para mirar si hay una versión nueva.") +
-          (A.pc() ? " Con el teclado: N apunta, / busca, Escape cierra y los números van al menú." : "")) + '</div></div>';
+          (A.teclas() ? " Con el teclado: N apunta, / busca, Escape cierra y los números van al menú." : "")) + '</div></div>';
     }
   });
 

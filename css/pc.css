@@ -212,7 +212,7 @@
   .pant[data-pag="programados"] .pant__d { max-width: 1000px; margin-left: 0; }
 
   /* Con un teclado delante, las teclas dibujadas sobran. */
-  .pant[data-pag="apuntar"] .teclas { display: none; }
+  :root[data-raton="true"] .pant[data-pag="apuntar"] .teclas { display: none; }
   .pant[data-pag="apuntar"] .tira { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding: 0; }
   .pant[data-pag="apuntar"] .apunta__datos { flex-wrap: wrap; margin: 16px -8px 0; padding: 0; }
   .pant[data-pag="apuntar"] .lleno__m { flex: 0 0 auto; padding: 34px 0 26px; }

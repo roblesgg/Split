@@ -1150,6 +1150,37 @@ treinta días; lo tuyo no se toca. Las fotos de los tickets no van en las copias
 Los ajustes del móvil —el ojo, los avisos, el bloqueo— viven en su propia clave
 (`split.ajustes`), fuera de los datos: no entran en las copias ni cambian su forma.
 
+## En el ordenador y en el iPhone
+
+Es la misma app y los mismos archivos. `herramientas/web.js` los copia a `sitio/`,
+añade lo que necesita un navegador (`web/`: icono, ficha y copia sin conexión) y
+apunta la lista de archivos que se guardan. No compila nada.
+
+**En un ordenador** (desde 1100 px de ancho, `css/pc.css`):
+
+- El menú tiene nombres, con Movimientos y Ajustes a la vista. En el móvil están a
+  un toque porque no caben; aquí caben.
+- **Lo que tocas se abre al lado.** Un movimiento, un límite o apuntar salen en un
+  panel a la derecha y la lista sigue detrás. Se cierra pinchando fuera o con Escape.
+- Las listas son tablas: categoría y cuenta en su columna, y en qué se va el dinero
+  a la derecha. Filas y letra más pequeñas, porque se señala con un ratón.
+- Con ratón, sin teclado de números en pantalla: ya hay uno en la mesa. Un iPad
+  tumbado es igual de ancho y sí lo lleva. **N** apunta, **/**
+  busca, **1 a 5** van al menú y **Escape** vuelve.
+- Las preguntas salen en el centro y no desde abajo.
+
+**En un iPhone** se instala desde Safari, y es lo primero que se propone. No es un
+capricho: Safari borra lo que guarda una página si pasan siete días de uso sin
+abrirla, y a las que están en la pantalla de inicio no se lo hace. Además, lo
+guardado en Safari y en la instalada son cosas distintas, así que hay que
+instalarla antes de apuntar nada. Quien siga en Safari lo tiene recordado en Inicio.
+
+**Los datos viven en cada navegador**, atados a la dirección de la web. Por eso la
+dirección no se puede cambiar una vez publicada: quien ya la use empezaría de cero.
+
+Lo que un navegador no puede hacer: widgets, leer los avisos del banco y avisar con
+la app cerrada.
+
 ## Actualizaciones
 
 La app avisa sola cuando hay una versión nueva. Al abrirla mira la **última
@@ -1187,7 +1218,7 @@ puesta.
 
 ```
 index.html          el armazón y la lista de scripts, en orden
-css/                tokens · base (marco y barra) · piezas · hojas · pantallas · charts
+css/                tokens · base (marco y barra) · piezas · hojas · pantallas · charts · pc
 fonts/              Onest
 js/core, js/data    la aritmética. No sabe nada de pantallas
 js/store.js         la fachada de los datos: es lo que usa la interfaz
@@ -1195,6 +1226,8 @@ js/charts           los gráficos
 js/ui.js            iconos y avisos
 js/app/             base · pintar · importe · piezas · hojas · shell · init
 js/screens/         una por pantalla (o por familia)
+js/web.js           lo que cambia al abrirla en un navegador
+web/                lo que se añade a la web publicada: icono, ficha, sin conexión
 js/avisos.js        qué notificaciones hacen falta
 js/widgets.js       la foto para los widgets
 packaging/          el APK: la capa Android y sus recursos
@@ -1260,6 +1293,10 @@ Para lo que se ve en un Android de verdad está el workflow **Probar en el móvi
 compila la app de prueba, la recorre en un emulador —widgets, ventana rápida,
 notificación, teclado, botón atrás— y deja las capturas para mirarlas. No publica
 nada ni usa la clave de firma.
+
+Para la web está **Probar la web**: la abre con los motores de Chrome y de Safari
+en un ordenador, un iPhone y un iPad, y comprueba que abre sin conexión y que una
+versión nueva entra sin tocar los datos.
 
 Las pruebas corren también en el workflow de publicación, **antes** de compilar
 el APK: una migración rota no llega a una release.
@@ -1347,7 +1384,8 @@ suficiente, cae al reparto lineal.
 
 - **Avisar con la app cerrada** de lo que apunta la otra persona. Haría falta un
   servidor que lo mande; hoy se ve al abrirla.
-- **La versión web**, que es la que necesita quien tenga iPhone para compartir.
+- **Llevar tus cuentas del móvil al ordenador solas.** Entre dispositivos solo
+  viajan las cuentas compartidas; el resto se pasa con una copia.
 - **Las estadísticas nuevas.** Análisis tiene las de siempre con el traje nuevo.
 - **Más de una moneda.**
 

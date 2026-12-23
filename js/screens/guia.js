@@ -109,7 +109,7 @@
 
   function listo() {
     return ["Todo listo", "Lo demás se pone sobre la marcha, y todo se puede cambiar.",
-      P.panel(renglon("plus", "Apunta un gasto", window.Web.hay ? (A.pc() ? "Con el botón Apuntar o la tecla N" : "Con el botón +") : "Con el botón + o desde el widget del móvil") +
+      P.panel(renglon("plus", "Apunta un gasto", window.Web.hay ? (A.teclas() ? "Con el botón Apuntar o la tecla N" : "Con el botón +") : "Con el botón + o desde el widget del móvil") +
         renglon("lim", "Ponte un límite", "Te aviso al 85 % y si te pasas") +
         renglon("rep", "Programa tus recibos", "Se apuntan solos el día que toca") +
         renglon("eye", "Oculta tus cifras", "Toca el ojo y se quedan tapadas"))];

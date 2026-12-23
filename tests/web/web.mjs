@@ -54,7 +54,7 @@ for (const motor of cual) {
   if (await pag(p) === "mov") await p.keyboard.press("Escape");
   await p.waitForTimeout(400);
   await p.locator(".movs__lista [data-a='mov']").nth(1).click(); await p.waitForTimeout(600);
-  await p.mouse.click(420, 850); await p.waitForTimeout(500);
+  await p.mouse.click(700, 50); await p.waitForTimeout(500);
   es("pinchar fuera cierra el panel", await pag(p), "movs");
   es("y no se ha perdido ninguna fila", await p.locator(".movs__lista [data-a='mov']").count(), filas);
   await p.keyboard.press("n"); await p.waitForTimeout(500);
@@ -109,6 +109,17 @@ for (const motor of cual) {
   const baja = p.waitForEvent("download", { timeout: 6000 }).then((d) => d.suggestedFilename(), () => null);
   await p.evaluate(() => App.guardarCopia());
   es("la copia se descarga", /\.json$/.test(await baja || ""));
+  es("sin errores", p.fallos, []);
+  await p.ctx.close();
+
+  grupo(motor + ": iPad tumbado, ancho pero sin teclado");
+  { const { defaultBrowserType: _, ...ipad } = pw.devices["iPad Pro 11 landscape"]; p = await abre(nav, ipad); }
+  await p.locator(".barra__mas").tap(); await p.waitForTimeout(700);
+  await p.screenshot({ path: path.join(FOTOS, motor + "-ipad-apuntar.png") });
+  es("están las teclas del importe", await p.locator('.tecla[data-v="7"]').isVisible());
+  for (const t of ["8", ",", "2"]) await p.locator('.tecla[data-v="' + t + '"]').tap();
+  await p.locator('[data-a="ap-guarda"]').tap(); await p.waitForTimeout(700);
+  es("y se apunta", await p.evaluate(() => Store.state.transactions.some((t) => t.amount === 8.2)));
   es("sin errores", p.fallos, []);
   await p.ctx.close();
 

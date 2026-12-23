@@ -42,3 +42,12 @@ node herramientas/iconos.js ./package
 Escribe `js/iconos.js` y dice por consola cuántos han entrado en cada grupo.
 La herramienta no corre nunca al abrir la app ni al compilar el APK: lo que se
 publica es su resultado, que es un script clásico más.
+
+# Firebase
+
+`vendor/firebase/` lleva tres módulos de [Firebase](https://github.com/firebase/firebase-js-sdk)
+**13.5.1** (`app`, `auth` y `firestore`), de Google, con licencia **Apache 2.0**:
+https://www.apache.org/licenses/LICENSE-2.0
+
+**Cambio hecho sobre los originales**: `auth` y `firestore` importan `app` desde la
+carpeta de al lado y no desde gstatic.com. Los trae `herramientas/firebase.js`.

@@ -7,12 +7,12 @@
 <p align="center">
   <a href="https://github.com/roblesgg/split/releases/latest"><img src="https://img.shields.io/github/v/release/roblesgg/split?style=for-the-badge&label=descargar&color=E39162" alt="Descargar la última versión"></a>
   <img src="https://img.shields.io/badge/Android-APK-12151A?style=for-the-badge&logo=android&logoColor=E39162" alt="Android">
-  <img src="https://img.shields.io/badge/dependencias-0-12151A?style=for-the-badge" alt="Sin dependencias">
+  <img src="https://img.shields.io/badge/sin_build-12151A?style=for-the-badge" alt="Sin build">
 </p>
 
 **Split** te dice en diez segundos cómo vas: todo tu dinero en una cifra, cuánto te queda de cada límite y qué falta por pagar.
 
-**Nada sale de tu móvil.** Sin registro, sin servidores, sin anuncios.
+**Tus cuentas viven en tu móvil.** Sin registro y sin anuncios. Solo sube lo que decidas compartir.
 
 <p align="center">
   <img src="docs/readme/capturas.png" alt="Inicio, límites, apuntar un gasto y una cuenta de noche" width="100%">
@@ -27,6 +27,8 @@
 **Los recibos se apuntan solos.** O te preguntan antes el importe, si cambia cada mes. Los puedes posponer, saltar o marcar como hechos antes de que toque.
 
 **Tu banco avisa y Split lo deja listo.** Lee los avisos de las apps que elijas, entiende cuánto y dónde, y te pregunta si lo apunta. Todo pasa en tu móvil.
+
+**Una cuenta entre varios.** Mandas un código y la otra persona apunta contigo, en tiempo real y sabiendo quién puso cada cosa. Solo se comparte esa cuenta, y sin conexión también se puede apuntar.
 
 **Tu mes empieza cuando cobras.** Si cobras el 25, la app entera cuenta del 25 al 24.
 
@@ -49,7 +51,7 @@ Cinco widgets de cristal que se estiran, se encogen y se dan la vuelta al tocarl
 
 ## Hecho con
 
-HTML, CSS y JavaScript. **Sin build, sin npm, sin dependencias.** El APK empaqueta la misma web.
+HTML, CSS y JavaScript. **Sin build y sin npm.** El APK empaqueta la misma web. Las cuentas compartidas usan Firebase, que va dentro de la app y solo se carga si compartes algo.
 
 <details>
 <summary><b>Para desarrollar</b></summary>
@@ -64,6 +66,7 @@ npx serve .
 
 - Cómo está pensada cada pantalla y cada cálculo: [`docs/DISENO.md`](docs/DISENO.md)
 - Las pruebas: `node tests/run.js`. En GitHub, además, se instala encima de la versión publicada en un Android emulado y se comprueba que los datos siguen igual
+- Las cuentas compartidas se prueban aparte, con dos móviles a la vez y una nube de mentira: `cd tests/nube && npm install && npm run todo`
 - Cómo se genera el APK: [`packaging/README.md`](packaging/README.md)
 - Las capturas de arriba son de la app real con sus datos de ejemplo (`js/data/demo.js`).
 

@@ -94,6 +94,9 @@ jobs:
       - name: Los avisos del banco
         timeout-minutes: 6
         run: bash herramientas/movil/banco.sh
+      - name: Las cuentas compartidas
+        timeout-minutes: 4
+        run: bash herramientas/movil/compartir.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

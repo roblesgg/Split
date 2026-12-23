@@ -821,6 +821,45 @@ signo de más ni de menos.
 Se hace desde el botón **+** eligiendo la pestaña «Traspaso», o desde
 **Planes → Hacer un traspaso**.
 
+## Cuentas compartidas
+
+Una cuenta compartida es una cuenta como las demás, guardada en el móvil como
+siempre, con una marca que dice con cuál de la nube va. La app nunca espera a la
+nube: se apunta aquí y sube después.
+
+| Archivo | Qué sabe |
+| --- | --- |
+| `js/data/compartir.js` | Qué ha cambiado y qué falta por subir o bajar. No se conecta a nada |
+| `js/nube.js` | Hablar con Firebase. Nada más |
+| `js/compartir.js` | Cuándo: al guardar, al volver a la app, cuando la nube avisa |
+| `firestore.rules` | Quién puede ver y tocar cada cosa. Es lo único que manda |
+
+Tres reglas por encima de todo:
+
+1. **Nada se borra en la nube porque falte en el móvil.** Solo si lo borras tú.
+   Recuperar una copia vieja o vaciar la app no le quita nada a la otra persona.
+2. **Si los datos cambian enteros, manda la nube.** Hasta ponerse al día no sube nada.
+3. **Lo que es solo tuyo no sube**: etiquetas, fotos, apartados, límites y de qué
+   cuenta viene un traspaso. Al otro le llega «Traspaso» y el importe, no cuenta
+   como gasto ni como ingreso, y solo lo cambia quien lo hizo.
+
+En los datos solo aparecen marcas nuevas, y solo en lo compartido: `compartida` y
+`compartidaDesde` en la cuenta; `por`, `quien` y `tras` en lo que apuntó otro. La
+versión del esquema no cambia. Lo que se sabe de la nube vive aparte, en
+`split.compartir`, y si se pierde se vuelve a preguntar.
+
+**Si los dos cambian lo mismo a la vez**, se queda el último que llega. Entre un
+cambio tuyo sin subir y lo que baja, gana el tuyo.
+
+**Las categorías** son de cada uno. Viaja el nombre; si no la tienes, se crea, y a
+partir de ahí puedes llamarla como quieras sin cambiársela al otro.
+
+**Se entra** con Google o con correo y contraseña, y solo hace falta para esto. El
+código de invitación tiene diez letras, dura siete días y sirve una vez.
+
+Firebase va en `vendor/firebase` (lo trae `herramientas/firebase.js`) y pesa casi
+un mega, así que no se carga hasta que compartes algo.
+
 ## Pagos programados
 
 En **Planes → Programados** defines lo que se repite: el alquiler, las
@@ -1306,8 +1345,9 @@ suficiente, cae al reparto lineal.
 
 ## Lo que todavía no hace
 
-- **Cuentas compartidas**, para llevarlas entre dos. Necesitan un servidor y una
-  sesión, y hoy Split no tiene ninguna de las dos cosas. Están diseñadas.
+- **Avisar con la app cerrada** de lo que apunta la otra persona. Haría falta un
+  servidor que lo mande; hoy se ve al abrirla.
+- **La versión web**, que es la que necesita quien tenga iPhone para compartir.
 - **Las estadísticas nuevas.** Análisis tiene las de siempre con el traje nuevo.
 - **Más de una moneda.**
 
@@ -1326,6 +1366,6 @@ Los adjuntos viven aparte, en IndexedDB. Al arrancar se barren los que ya no
 cuelgan de ningún movimiento, para que borrar un gasto no deje su foto ocupando
 sitio para siempre.
 
-Todo vive en tu navegador, en tu dispositivo. No hay servidor detrás y tus datos
+Todo vive en tu dispositivo. Salvo lo que compartas, no hay servidor detrás y tus datos
 no salen de aquí. La única conexión que hace la app es preguntarle a GitHub si
 hay una versión nueva (ver «Actualizaciones»), y en esa llamada no va nada tuyo.

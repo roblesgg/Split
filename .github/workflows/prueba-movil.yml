@@ -88,7 +88,7 @@ jobs:
           from PIL import Image
           for f in sorted(glob.glob("capturas/*.png"))+sorted(glob.glob("capturas/vistas/**/*.png",recursive=True)):
               try: i=Image.open(f)
-              except Exception: print("ROTA",f); continue
+              except Exception: continue
               o=io.BytesIO(); v="vistas" in f
               if v: i.save(o,"PNG")
               else: i.convert("RGB").resize((i.width*2//5,i.height*2//5)).save(o,"JPEG",quality=72)
@@ -96,4 +96,4 @@ jobs:
               print("@@@"+f)
               for k in range(0,len(b),4000): print("%%%"+b[k:k+4000])
           PY
-          cat capturas/registro.txt | tail -60
+          tail -40 capturas/registro.txt; echo "--- emulador"; tail -40 emulador.txt

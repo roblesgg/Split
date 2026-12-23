@@ -22,6 +22,7 @@ adb shell appwidget grantbind --package $P --user 0 || true
 
 adb shell am start -W -n $P/.MainActivity; sleep 3; foto 01-arranque; sleep 5; conecta
 foto 02-guia
+adb get-state >/dev/null || { echo "EL EMULADOR SE HA CAÍDO"; exit 1; }
 web "Store.reset(); Store.setAjuste('avisoCopia',false); localStorage.getItem('split.state.v1').length"
 # El WebView tarda unos segundos en bajar los datos al disco.
 sleep 8; web "setTimeout(()=>location.reload(),200)"; sleep 7; conecta

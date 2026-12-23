@@ -23,6 +23,18 @@
   var NS = "http://www.w3.org/2000/svg";
   var puesta = false, medida = "", renuncia = false;
 
+  /* Si pintarla llegara a tumbar la app en algún móvil, que pase una vez y no
+     cada vez que se abra: se deja una marca antes de ponerla y se quita a los
+     ocho segundos de que todo siga en pie. Si al arrancar la marca sigue ahí,
+     es que la última vez no se llegó. */
+  var MARCA = "split.lente";
+  function marca(v) {
+    try { if (v) localStorage.setItem(MARCA, v); else localStorage.removeItem(MARCA); } catch (e) { /* sin marca */ }
+  }
+  function fallo() {
+    try { return !!localStorage.getItem(MARCA); } catch (e) { return false; }
+  }
+
   function puede() {
     if (renuncia || A.quieto()) return false;
     /* Que el navegador lo entienda no quiere decir que lo haga: solo
@@ -63,6 +75,7 @@
   function pon() {
     var n = $(".barra__nav");
     if (!n) return;
+    if (!puesta && fallo()) { marca("no"); renuncia = true; }
     if (!puede()) { quita(); return; }
     var w = Math.round(n.offsetWidth), h = Math.round(n.offsetHeight);
     if (!w || !h) return;
@@ -83,6 +96,14 @@
       '<feImage href="' + mapa(w, h, r, Math.min(34, h * 0.44)) + '" x="0" y="0" width="' + w + '" height="' + h + '" result="m"/>' +
       '<feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="b"/>' +
       '<feDisplacementMap in="b" in2="m" scale="78" xChannelSelector="R" yChannelSelector="G"/></filter>';
+    if (!puesta) {
+      marca("probando");
+      setTimeout(function () { marca(""); }, 8000);
+      /* Salir de la app antes de los ocho segundos no es un fallo. */
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") marca("");
+      }, { once: true });
+    }
     n.style.webkitBackdropFilter = n.style.backdropFilter = "url(#lente) saturate(150%)";
     $("#app").setAttribute("data-lente", "true");
     puesta = true;

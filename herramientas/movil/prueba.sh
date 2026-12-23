@@ -23,7 +23,8 @@ adb shell appwidget grantbind --package $P --user 0 || true
 adb shell am start -W -n $P/.MainActivity; sleep 3; foto 01-arranque; sleep 5; conecta
 foto 02-guia
 web "Store.reset(); Store.setAjuste('avisoCopia',false); localStorage.getItem('split.state.v1').length"
-adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity; sleep 6; conecta
+# El WebView tarda unos segundos en bajar los datos al disco.
+sleep 8; web "setTimeout(()=>location.reload(),200)"; sleep 7; conecta
 foto 03-inicio
 web "JSON.stringify({t:getComputedStyle(document.documentElement).getPropertyValue('--safe-t-native'),b:getComputedStyle(document.documentElement).getPropertyValue('--safe-b-native'),w:innerWidth,h:innerHeight,ua:navigator.userAgent})"
 web "Capacitor.Plugins.Sistema.puede()"

@@ -6,7 +6,7 @@ adb() { timeout 40 "$(type -P adb)" "$@"; }
 export -f adb
 APK="$1"; P=com.roblesgg.split; D="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p capturas
-foto() { adb exec-out screencap -p > "capturas/$1.png"; echo "· $1"; }
+foto() { adb get-state >/dev/null 2>&1 || { echo "EL EMULADOR SE HA CAÍDO antes de $1"; exit 1; }; adb exec-out screencap -p > "capturas/$1.png"; echo "· $1"; }
 conecta() {
   local pid; for _ in $(seq 1 30); do pid=$(adb shell pidof $P | tr -d '\r'); [ -n "$pid" ] && break; sleep 1; done
   adb forward --remove-all >/dev/null 2>&1; adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid" >/dev/null
@@ -22,7 +22,6 @@ adb shell appwidget grantbind --package $P --user 0 || true
 
 adb shell am start -W -n $P/.MainActivity; sleep 3; foto 01-arranque; sleep 5; conecta
 foto 02-guia
-adb get-state >/dev/null || { echo "EL EMULADOR SE HA CAÍDO"; exit 1; }
 web "Store.reset(); Store.setAjuste('avisoCopia',false); localStorage.getItem('split.state.v1').length"
 # El WebView tarda unos segundos en bajar los datos al disco.
 sleep 8; web "setTimeout(()=>location.reload(),200)"; sleep 7; conecta

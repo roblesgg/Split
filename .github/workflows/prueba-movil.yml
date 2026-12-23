@@ -24,7 +24,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34]
+        # La barra con lente es lo más exigente que dibuja la app: se prueba con
+        # dos formas distintas de dibujar, y también sin ella.
+        include:
+          - { api: 34, gpu: swiftshader_indirect, lente: "no" }
+          - { api: 34, gpu: swangle_indirect, lente: "si" }
+          - { api: 34, gpu: swiftshader_indirect, lente: "si" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,6 +41,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Quitar la lente
+        if: matrix.lente == 'no'
+        run: sed -i 's/  function puede() {/  function puede() { return false;/' js/app/lente.js
       - name: Copiar la app y sincronizar Capacitor
         working-directory: packaging
         run: |
@@ -48,7 +56,7 @@ jobs:
           ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: apk-de-prueba
+          name: apk-de-prueba-${{ matrix.gpu }}-${{ matrix.lente }}
           path: packaging/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Encender un móvil
         timeout-minutes: 8
@@ -64,7 +72,7 @@ jobs:
           yes | "$SDK/sdkmanager" --install emulator platform-tools "$IMG" > /dev/null
           echo no | "$SDK/avdmanager" create avd -n movil -k "$IMG" -d pixel_6
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd movil -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulador.txt 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd movil -no-window -no-audio -no-boot-anim -gpu ${{ matrix.gpu }} -no-snapshot > emulador.txt 2>&1 &
           timeout 180 "$ANDROID_HOME/platform-tools/adb" wait-for-device || { cat emulador.txt; exit 1; }
           for _ in $(seq 1 120); do
             [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 2
@@ -77,7 +85,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: capturas-${{ matrix.api }}
+          name: capturas-${{ matrix.api }}-${{ matrix.gpu }}-${{ matrix.lente }}
           path: capturas/
       - name: Capturas al registro
         if: always()

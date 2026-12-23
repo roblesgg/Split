@@ -161,14 +161,14 @@ module.exports = function () {
   A.en(function (S) { S.deleteTx(de(A, "Agua").id); });
   N.calma(cid, [A, B]);
   var bien = saldo(B, idB), cuantos = Object.keys(N.cuentas[cid].movs).length;
-  A.en(function (S, C) { S.importJson(copia); C.volverAMirar(); });
+  A.en(function (S) { S.importJson(copia); });
   t.es("recuperar una copia vieja no sube nada de golpe", N.sube(A, cid), 0);
   N.baja(A, cid);
   t.es("se pone al día con la nube", [saldo(A, idA), !!de(A, "Después de la copia"), de(A, "Agua")], [bien, true, null]);
   t.es("y al otro no le cambia nada", [N.calma(cid, [A, B]), saldo(B, idB), Object.keys(N.cuentas[cid].movs).length], [0, bien, cuantos]);
-  A.en(function (S, C) { S.clearAll(); C.volverAMirar(); });
+  A.en(function (S) { S.clearAll(); });
   t.es("vaciar un móvil tampoco", [N.calma(cid, [A, B]), saldo(B, idB)], [0, bien]);
-  A.en(function (S, C) { S.restaurarCopiaAntes(); C.volverAMirar(); });
+  A.en(function (S) { S.restaurarCopiaAntes(); });
   N.calma(cid, [A, B]);
   t.es("y al volver, cuadra", saldo(A, idA), bien);
   A.en(function (S) { S.state.transactions = S.state.transactions.filter(function (x) { return x.note !== "Pienso"; }); S.save(); });
@@ -193,6 +193,19 @@ module.exports = function () {
   gasto(B, idB, 4, "Ya no lo ve", "comida"); N.sube(B, cid);
   t.es("te quedas con todo", [saldo(A, idA), !!de(A, "Pan de Ana") || !!de(A, "Pan"), A.en(function (S) { return S.cuentaPorId(idA).compartida; })], [fin, true, undefined]);
   t.es("y ya no te llega nada", de(A, "Ya no lo ve"), null);
+
+  var idA2 = A.en(function (S, C) { return C.unir(cid, N.cuentas[cid]).id; });
+  N.calma(cid, [A, B]);
+  t.es("si vuelves a unirte, la copia que tenías no se toca", [idA2 === idA, saldo(A, idA), saldo(A, idA2) === saldo(B, idB)], [false, fin, true]);
+  t.es("y se calla", N.calma(cid, [A, B]), 0);
+  A.en(function (S) { S.deleteAccount(idA, { conTodo: true }); });
+  N.calma(cid, [A, B]);
+  t.es("borrar la copia vieja no borra lo compartido", [saldo(A, idA2), saldo(A, idA2) === saldo(B, idB)], [saldo(B, idB), true]);
+  A.en(function (S) { S.load(); });
+  t.es("cerrar y abrir la app no obliga a empezar de cero", A.en(function (S, C) { return C.ficha(cid).listo; }), true);
+  var hecho = B.en(function (S) { return S.state.transactions.find(function (x) { return x.tras && x.por; }); });
+  B.en(function (S) { S.updateTx(hecho.id, { amount: 1 }); });
+  t.es("el traspaso de otro no se sube cambiado", B.en(function (S, C) { return C.porSubir(cid).pon.length; }), 0);
 
   t.grupo("compartir desde hoy, sin lo de antes");
   var C1 = movil("carla"), D1 = movil("dani"), c2 = "c2", idC = C1.en(function (S, C) {

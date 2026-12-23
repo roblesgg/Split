@@ -146,8 +146,8 @@
         ? '<textarea class="campo__e" rows="' + (o.filas || 2) + '" data-i="' + o.i + '" ' +
           'maxlength="' + (o.max || 500) + '" placeholder="' + esc(o.marca || "") + '">' +
           esc(o.v || "") + '</textarea>'
-        : '<input class="campo__e' + (o.p ? " campo__e--p" : "") + '" type="text" ' +
-          'data-i="' + o.i + '" maxlength="' + (o.max || 40) + '" autocomplete="off" ' +
+        : '<input class="campo__e' + (o.p ? " campo__e--p" : "") + '" type="' + (o.tipo || "text") + '" ' +
+          'data-i="' + o.i + '" maxlength="' + (o.max || 40) + '" autocomplete="' + (o.auto || "off") + '" ' + (o.mayus ? 'autocapitalize="characters" spellcheck="false" ' : "") +
           (o.id ? 'id="' + o.id + '" ' : "") +
           'placeholder="' + esc(o.marca || "") + '" value="' + esc(o.v || "") + '">') +
       '</label>';
@@ -283,6 +283,7 @@
       if (n.toLowerCase() !== String(t.note || "").toLowerCase()) sub.push(n);
       if (opts.cuenta && S.cuentasVivas().length > 1) sub.push("en " + S.nombreCuenta(t.accountId));
     }
+    if (t.quien) sub.push("por " + t.quien);
     if (opts.dia) sub.push(A.diaEnFrase(t.date));
     return fila({
       icono: tras ? "swap" : S.catIcon(cat),

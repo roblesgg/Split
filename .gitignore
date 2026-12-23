@@ -14,3 +14,7 @@ packaging/package-lock.json
 # Sistema
 Thumbs.db
 desktop.ini
+tests/nube/node_modules/
+tests/nube/package-lock.json
+tests/nube/capturas/
+*-debug.log

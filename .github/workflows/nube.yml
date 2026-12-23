@@ -1,0 +1,40 @@
+# Las cuentas compartidas contra los emuladores de Firebase: las reglas de
+# seguridad y dos móviles a la vez. No toca la nube de verdad.
+
+name: Probar la nube
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [compartir, "nube/**"]
+  pull_request:
+    paths: ["firestore.rules", "js/nube.js", "js/compartir.js", "js/data/compartir.js"]
+
+permissions:
+  contents: read
+
+jobs:
+  nube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: node tests/run.js
+      - working-directory: tests/nube
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run todo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-nube
+          path: tests/nube/capturas
+          if-no-files-found: ignore

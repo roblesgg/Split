@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Solo para las pruebas de las cuentas compartidas. La app no usa nada de aquí.",
+  "scripts": {
+    "todo": "firebase emulators:exec --config ../../firebase.json --project split-f3853 --only auth,firestore \"node reglas.mjs && node dos.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "13.5.1",
+    "firebase-tools": "*",
+    "playwright": "^1.48.0"
+  }
+}

@@ -134,13 +134,19 @@
       var t = S.state.transactions.find(function (x) { return x.id === p.id; });
       if (!t || !e.d) return null;
       var d = e.d, tras = d.kind === "transfer";
+      /* El traspaso de otra persona toca una cuenta suya que aquí no se ve:
+         se mira y ya. */
+      if (t.tras && t.por) return P.cab("Traspaso") +
+        '<div style="margin-top:18px">' + P.tecleada(A.textoImporte(d.amount), "€", 72) + '</div>' +
+        '<p class="quien">' + esc((t.quien || "La otra persona") + (d.kind === "in" ? " lo metió" : " lo sacó") + " " + A.diaEnFrase(t.date)) + '</p>' +
+        P.nota("Viene de otra cuenta de " + esc(t.quien || "la otra persona") + ". Solo quien lo hizo puede cambiarlo o borrarlo.");
       return {
         d: P.cab(tras ? "Traspaso" : d.kind === "in" ? "Ingreso" : "Gasto",
                  P.enlace("Borrar", "mov-borra", t.id, "enlace--malo")) +
           '<button type="button" class="ancho" data-a="mov-importe" aria-label="Cambiar importe" ' +
             'style="display:block;width:100%;margin-top:18px">' +
             P.tecleada(A.textoImporte(d.amount), "€", 72) + '</button>' +
-          '<p class="quien">' + esc((t.fromRecurring ? "Salió de un programado" : "Lo apuntaste tú") +
+          '<p class="quien">' + esc((t.fromRecurring ? "Salió de un programado" : t.por ? "Lo apuntó " + (t.quien || "la otra persona") : "Lo apuntaste tú") +
             (t.time ? " a las " + t.time : "")) + '</p>' +
           P.panel(P.campo({ l: "Nombre", v: d.note, i: "mov-nombre", marca: S.catById(d.categoryId).name }),
                   "panel--campo") +

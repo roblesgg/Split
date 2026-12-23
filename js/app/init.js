@@ -96,6 +96,7 @@
     }
 
     A.ponLente();
+    window.Comp.arranca();
     asegurarHuecos();
     A.vigilarCopias();
 

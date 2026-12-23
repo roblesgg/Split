@@ -12,6 +12,8 @@
   var A = window.App;
   var S = A.S, U = A.U, P = A.P, $ = A.$, $$ = A.$$, esc = A.esc, ui = A.ui;
 
+  function con(a) { return a.compartida ? S.Compartir.conQuien(a, (S.Compartir.libro().yo || {}).uid) || "Compartida" : ""; }
+
   function naipe(a, activa) {
     var saldo = A.ui.oculto ? "••••••" : S.money(S.accountBalance(a.id));
     var aparte = S.reservadoDe(a.id);
@@ -20,7 +22,7 @@
         'data-v="' + esc(a.id) + '" data-k="' + esc(a.id) + '" data-activa="' + activa + '" ' +
         'aria-label="' + esc(a.name) + '">' +
       '<span class="naipe__a"><span>' + P.ico(a.icon || "wallet", 22) + '<b>' + esc(a.name) + '</b></span>' +
-        '<span>' + esc(a.type) + '</span></span>' +
+        '<span>' + (a.compartida ? P.ico("gente", 17) + " " : "") + esc(con(a) || a.type) + '</span></span>' +
       '<span><span class="naipe__n" data-c style="--n:' + saldo.length + ';display:block">' +
           esc(saldo) + '</span>' +
         (obj
@@ -87,7 +89,7 @@
       var cuentas = S.cuentasVivas();
       if (cuentas.indexOf(a) < 0) cuentas = cuentas.concat([a]);
 
-      return P.cab(a.name, P.ojo() + P.red("lapiz", "Editar cuenta", "cuenta-edita", a.id)) +
+      return P.cab(a.name, P.ojo() + (window.Comp.hay() ? P.red("gente", "Compartir", "ve-compartir", a.id) : "") + P.red("lapiz", "Editar cuenta", "cuenta-edita", a.id)) +
         '<div class="naipes" id="naipes" data-k="naipes">' +
           cuentas.map(function (c) { return naipe(c, c.id === a.id); }).join("") +
           '<button type="button" class="naipe naipe--nueva cristal" data-a="cuenta-nueva" ' +

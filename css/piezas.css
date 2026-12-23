@@ -514,3 +514,8 @@ textarea.campo__e { line-height: 1.4; padding: 7px 0; resize: none; font-size: 1
 
 /* El dibujo trae un 7 % de aire alrededor, para su sombra. */
 .marca { display: block; flex: none; margin: -6px; filter: drop-shadow(0 12px 18px var(--sombra)); }
+
+/* El código para entrar en una cuenta compartida: se lee en voz alta por
+   teléfono, así que va grande y partido en dos. */
+.codigo { padding: 22px 20px 18px; border-radius: 34px; text-align: center; }
+.codigo__n { font-size: clamp(27px, 9vw, 38px); font-weight: 700; letter-spacing: .06em; margin: 10px 0 8px; white-space: nowrap; user-select: all; -webkit-user-select: all; }

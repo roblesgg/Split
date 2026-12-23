@@ -29,7 +29,7 @@
   var D = window.Datos;
   var CLAVE = "split.compartir";
 
-  function cent(v) { return Math.round((+v || 0) * 100); }
+  function cent(v) { return Math.round((+v || 0) * 100) || 0; }
   function llano(s) {
     return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, " ").trim();
@@ -79,7 +79,7 @@
   function catASubir(f, id, kind) {
     var c = D.catExacta(id);
     if (!c || c.kind !== kind) c = D.catExacta(kind === "in" ? "ingreso" : "otros") || D.categoriasMadre(kind)[0];
-    if (!c) return null;
+    if (!c) return { k: kind + ":otros", n: "Otros", i: "dots", c: 16 };
     if (c.sistema) return { k: kind + ":ajuste", n: c.name, i: c.icon || "scale", c: c.color || 8 };
     var k = Object.keys(f.cats).find(function (x) { return f.cats[x] === c.id; });
     if (!k) { k = claveDe(c); if (f.cats[k] && f.cats[k] !== c.id) k += "~" + c.id; f.cats[k] = c.id; }
@@ -142,12 +142,14 @@
      ============================================================ */
 
   function porSubir(cid) {
+    atento();
     var a = local(cid), f = ficha(cid);
     if (!a || !f.listo) return null;
     var pon = [], quita = [], aqui = {}, visto = {};
     D.state.transactions.forEach(function (t) {
       visto[idNube(t, cid)] = 1;
       if (!toca(t, a.id) || antiguo(t, a)) return;
+      if (t.tras && t.por) { aqui[idNube(t, cid)] = 1; return; }   /* solo lo toca quien lo hizo */
       var id = idNube(t, cid), d = aNube(t, a, f), h = firma(d);
       aqui[id] = 1;
       if (f.sabidos[id] !== h) pon.push({ id: id, d: d, por: t.por || "", h: h });
@@ -162,10 +164,22 @@
     return { pon: pon, quita: quita, ini: f.ini === ini ? null : ini };
   }
 
-  function subido(cid, r) {
+  /* Se apunta lo que va de camino. Si baja algo de lo mismo antes de saber
+     que llegó, hay con qué compararlo; y si la app se cierra por el medio,
+     también. */
+  function enviando(cid, r) {
     var f = ficha(cid);
-    (r.pon || []).forEach(function (x) { f.sabidos[x.id] = x.h; });
+    f.vuelo = {};
+    r.pon.forEach(function (x) { f.vuelo[x.id] = x.h; });
+    guardaLibro();
+  }
+
+  function subido(cid, r) {
+    var f = ficha(cid), vuelo = f.vuelo;
+    /* Lo que ha bajado entre medias ya dejó apuntado lo último que hay. */
+    (r.pon || []).forEach(function (x) { if (!vuelo || vuelo[x.id]) f.sabidos[x.id] = x.h; });
     (r.quita || []).forEach(function (id) { f.sabidos[id] = "x"; });
+    delete f.vuelo;
     f.borrados = f.borrados.filter(function (id) { return f.sabidos[id] && f.sabidos[id] !== "x"; });
     if (r.ini != null) f.ini = r.ini;
     guardaLibro();
@@ -177,14 +191,19 @@
 
   /* lista: [{ id, d, ts }]. Devuelve lo que es nuevo y de otra persona. */
   function bajar(cid, lista, yo) {
+    atento();
     var a = local(cid), f = ficha(cid), nuevos = [], cambios = 0;
     if (!a) return null;
     lista.forEach(function (x) {
       var d = x.d || {};
       if (x.ts > f.ultimo) f.ultimo = x.ts;
       var otroId = x.id + "." + cid;
-      var t = D.state.transactions.find(function (y) { return (y.id === x.id || y.id === otroId) && toca(y, a.id); }) ||
-              D.state.transactions.find(function (y) { return y.id === x.id && !d.t; });
+      var t = D.state.transactions.find(function (y) { return (y.id === x.id || y.id === otroId) && toca(y, a.id); });
+      var suelto = t ? null : D.state.transactions.find(function (y) { return y.id === x.id; });
+      /* El mismo, pero en la cuenta que dejaste de compartir: esa copia es
+         tuya y se queda. El que baja lleva su propio nombre. */
+      var viejo = !!suelto && suelto.accountId === (leeLibro().antes || {})[cid];
+      if (suelto && !viejo && !d.t) t = suelto;
       if (d.borrado) {
         if (f.sabidos[x.id] === "x" && !t) return;
         f.sabidos[x.id] = "x";
@@ -192,19 +211,21 @@
         return;
       }
       if (!(d.v > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(d.f || "") || (d.k !== "in" && d.k !== "out")) return;
-      var h = firma(d);
+      var h = firma(d), sab = f.sabidos[x.id] || (f.vuelo || {})[x.id], ajeno = !!d.por && d.por !== yo;
+      if (f.vuelo) delete f.vuelo[x.id];
+      if (t && toca(t, a.id) && ajeno === !!t.por && firma(aNube(t, a, f)) === h) { f.sabidos[x.id] = h; return; }
       if (f.sabidos[x.id] === h && t && toca(t, a.id)) return;
       if (f.sabidos[x.id] === h && !t && f.borrados.indexOf(x.id) >= 0) return;   /* lo acabo de borrar */
       if (f.sabidos[x.id] === h && t && !toca(t, a.id)) return;                   /* o de llevármelo a otra cuenta */
       f.borrados = f.borrados.filter(function (id) { return id !== x.id; });
       /* Tengo un cambio sin subir de este mismo: el mío va detrás y manda. */
-      if (t && f.listo && f.sabidos[x.id] && toca(t, a.id) && firma(aNube(t, a, f)) !== f.sabidos[x.id]) { f.sabidos[x.id] = h; return; }
+      if (t && f.listo && sab && toca(t, a.id) && !(t.tras && t.por) && firma(aNube(t, a, f)) !== sab) { f.sabidos[x.id] = h; return; }
 
       var mio = t && t.kind === "transfer" && d.t;
       if (!mio) {
         var nuevo = !t;
         if (nuevo) {
-          t = { id: d.t ? otroId : x.id, createdAt: x.ts || Date.now(), tags: [], attachments: [] };
+          t = { id: d.t || viejo ? otroId : x.id, createdAt: x.ts || Date.now(), tags: [], attachments: [] };
           D.state.transactions.push(t);
         }
         t.kind = d.k;
@@ -285,22 +306,37 @@
   /* Deja de estar compartida y se queda todo como está: los movimientos,
      los nombres de quien los puso y el saldo. */
   function soltar(cid) {
-    var a = local(cid);
-    if (a) { delete a.compartida; delete a.compartidaDesde; D.save(); }
-    delete leeLibro().cuentas[cid];
+    var a = local(cid), l = leeLibro();
+    if (a) {
+      l.antes = l.antes || {};
+      l.antes[cid] = a.id;
+      delete a.compartida; delete a.compartidaDesde;
+      D.save();
+    }
+    delete l.cuentas[cid];
     guardaLibro();
     return a;
   }
 
   /* Los datos han cambiado enteros. Se olvida lo sabido y se vuelve a
      preguntar: hasta entonces no sube nada. */
-  function volverAMirar() {
+  function volverAMirar(solo) {
     var l = leeLibro();
     Object.keys(l.cuentas).forEach(function (cid) {
+      if (solo && cid !== solo) return;
       var f = l.cuentas[cid];
+      delete f.vuelo;
       f.listo = false; f.ultimo = 0; f.sabidos = {}; f.borrados = [];
     });
     guardaLibro();
+  }
+
+  /* Importar, vaciar o deshacer cambian el estado por otro. Se nota porque
+     es otro objeto, venga de donde venga, y se vuelve a mirar todo. */
+  var estado = null;
+  function atento() {
+    if (estado && estado !== D.state) volverAMirar();
+    estado = D.state;
   }
 
   function compartidas() { return (D.state.accounts || []).filter(function (a) { return a.compartida; }); }
@@ -319,15 +355,24 @@
 
   var guarda = D.save, borra = D.deleteTx, borraCuenta = D.deleteAccount;
 
+  /* Al cargar no cambia nada: es lo mismo de antes de cerrar la app. */
+  var carga = D.load;
+  D.load = function () { estado = null; var r = carga.apply(null, arguments); estado = D.state; return r; };
+  ["reset", "clearAll", "volverAFoto", "restaurarCopiaAntes"].forEach(function (k) {
+    var antes = D[k];
+    D[k] = function () { var r = antes.apply(null, arguments); atento(); return r; };
+  });
+
   D.save = function () {
     var r = guarda.apply(null, arguments);
+    if (estado) atento();
     if (D.alGuardar) D.alGuardar();
     return r;
   };
 
   function anotaBorrado(t) {
     compartidas().forEach(function (a) {
-      if (!toca(t, a.id)) return;
+      if (!toca(t, a.id) || (t.tras && t.por)) return;
       var f = ficha(a.compartida), id = idNube(t, a.compartida);
       if (f.borrados.indexOf(id) < 0) f.borrados.push(id);
     });
@@ -351,8 +396,8 @@
 
   /* --- lo que se lleva el espacio común --- */
   D.Compartir = {
-    libro: leeLibro, guardaLibro: guardaLibro, ficha: ficha, local: local, compartidas: compartidas, conQuien: conQuien,
-    porSubir: porSubir, subido: subido, bajar: bajar, bajarCuenta: bajarCuenta,
+    libro: leeLibro, guardaLibro: guardaLibro, ficha: ficha, local: local, compartidas: compartidas, quien: quien, conQuien: conQuien,
+    porSubir: porSubir, enviando: enviando, subido: subido, bajar: bajar, bajarCuenta: bajarCuenta,
     empezar: empezar, unir: unir, soltar: soltar, volverAMirar: volverAMirar, saldoInicial: saldoInicial,
     olvida: function () { libro = null; }
   };

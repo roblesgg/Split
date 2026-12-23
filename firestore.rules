@@ -1,0 +1,131 @@
+rules_version = '2';
+
+/* ============================================================
+   split — quién puede leer y tocar cada cuenta compartida
+
+   Una cuenta solo la ve quien está en ella. Para entrar hace falta un
+   código de invitación, que caduca y sirve una vez. Quién puso cada
+   movimiento no se puede cambiar después.
+
+   Estas reglas son lo único que separa las cuentas de unos y otros: la app
+   no manda, manda esto. Se prueban en tests/nube/reglas.mjs.
+   ============================================================ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function yo() { return request.auth.uid; }
+    function dentro(c) { return request.auth != null && yo() in c.uids; }
+    function texto(v, n) { return v is string && v.size() <= n; }
+
+    function cuentaBien(c) {
+      return c.keys().hasOnly(['nombre', 'icono', 'color', 'tipo', 'ini', 'dueno', 'uids', 'gente', 'inv', 'creada'])
+        && c.keys().hasAll(['nombre', 'ini', 'dueno', 'uids', 'gente'])
+        && texto(c.nombre, 40) && texto(c.get('icono', ''), 60) && texto(c.get('tipo', ''), 40) && texto(c.get('inv', ''), 20)
+        && c.get('color', 0) is int && c.ini is int
+        && c.uids is list && c.uids.size() >= 1 && c.uids.size() <= 10
+        && c.dueno in c.uids
+        && c.gente is map && c.gente.keys().hasOnly(c.uids);
+    }
+
+    match /cuentas/{cid} {
+      allow read: if dentro(resource.data);
+
+      allow create: if request.auth != null
+        && cuentaBien(request.resource.data)
+        && request.resource.data.uids == [yo()]
+        && request.resource.data.dueno == yo()
+        && texto(request.resource.data.gente[yo()], 40);
+
+      allow update: if request.auth != null && cuentaBien(request.resource.data)
+        && (cambiaDatos() || seUne(cid) || seVa() || echa());
+
+      /* El último apaga la luz. */
+      allow delete: if dentro(resource.data) && resource.data.uids.size() == 1;
+
+      function toca() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function gente() { return request.resource.data.gente.diff(resource.data.gente).affectedKeys(); }
+      function eran() { return resource.data.uids.toSet(); }
+      function son() { return request.resource.data.uids.toSet(); }
+
+      function cambiaDatos() {
+        return dentro(resource.data)
+          && toca().hasOnly(['nombre', 'icono', 'color', 'tipo', 'ini', 'gente'])
+          && gente().hasOnly([yo()])
+          && texto(request.resource.data.gente[yo()], 40);
+      }
+
+      function seUne(c) {
+        let codigo = request.resource.data.inv;
+        let inv = /databases/$(database)/documents/invitaciones/$(codigo);
+        return !(yo() in resource.data.uids)
+          && toca().hasOnly(['uids', 'gente', 'inv'])
+          && son() == eran().union([yo()].toSet())
+          && request.resource.data.uids.size() == resource.data.uids.size() + 1
+          && gente().hasOnly([yo()]) && texto(request.resource.data.gente[yo()], 40)
+          && exists(inv) && get(inv).data.cuenta == c && get(inv).data.caduca > request.time
+          && !existsAfter(inv);
+      }
+
+      function seVa() {
+        return dentro(resource.data)
+          && toca().hasOnly(['uids', 'gente', 'dueno'])
+          && son() == eran().difference([yo()].toSet())
+          && gente().hasOnly([yo()])
+          && (resource.data.dueno == yo() || request.resource.data.dueno == resource.data.dueno);
+      }
+
+      function echa() {
+        return dentro(resource.data) && resource.data.dueno == yo()
+          && toca().hasOnly(['uids', 'gente'])
+          && yo() in request.resource.data.uids
+          && eran().hasAll(son()) && son().size() == eran().size() - 1
+          && request.resource.data.uids.size() == son().size()
+          && gente().hasOnly(eran().difference(son()));
+      }
+
+      match /movs/{id} {
+        function cuenta() { return get(/databases/$(database)/documents/cuentas/$(cid)).data; }
+        function m() { return request.resource.data; }
+
+        function movBien() {
+          return id.size() <= 40
+            && m().keys().hasOnly(['k', 'v', 'f', 'h', 'n', 'm', 't', 'c', 'por', 'borrado', 'ts'])
+            && m().k in ['in', 'out']
+            && m().v is int && m().v > 0 && m().v <= 100000000000
+            && m().f is string && m().f.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && texto(m().h, 5) && texto(m().n, 120) && texto(m().m, 500)
+            && m().t is bool && m().get('borrado', false) is bool
+            && (m().t || (m().c is map && m().c.keys().hasOnly(['k', 'n', 'i', 'c', 'm'])
+                && texto(m().c.k, 200) && texto(m().c.n, 60) && texto(m().c.i, 60)))
+            && texto(m().por, 128) && m().ts == request.time;
+        }
+
+        allow read: if dentro(cuenta());
+        allow create: if dentro(cuenta()) && movBien() && m().por == yo();
+        /* Cualquiera de los dos corrige lo del otro, menos los traspasos:
+           esos tocan otra cuenta que solo ve quien los hizo. */
+        allow update: if dentro(cuenta()) && movBien()
+          && m().por == resource.data.por
+          && ((!resource.data.t && !m().t) || resource.data.por == yo());
+        allow delete: if dentro(cuenta()) && cuenta().uids.size() == 1;
+      }
+    }
+
+    match /invitaciones/{codigo} {
+      /* Quien tiene el código puede mirarla; la lista no la ve nadie. */
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+        && codigo.matches('^[A-Z2-9]{10}$')
+        && request.resource.data.keys().hasOnly(['cuenta', 'nombre', 'de', 'caduca'])
+        && texto(request.resource.data.cuenta, 40) && texto(request.resource.data.nombre, 40) && texto(request.resource.data.de, 40)
+        && request.resource.data.caduca is timestamp
+        && request.resource.data.caduca > request.time
+        && request.resource.data.caduca < request.time + duration.value(8, 'd')
+        && dentro(get(/databases/$(database)/documents/cuentas/$(request.resource.data.cuenta)).data);
+      /* La borra quien está en la cuenta, o quien entra con ella. */
+      allow delete: if request.auth != null
+        && yo() in getAfter(/databases/$(database)/documents/cuentas/$(resource.data.cuenta)).data.uids;
+    }
+  }
+}

@@ -1,0 +1,206 @@
+/* ============================================================
+   split — la nube
+   Sin build: script clásico, expone window.Nube
+
+   Todo lo que sabe hablar con Firebase, y nada más: entrar, y llevar y
+   traer lo de las cuentas compartidas. Qué se lleva lo decide
+   js/data/compartir.js; cuándo, js/compartir.js.
+
+   El código de Firebase pesa casi un mega y vive en vendor/firebase. Solo se
+   carga si compartes algo: quien no lo use, ni lo carga ni se conecta.
+
+   La clave de aquí abajo no es un secreto: dice a qué proyecto se llama, y va
+   dentro de cualquier app que use Firebase. Lo que protege las cuentas son
+   las reglas de firestore.rules.
+   ============================================================ */
+
+(function () {
+  "use strict";
+
+  var CONFIG = {
+    apiKey: "AIzaSyCTe_20NODTWlzynva_MLDABG1_Xa8G6rk",
+    authDomain: "split-f3853.firebaseapp.com",
+    projectId: "split-f3853",
+    storageBucket: "split-f3853.firebasestorage.app",
+    messagingSenderId: "217348067079",
+    appId: "1:217348067079:web:5cb27342193d7372f93fa2"
+  };
+  /* A quién va dirigido el permiso que da Google en el móvil. */
+  var CLIENTE_GOOGLE = "";
+
+  var F = null, au = null, bd = null, cargando = null;
+
+  function hay() { return /^https?:$/.test(location.protocol); }
+
+  function cargar() {
+    if (cargando) return cargando;
+    var de = "../vendor/firebase/firebase-";
+    cargando = Promise.all([import(de + "app.js"), import(de + "auth.js"), import(de + "firestore.js")]).then(function (m) {
+      F = Object.assign({}, m[1], m[2]);
+      m[0].setLogLevel("silent");
+      var app = m[0].initializeApp(CONFIG);
+      au = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence] });
+      au.languageCode = "es";
+      bd = F.getFirestore(app);
+      /* Las pruebas apuntan a una nube de mentira, en la misma máquina. */
+      if (window.NUBE_DE_PRUEBA) {
+        F.connectAuthEmulator(au, "http://127.0.0.1:9099", { disableWarnings: true });
+        F.connectFirestoreEmulator(bd, "127.0.0.1", 8080);
+      }
+    }).catch(function (e) { cargando = null; throw e; });
+    return cargando;
+  }
+
+  /* ---------- entrar ---------- */
+
+  function plugin() {
+    var P = window.Capacitor && window.Capacitor.Plugins, E = P && P.Entrar;
+    return E && typeof E.google === "function" ? E : null;
+  }
+  function hayGoogle() { return !!CLIENTE_GOOGLE; }
+
+  function entrarGoogle() {
+    var E = plugin();
+    return cargar().then(function () {
+      if (E) return E.google({ cliente: CLIENTE_GOOGLE }).then(function (r) {
+        return F.signInWithCredential(au, F.GoogleAuthProvider.credential(r.token));
+      });
+      return F.signInWithPopup(au, new F.GoogleAuthProvider(), F.browserPopupRedirectResolver);
+    }).then(function (r) { return persona(r.user); });
+  }
+  function persona(u) { return u ? { uid: u.uid, nombre: u.displayName || "", correo: u.email || "" } : null; }
+
+  function alCambiar(fn) { return cargar().then(function () { return F.onAuthStateChanged(au, function (u) { fn(persona(u)); }); }); }
+  function entrar(correo, clave) {
+    return cargar().then(function () { return F.signInWithEmailAndPassword(au, correo, clave); }).then(function (r) { return persona(r.user); });
+  }
+  function crear(nombre, correo, clave) {
+    return cargar().then(function () { return F.createUserWithEmailAndPassword(au, correo, clave); }).then(function (r) {
+      return F.updateProfile(r.user, { displayName: nombre }).then(function () { return persona(r.user); });
+    });
+  }
+  function llamarse(nombre) { return F.updateProfile(au.currentUser, { displayName: nombre }).then(function () { return persona(au.currentUser); }); }
+  function olvidada(correo) { return cargar().then(function () { return F.sendPasswordResetEmail(au, correo); }); }
+  function salir() { return F.signOut(au); }
+  function borrarme() { return F.deleteUser(au.currentUser); }
+
+  /* ---------- las cuentas ---------- */
+
+  function cu(cid) { return F.doc(bd, "cuentas", cid); }
+  function mo(cid, id) { return F.doc(bd, "cuentas", cid, "movs", id); }
+  function inv(codigo) { return F.doc(bd, "invitaciones", codigo); }
+  function uid() { return au.currentUser.uid; }
+
+  /* Un identificador que no se repite ni se adivina. */
+  function azar(n) {
+    var abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", b = new Uint8Array(n), s = "";
+    crypto.getRandomValues(b);
+    for (var i = 0; i < n; i++) s += abc[b[i] % 32];
+    return s;
+  }
+
+  function creaCuenta(cid, c) { return F.setDoc(cu(cid), Object.assign({ creada: F.serverTimestamp() }, c)); }
+  function lee(cid) { return F.getDocFromServer(cu(cid)).then(function (d) { return d.exists() ? d.data() : null; }); }
+  function mias() {
+    return F.getDocsFromServer(F.query(F.collection(bd, "cuentas"), F.where("uids", "array-contains", uid()))).then(function (s) {
+      return s.docs.map(function (d) { return { cid: d.id, c: d.data() }; });
+    });
+  }
+
+  function escribe(b, cid, x) {
+    b.set(mo(cid, x.id), Object.assign({}, x.d, { por: x.por, borrado: false, ts: F.serverTimestamp() }));
+  }
+  /* Todo o nada, de cuatrocientos en cuatrocientos. */
+  function sube(cid, r) {
+    var tareas = r.pon.map(function (x) { return function (b) { escribe(b, cid, x); }; })
+      .concat(r.quita.map(function (id) {
+        /* Se queda la señal, no lo que era. */
+        return function (b) { b.update(mo(cid, id), { borrado: true, n: "", m: "", ts: F.serverTimestamp() }); };
+      }));
+    if (r.ini != null) tareas.push(function (b) { b.update(cu(cid), { ini: r.ini }); });
+    var va = Promise.resolve();
+    for (var i = 0; i < tareas.length; i += 400) (function (trozo) {
+      va = va.then(function () { var b = F.writeBatch(bd); trozo.forEach(function (f) { f(b); }); return b.commit(); });
+    })(tareas.slice(i, i + 400));
+    return va;
+  }
+
+  /* Dos oídos por cuenta: su ficha, y los movimientos desde donde se quedó.
+     `alMov(lista, alDia)`: alDia dice si eso ya es lo último de la nube. */
+  function oye(cid, desde, alCuenta, alMov, alFallo) {
+    var a = F.onSnapshot(cu(cid), function (d) { if (d.exists() && !d.metadata.hasPendingWrites) alCuenta(d.data()); }, alFallo);
+    var q = F.query(F.collection(bd, "cuentas", cid, "movs"), F.where("ts", ">", F.Timestamp.fromMillis(Math.max(0, desde))), F.orderBy("ts"));
+    var b = F.onSnapshot(q, { includeMetadataChanges: true }, function (s) {
+      var l = [];
+      s.docChanges({ includeMetadataChanges: true }).forEach(function (x) {
+        if (x.type === "removed" || x.doc.metadata.hasPendingWrites) return;
+        var d = x.doc.data();
+        l.push({ id: x.doc.id, d: d, ts: d.ts ? d.ts.toMillis() : 0 });
+      });
+      alMov(l, !s.metadata.fromCache);
+    }, alFallo);
+    return function () { a(); b(); };
+  }
+
+  /* ---------- la gente ---------- */
+
+  function invita(cid, nombre, de) {
+    var codigo = azar(10), caduca = Date.now() + 7 * 864e5;
+    return F.setDoc(inv(codigo), { cuenta: cid, nombre: nombre, de: de, caduca: F.Timestamp.fromMillis(caduca) })
+      .then(function () { return { codigo: codigo, caduca: caduca }; });
+  }
+  function mira(codigo) {
+    return F.getDocFromServer(inv(codigo)).then(function (d) {
+      if (!d.exists() || d.data().caduca.toMillis() < Date.now()) return null;
+      var x = d.data();
+      return { cid: x.cuenta, nombre: x.nombre, de: x.de };
+    });
+  }
+  function une(codigo, cid, nombre) {
+    var b = F.writeBatch(bd), o = { uids: F.arrayUnion(uid()), inv: codigo };
+    o["gente." + uid()] = nombre;
+    b.update(cu(cid), o);
+    b.delete(inv(codigo));
+    return b.commit().then(function () { return lee(cid); });
+  }
+  function nombre(cid, n) { var o = {}; o["gente." + uid()] = n; return F.updateDoc(cu(cid), o); }
+
+  function echa(cid, quien) {
+    var o = { uids: F.arrayRemove(quien) };
+    o["gente." + quien] = F.deleteField();
+    return F.updateDoc(cu(cid), o);
+  }
+  /* Si eres el último no queda nada en la nube. Si no, la cuenta sigue para
+     los demás y, si era tuya, pasa a otro. */
+  function deja(cid) {
+    return lee(cid).then(function (c) {
+      if (!c) return;
+      var otros = c.uids.filter(function (u) { return u !== uid(); });
+      if (otros.length) {
+        var o = { uids: F.arrayRemove(uid()) };
+        o["gente." + uid()] = F.deleteField();
+        if (c.dueno === uid()) o.dueno = otros[0];
+        return F.updateDoc(cu(cid), o);
+      }
+      var tira = function () {
+        return F.getDocsFromServer(F.query(F.collection(bd, "cuentas", cid, "movs"), F.limit(400))).then(function (s) {
+          if (s.empty) return F.deleteDoc(cu(cid));
+          var b = F.writeBatch(bd);
+          s.docs.forEach(function (d) { b.delete(d.ref); });
+          return b.commit().then(tira);
+        });
+      };
+      return tira();
+    });
+  }
+
+  /* Después de un rato dormido el móvil corta la conexión sin decirlo. */
+  function despierta() { return bd ? F.disableNetwork(bd).then(function () { return F.enableNetwork(bd); }) : Promise.resolve(); }
+
+  window.Nube = {
+    hay: hay, cargar: cargar, hayGoogle: hayGoogle, entrarGoogle: entrarGoogle, alCambiar: alCambiar, entrar: entrar, crear: crear,
+    llamarse: llamarse, olvidada: olvidada, salir: salir, borrarme: borrarme, azar: azar,
+    creaCuenta: creaCuenta, lee: lee, mias: mias, sube: sube, oye: oye, invita: invita, mira: mira, une: une, nombre: nombre,
+    echa: echa, deja: deja, despierta: despierta
+  };
+})();

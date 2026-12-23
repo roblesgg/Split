@@ -246,6 +246,10 @@
     });
     A.accion("cu-borra", function (i) {
       var a = S.cuentaPorId(i), u = S.accountUsage(i);
+      if (a.compartida) {
+        U.toast("La llevas con más gente. Deja de compartirla antes de borrarla", { duration: 6000, actionLabel: "Ver", onAction: function () { A.abre("compartir", { id: i }); } });
+        return;
+      }
       if (S.state.accounts.length < 2 || (!a.archivada && S.cuentasVivas().length < 2)) { U.toast("Tiene que quedar al menos una cuenta"); return; }
       A.pregunta({ titulo: "¿Borrar " + a.name + "?", malo: true, si: "Borrar",
                    texto: u.total ? loQueSeVa(u) : "Está vacía, no se pierde nada." }, function () {

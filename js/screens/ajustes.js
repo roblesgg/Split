@@ -34,6 +34,7 @@
         (viejas.length ? P.h2("Archivadas") + P.panel(viejas.map(function (a) {
           return linea(a.icon || "wallet", a.name, A.dinero(S.accountBalance(a.id)), "cuenta-edita", a.id);
         }).join(""), "panel--0") : "") +
+        (window.Comp.hay() ? P.panel(linea("gente", "Cuentas compartidas", A.comoVanCompartidas(), "ve", "compartidas")) : "") +
         P.h2("A tu manera") + P.panel(
           linea("cuadros", "Categorías", String(S.categoriasMadre("out").length + S.categoriasMadre("in").length), "ve", "categorias") +
           linea("calendar", "Tu mes", "Empieza el " + S.diaDeCorte(), "ve", "tumes") +
@@ -47,7 +48,8 @@
         P.h2("Split") + P.panel(
           linea("download", "Buscar actualizaciones", Up.VERSION, "busca-version") +
           linea("sparkle", "Volver a la guía", "", "guia"), "panel--0") +
-        P.nota("Todo se guarda en este móvil. No hay servidor y nada sale de aquí: Split solo se conecta a GitHub para mirar si hay una versión nueva.");
+        P.nota("Todo se guarda en este móvil. " + (S.Compartir.compartidas().length ? "Solo sube lo de las cuentas que compartes, para que lo vea quien las lleva contigo."
+          : "No hay servidor y nada sale de aquí: Split solo se conecta a GitHub para mirar si hay una versión nueva."));
     }
   });
 

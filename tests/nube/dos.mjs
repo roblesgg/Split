@@ -148,6 +148,7 @@ es("una contraseña mala lo dice", await espera(C, () => /no son esos/.test(docu
 await pon(C, "en-clave", "secreta1"); await a(C, "en-ok");
 es("entra y le ofrece la suya", await espera(C, () => /Traerla aquí/.test(document.body.innerText)), true);
 await C.waitForTimeout(500); await foto(C, "movil-nuevo");
+if (mal) console.log(JSON.stringify(await C.evaluate(async () => ({ pag: App.actual().id, e: App.actual().e, yo: Comp.yo(), t: document.body.innerText.slice(-600), o: await Comp.otras().then((x) => x.length, (x) => String(x.code) + x.message) }))), C.fallos);
 await a(C, "co-trae");
 const objetivo = await s(A);
 es("con todo", await espera(C, (v) => { const c = Store.Compartir.compartidas()[0]; return c && Math.abs(Store.accountBalance(c.id) - v) < 0.001; }, objetivo, 30000), true);

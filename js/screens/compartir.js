@@ -177,7 +177,7 @@
     A.pideTexto({ titulo: "El código que te han mandado", marca: "ABCDE FGH23", max: 14, ok: "Seguir" }, function (t) {
       espera(X.mira(t)).then(function (x) {
         A.pregunta({ titulo: "¿Entrar en «" + x.nombre + "»?", si: "Entrar", no: "Ahora no",
-          texto: x.de + " te invita. Verás lo que hay en esa cuenta y lo que apuntéis los dos. De tus cuentas no verá nada." }, function () {
+          texto: x.de + " te invita. Verás lo que hay en esa cuenta y lo que apuntéis todos. De tus cuentas no verá nada." }, function () {
           espera(X.une(x)).then(function (a) {
             U.haptic("success");
             A.ve("inicio");

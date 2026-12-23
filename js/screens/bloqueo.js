@@ -43,7 +43,7 @@
     $("#cerrojos").appendChild(x.nodo);
     x.pinta = function () {
       A.pinta(x.nodo,
-        '<h1 data-k="t">' + esc(o.titulo) + '</h1>' +
+        (o.cerrojo ? P.marca(76) : "") + '<h1 data-k="t">' + esc(o.titulo) + '</h1>' +
         '<p class="cerrojo__p" data-k="p" data-c aria-live="polite">' + esc(x.dice) + '</p>' +
         '<div class="cerrojo__puntos" data-k="n" aria-label="' + x.pin.length + ' de 4">' + [0, 1, 2, 3].map(function (i) {
           return '<i data-on="' + (i < x.pin.length) + '"></i>';
@@ -63,7 +63,7 @@
     x.error = function (dice) {
       x.pin = ""; x.dice = dice; x.pinta();
       U.haptic("error");
-      A.anima(x.nodo.children[2], [0, -10, 9, -6, 4, 0].map(function (n) { return { transform: "translateX(" + n + "px)" }; }), 360);
+      A.anima(x.nodo.querySelector('.cerrojo__puntos'), [0, -10, 9, -6, 4, 0].map(function (n) { return { transform: "translateX(" + n + "px)" }; }), 360);
     };
     puesta = x;
     x.pinta();

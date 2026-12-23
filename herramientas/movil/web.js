@@ -2,6 +2,7 @@
    ejecuta ese JavaScript dentro del WebView y escribe lo que devuelve. Solo
    sirve con la compilación de prueba, que es la que se deja depurar. */
 const codigo = process.argv[2];
+setTimeout(() => { console.log("SIN RESPUESTA: " + codigo.slice(0, 80)); process.exit(1); }, 25000);
 (async () => {
   let paginas = [];
   for (let i = 0; i < 40 && !paginas.length; i++) {

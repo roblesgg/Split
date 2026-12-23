@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android recorta esta imagen en un círculo de dos tercios: el margen es para
+     que la marca quede entera dentro. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/splash_icono" android:inset="26%" />

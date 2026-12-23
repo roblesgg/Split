@@ -122,7 +122,7 @@
       '<div data-k="cab" style="display:flex;align-items:center;min-height:52px"><div class="guia__puntos" aria-label="Paso ' + (g.i + 1) + ' de 5">' +
         PASOS.map(function (n, i) { return '<i data-on="' + (i === g.i) + '"></i>'; }).join("") + '</div>' +
         (g.i < PASOS.length - 1 ? P.enlace("Saltar", "gu-salta") : "") + '</div>' +
-      '<div data-k="paso-' + id + '" class="cae"><h1>' + esc(x[0]) + '</h1><p class="guia__p">' + esc(x[1]) + '</p>' + x[2] + '</div>' +
+      '<div data-k="paso-' + id + '" class="cae">' + (g.i ? "" : '<div style="margin:26px 6px 0">' + P.marca(88) + '</div>') + '<h1>' + esc(x[0]) + '</h1><p class="guia__p">' + esc(x[1]) + '</p>' + x[2] + '</div>' +
       '<div data-k="pie" class="guia__pie">' + (g.i ? P.red("back", "Atrás", "gu-atras") : "") +
         P.cta(g.i === 0 ? "Empezar" : g.i === PASOS.length - 1 ? "Listo" : "Seguir", "gu-sigue") + '</div>');
   }

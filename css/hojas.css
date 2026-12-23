@@ -153,18 +153,19 @@
 
 /* ---------- bloqueo ---------- */
 
-.cerrojo { position: absolute; inset: 0; background: var(--pared); display: flex; flex-direction: column; align-items: center; padding: calc(var(--sat) + 64px) 16px calc(var(--sab) + 24px); }
+.cerrojo { position: absolute; inset: 0; background: var(--pared); display: flex; flex-direction: column; align-items: center; padding: calc(var(--sat) + 44px) 16px calc(var(--sab) + 24px); }
 .cerrojo > * { max-width: 420px; }
-.cerrojo h1 { font-size: 34px; letter-spacing: -0.045em; }
+.cerrojo h1 { margin-top: 14px; font-size: 30px; letter-spacing: -0.045em; }
 .cerrojo__p { font-size: 17px; color: var(--suave); margin-top: 8px; text-align: center; min-height: 24px; }
-.cerrojo__puntos { display: flex; gap: 18px; margin-top: 34px; }
+.cerrojo__puntos { display: flex; gap: 18px; margin-top: 26px; }
 .cerrojo__puntos i { width: 18px; height: 18px; border-radius: 9px; background: var(--pista); transition: background-color 0.2s, transform 0.3s var(--rebota); }
 .cerrojo__puntos i[data-on="true"] { background: var(--cta); transform: scale(1.08); }
-.cerrojo__huella { margin-top: 40px; width: 104px; height: 104px; border-radius: 52px; display: grid; place-items: center; }
+.cerrojo__huella { margin-top: 28px; width: 96px; height: 96px; border-radius: 52px; display: grid; place-items: center; }
 .cerrojo__pie { width: 100%; margin-top: auto; }
 .cerrojo .tecla { --tecla: 64px; }
 @media (max-height: 700px) {
-  .cerrojo { padding-top: calc(var(--sat) + 28px); }
+  .cerrojo { padding-top: calc(var(--sat) + 20px); }
+  .cerrojo .marca { display: none; }
   .cerrojo .tecla { --tecla: 52px; }
   .cerrojo__huella { margin-top: 22px; width: 84px; height: 84px; }
 }

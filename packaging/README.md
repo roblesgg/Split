@@ -89,18 +89,14 @@ instalarlo tú y usarlo, pero:
 
 ## Iconos
 
-Están en `assets/`, generados con `scratchpad/gen_iconos.mjs`, que dibuja la
-marca en un canvas y la centra midiendo la **tinta real del glifo**
-(`actualBoundingBox*`). Centrarla con `text-anchor`/`dominant-baseline` de SVG
-la dejaba baja, porque esos se apoyan en las métricas de la fuente y no en el
-dibujo de la letra.
+Salen de `docs/marca/icon.svg`, que es la fuente: `python3 herramientas/marca.py`
+(necesita Playwright) los vuelve a sacar todos, los de `assets/` y los que usa
+Android.
 
-Para regenerarlos tras cambiar el diseño:
-
-```powershell
-node ..\..\..\scratchpad\gen_iconos.mjs      # o donde tengas el script
-npx @capacitor/assets generate --android --assetPath assets
-```
+El icono adaptable no mete la pieza entera dentro de otra forma: la cerámica es el
+fondo, a sangre, y delante van la barra y las dos monedas. Así cada móvil lo
+recorta a su manera —círculo, cuadrado redondo— sin cortar nada ni quedar un icono
+dentro de otro.
 
 ## Qué NO se sube al repo
 

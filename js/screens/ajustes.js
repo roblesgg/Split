@@ -237,7 +237,7 @@
 
      Hay una por día y se va pisando: la de ayer siempre está entera. */
   var copiado = { dentro: null, fuera: null, cuando: 0 }, copiando = false;
-  function crudo() { try { return localStorage.getItem(window.Datos.STORAGE_KEY || "split.state.v1"); } catch (e) { return null; } }
+  function crudo() { try { return localStorage.getItem(window.Datos.KEY); } catch (e) { return null; } }
 
   function copiaSola(saliendo) {
     var C = plugin(), ahora = crudo();

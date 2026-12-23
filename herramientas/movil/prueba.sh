@@ -2,6 +2,8 @@
 # Recorre la app en un emulador y deja capturas en capturas/. La usa el
 # workflow «Probar en el móvil»; a mano también vale, con un emulador puesto.
 set -u
+adb() { timeout 40 "$(type -P adb)" "$@"; }
+export -f adb
 APK="$1"; P=com.roblesgg.split; D="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p capturas
 foto() { adb exec-out screencap -p > "capturas/$1.png"; echo "· $1"; }
@@ -14,7 +16,7 @@ toca() { adb shell input tap "$1" "$2"; }
 dp() { echo $(( $1 * DENS / 160 )); }
 DENS=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
 adb logcat -c
-adb install -r -g "$APK"
+timeout 180 "$(type -P adb)" install -r -g "$APK"
 adb shell appops set $P SCHEDULE_EXACT_ALARM allow || true
 adb shell appwidget grantbind --package $P --user 0 || true
 

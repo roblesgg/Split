@@ -1229,6 +1229,13 @@ Todo sale de `css/tokens.css`. Si un color o una medida no está ahí, no se usa
 - **La tinta manda.** El botón principal de cada pantalla es tinta maciza, uno solo
   por pantalla y siempre abajo.
 
+### La marca
+
+Dos monedas y lo que las separa, sobre cerámica. La fuente es `docs/marca/icon.svg`
+y de ahí sale todo. Dentro de la app la dibuja `P.marca(lado)`, con el cristal de la
+app en vez de la cerámica, y solo aparece al abrir con bloqueo y en la guía del
+primer día.
+
 ### Tamaños
 
 Lo que se pulsa mide **44 px o más**. Los botones principales, 62. Las filas, 66.

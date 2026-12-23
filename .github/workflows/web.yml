@@ -6,7 +6,7 @@ name: Probar la web
 on:
   workflow_dispatch:
   push:
-    branches: [web, "web/**"]
+    branches: ["web-ver"]
   pull_request:
 
 permissions:

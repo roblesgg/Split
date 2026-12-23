@@ -15,6 +15,9 @@ adb uninstall $P >/dev/null 2>&1
 adb install -r "$VIEJA"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 9; conecta
 echo "versión: $(web 'Updater.VERSION')"
 web 'Store.reset();0' >/dev/null; sleep 1; web 'Store.runRecurring();Store.save();0' >/dev/null; sleep 9
+# Los datos de ejemplo nacen con un esquema viejo y la propia versión publicada los
+# pone al día al reabrirse. Se reabre, que es como los tiene quien la usa.
+adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 10; conecta
 ANTES="$(web "$FOTO")"; echo "antes:   $ANTES"
 adb install -r "$NUEVA"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 10; conecta
 echo "versión: $(web 'Updater.VERSION')"

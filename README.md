@@ -1,40 +1,49 @@
 <a href="https://dripdev.dev"><img src="docs/readme/dripdev.png" alt="Un producto de DripDev" width="100%"></a>
 
 <p align="center">
-  <img src="docs/readme/portada.png" alt="split: reparte tu sueldo y mira qué pasa con tu dinero" width="100%">
+  <img src="docs/readme/portada.png" alt="Split: todo tu dinero en una cifra, y lo que falta por pagar" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/roblesgg/split/releases/latest"><img src="https://img.shields.io/github/v/release/roblesgg/split?style=for-the-badge&label=descargar&color=00B8A0" alt="Descargar la última versión"></a>
-  <img src="https://img.shields.io/badge/Android-APK-12151A?style=for-the-badge&logo=android&logoColor=00E699" alt="Android">
+  <a href="https://github.com/roblesgg/split/releases/latest"><img src="https://img.shields.io/github/v/release/roblesgg/split?style=for-the-badge&label=descargar&color=E39162" alt="Descargar la última versión"></a>
+  <img src="https://img.shields.io/badge/Android-APK-12151A?style=for-the-badge&logo=android&logoColor=E39162" alt="Android">
   <img src="https://img.shields.io/badge/dependencias-0-12151A?style=for-the-badge" alt="Sin dependencias">
 </p>
 
-**Split** te dice en diez segundos cómo vas. Todo tu dinero en una cifra, cuenta a cuenta, y lo que falta por pagar.
+**Split** te dice en diez segundos cómo vas: todo tu dinero en una cifra, cuánto te queda de cada límite y qué falta por pagar.
 
-**Nada sale de tu móvil.** Sin cuentas, sin servidores, sin anuncios.
+**Nada sale de tu móvil.** Sin registro, sin servidores, sin anuncios.
 
 <p align="center">
   <img src="docs/readme/capturas.png" alt="Inicio, límites, apuntar un gasto y una cuenta de noche" width="100%">
 </p>
 
-## Qué puedes hacer
+## Qué hace
 
-| | |
-|---|---|
-| **Apuntar en tres toques** | Gasto, ingreso o traspaso. O de uno, desde el widget. |
-| **Límites a tu medida** | De un día a un año, con las categorías y las cuentas que elijas. Avisan, no bloquean. |
-| **Pagos programados** | Se apuntan solos o te preguntan el importe. Se posponen, se saltan o se marcan antes. |
-| **Tu mes empieza cuando cobras** | Si cobras el 25, la app entera cuenta del 25 al 24. |
-| **Varias cuentas** | Banco, hucha, efectivo, con traspasos, apartados y metas. |
-| **Un ojo que lo tapa todo** | Y bloqueo con huella o PIN. |
-| **Análisis** | Tu ahorro mes a mes, en qué se va y la proyección del mes. |
-| **Widgets de cristal** | Añadir gasto, tu dinero, tus límites y lo próximo. |
+**Apuntar es lo primero.** Tres toques desde la app, uno desde el widget. Gasto, ingreso o traspaso, con tus categorías y subcategorías, y la foto del ticket si quieres.
+
+**Los límites son tuyos.** De un día a un año, con las categorías y las cuentas que elijas. Te avisa al 85 % y si te pasas, pero nunca bloquea nada.
+
+**Los recibos se apuntan solos.** O te preguntan antes el importe, si cambia cada mes. Los puedes posponer, saltar o marcar como hechos antes de que toque.
+
+**Tu mes empieza cuando cobras.** Si cobras el 25, la app entera cuenta del 25 al 24.
+
+**Tus cifras, solo para ti.** Un ojo que las tapa todas, bloqueo con huella o PIN, y una copia que se guarda sola cada vez que cambias algo.
+
+Y además: varias cuentas, apartados, metas de ahorro, cobros por horas, catorce pagas, etiquetas, y un análisis de en qué se va el dinero.
+
+## En la pantalla de inicio
+
+<p align="center">
+  <img src="docs/readme/widgets.png" alt="Los widgets de Split y la ventana rápida para añadir un gasto" width="100%">
+</p>
+
+Cinco widgets de cristal que se estiran, se encogen y se dan la vuelta al tocarlos. Lo que apuntas desde ellos se puede deshacer en el momento.
 
 ## Descárgala
 
-- **Android:** baja `split.apk` de la [última versión](https://github.com/roblesgg/split/releases/latest) y ábrelo. La app te avisa cuando hay otra nueva.
-- **Ordenador:** descarga el repositorio y abre `index.html`. Ya está.
+- **Android:** baja `split.apk` de la [última versión](https://github.com/roblesgg/split/releases/latest) y ábrelo. A partir de ahí, la app te avisa cuando hay otra nueva y se actualiza sin perder nada.
+- **Ordenador:** descarga el repositorio y abre `index.html`. Ya está. Se adapta a cualquier pantalla.
 
 ## Hecho con
 
@@ -52,6 +61,7 @@ npx serve .
 ```
 
 - Cómo está pensada cada pantalla y cada cálculo: [`docs/DISENO.md`](docs/DISENO.md)
+- Las pruebas: `node tests/run.js`. En GitHub, además, se instala encima de la versión publicada en un Android emulado y se comprueba que los datos siguen igual
 - Cómo se genera el APK: [`packaging/README.md`](packaging/README.md)
 - Las capturas de arriba son de la app real con sus datos de ejemplo (`js/data/demo.js`).
 

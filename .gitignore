@@ -19,3 +19,6 @@ tests/nube/package-lock.json
 tests/nube/capturas/
 *-debug.log
 sitio/
+tests/web/node_modules/
+tests/web/package-lock.json
+tests/web/capturas/

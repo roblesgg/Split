@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Solo para probar la web. La app no usa nada de aquí.",
+  "scripts": { "todo": "node ../../herramientas/web.js && node web.mjs" },
+  "devDependencies": { "playwright": "^1.48.0" }
+}

@@ -1,0 +1,35 @@
+# La web con los motores de Chrome y de Safari: ordenador, iPhone y sin
+# conexión. No publica nada.
+
+name: Probar la web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [web, "web/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node tests/run.js
+      - working-directory: tests/web
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium webkit
+          npm run todo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-web
+          path: tests/web/capturas
+          if-no-files-found: ignore

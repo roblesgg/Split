@@ -1,0 +1,140 @@
+/* La web publicada, tal como sale de herramientas/web.js: en un ordenador
+   con ratón y teclado, en un iPhone y sin conexión. */
+
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import * as pw from "playwright";
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), SITIO = path.resolve(AQUI, "../../sitio"), FOTOS = path.join(AQUI, "capturas");
+fs.mkdirSync(FOTOS, { recursive: true });
+const TIPO = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const srv = http.createServer((q, r) => {
+  let f = path.join(SITIO, decodeURIComponent(q.url.split("?")[0]));
+  if (f.endsWith(path.sep)) f += "index.html";
+  if (!f.startsWith(SITIO) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { "content-type": TIPO[path.extname(f)] || "application/octet-stream", "cache-control": "no-cache" });
+  fs.createReadStream(f).pipe(r);
+}).listen(8124);
+const URL_ = "http://localhost:8124/";
+
+let bien = 0, mal = 0;
+const es = (n, a, b = true) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? bien++ : mal++; console.log(ok ? "    ok   " + n : "  FALLA  " + n + "\n           salió    " + JSON.stringify(a) + "\n           esperaba " + JSON.stringify(b)); };
+const grupo = (t) => console.log("\n  " + t);
+const cual = (process.argv[2] || "chromium,webkit").split(",");
+
+async function abre(nav, o, muestra = true) {
+  const c = await nav.newContext(o), p = await c.newPage();
+  p.fallos = []; p.ctx = c;
+  p.on("pageerror", (e) => p.fallos.push(String(e)));
+  await p.goto(URL_); await p.waitForTimeout(1200);
+  if (muestra) { await p.evaluate(() => { Store.reset(); Store.setAjuste("avisoCopia", false); }); await p.reload(); await p.waitForTimeout(1600); }
+  return p;
+}
+const pag = (p) => p.evaluate(() => App.actual().id);
+const ancho = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+for (const motor of cual) {
+  const nav = await pw[motor].launch();
+
+  grupo(motor + ": ordenador, con ratón y teclado");
+  let p = await abre(nav, { viewport: { width: 1440, height: 900 } });
+  const pulsa = async (s) => { await p.locator(s).last().click(); await p.waitForTimeout(500); };
+  await p.screenshot({ path: path.join(FOTOS, motor + "-pc-inicio.png") });
+  await pulsa('[data-raiz="movs"]');
+  es("Movimientos está en el menú", [await pag(p), await p.evaluate(() => document.querySelector('[data-raiz="movs"]').getAttribute("aria-current"))], ["movs", "page"]);
+  const filas = await p.locator(".movs__lista [data-a='mov']").count();
+  await p.locator(".movs__lista [data-a='mov']").first().click(); await p.waitForTimeout(600);
+  es("un movimiento se abre al lado y la lista sigue a la vista", [await pag(p), await p.locator(".movs__lista").isVisible()], ["mov", true]);
+  await p.screenshot({ path: path.join(FOTOS, motor + "-pc-mov.png") });
+  await p.locator(".pant[data-pag='mov'] input").first().fill("Cambiado aquí");
+  await pulsa(".pant[data-pag='mov'] .cta");
+  es("al guardar, la lista lo dice", await p.locator(".movs__lista").innerText().then((t) => t.includes("Cambiado aquí")));
+  if (await pag(p) === "mov") await p.keyboard.press("Escape");
+  await p.waitForTimeout(400);
+  await p.locator(".movs__lista [data-a='mov']").nth(1).click(); await p.waitForTimeout(600);
+  await p.mouse.click(420, 850); await p.waitForTimeout(500);
+  es("pinchar fuera cierra el panel", await pag(p), "movs");
+  es("y no se ha perdido ninguna fila", await p.locator(".movs__lista [data-a='mov']").count(), filas);
+  await p.keyboard.press("n"); await p.waitForTimeout(500);
+  es("la N apunta", await pag(p), "apuntar");
+  await p.keyboard.type("12,5"); await p.waitForTimeout(200);
+  await p.screenshot({ path: path.join(FOTOS, motor + "-pc-apuntar.png") });
+  const antes = await p.evaluate(() => Store.state.transactions.length);
+  await p.keyboard.press("Enter"); await p.waitForTimeout(700);
+  es("se escribe y se guarda sin tocar el ratón", await p.evaluate(() => [Store.state.transactions.length, Store.state.transactions.some((t) => t.amount === 12.5)]), [antes + 1, true]);
+  es("y sale en la lista", await p.locator(".movs__lista [data-a='mov']").count(), filas + 1);
+  await p.keyboard.press("/"); await p.keyboard.type("cambiado"); await p.waitForTimeout(400);
+  es("la barra busca", await p.locator(".movs__lista [data-a='mov']").count(), 1);
+  await p.locator("#movsQ").fill(""); await p.locator("#movsQ").blur();
+  await p.keyboard.press("5"); await p.waitForTimeout(500);
+  es("los números van al menú", await pag(p), "analisis");
+  await pulsa('[data-raiz="ajustes"]'); await pulsa('[data-v="categorias"]'); await pulsa('.pant[data-pag="categorias"] [data-a]:not([data-a="volver"]) >> nth=3');
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300); await p.keyboard.press("Escape"); await p.waitForTimeout(300); await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+  es("Escape va cerrando", ["ajustes", "inicio"].includes(await pag(p)));
+  for (const [w, h] of [[1920, 1080], [1280, 720], [1100, 700], [1024, 768], [768, 1024], [390, 844], [320, 640]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250);
+    let ok = true;
+    for (const r of ["inicio", "programados", "limites", "analisis"]) { await p.evaluate((x) => App.ve(x), r); await p.waitForTimeout(250); ok = ok && await ancho(p); }
+    await p.evaluate(() => { App.ve("inicio"); App.abre("movs"); }); await p.waitForTimeout(300); ok = ok && await ancho(p);
+    es("cabe en " + w + " × " + h, ok);
+  }
+  await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(300);
+  await p.evaluate(() => { App.ve("inicio"); App.abre("movs"); App.abre("mov", { id: Store.state.transactions[0].id }); }); await p.waitForTimeout(500);
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+  es("al estrechar, el detalle tapa la lista", await p.locator(".movs__lista").isVisible(), false);
+  await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(400);
+  es("y al ensanchar, vuelve", await p.locator(".movs__lista").isVisible());
+  es("sin errores", p.fallos, []);
+  await p.ctx.close();
+
+  grupo(motor + ": iPhone");
+  const { defaultBrowserType, ...iphone } = pw.devices["iPhone 14"];
+  p = await abre(nav, iphone, false);
+  es("lo primero, instalarla", await pag(p), "instalar");
+  await p.screenshot({ path: path.join(FOTOS, motor + "-iphone-instalar.png") });
+  await p.locator('[data-a="in-sigue"]').tap(); await p.waitForTimeout(900);
+  es("o seguir en Safari, con la guía", await p.locator(".guia").count(), 1);
+  await p.ctx.close();
+  p = await abre(nav, iphone);
+  await p.screenshot({ path: path.join(FOTOS, motor + "-iphone-inicio.png") });
+  es("si ya la usa, se lo recuerda", await p.evaluate(() => document.body.innerText.includes("Instala Split para no perder")));
+  es("cabe", await ancho(p));
+  await p.locator(".barra__mas").tap(); await p.waitForTimeout(700);
+  for (const t of ["7", ",", "5"]) await p.locator('.tecla[data-v="' + t + '"]').tap();
+  await p.locator('[data-a="ap-guarda"]').tap(); await p.waitForTimeout(700);
+  es("se apunta con el dedo", await p.evaluate(() => Store.state.transactions.some((t) => t.amount === 7.5)));
+  await p.evaluate(() => App.abre("copia")); await p.waitForTimeout(500);
+  const baja = p.waitForEvent("download", { timeout: 6000 }).then((d) => d.suggestedFilename(), () => null);
+  await p.evaluate(() => App.guardarCopia());
+  es("la copia se descarga", /\.json$/.test(await baja || ""));
+  es("sin errores", p.fallos, []);
+  await p.ctx.close();
+
+  if (motor === "chromium") {
+    grupo("sin conexión y al día");
+    p = await abre(nav, { viewport: { width: 1280, height: 800 } });
+    es("guarda la app entera", await p.evaluate(() => navigator.serviceWorker.ready.then(() => caches.keys()).then((k) => k.length)), 1);
+    const n = await p.evaluate(() => Store.state.transactions.length);
+    await p.reload(); await p.waitForTimeout(900);
+    await p.ctx.setOffline(true); srv.closeAllConnections?.();
+    await p.reload(); await p.waitForTimeout(1200);
+    es("abre sin conexión, con sus datos", await p.evaluate(() => [App.actual().id, Store.state.transactions.length]), ["inicio", n]);
+    es("y Firebase también está guardado", await p.evaluate(() => Nube.cargar().then(() => true, () => false)));
+    await p.ctx.setOffline(false);
+    const sw = path.join(SITIO, "sw.js"), viejo = fs.readFileSync(sw, "utf8");
+    fs.writeFileSync(sw, viejo.replace(/split-[\d.]+-\w+/, "split-9.9.9-prueba"));
+    await p.reload(); await p.waitForTimeout(4500);
+    es("una versión nueva entra sola al abrir", await p.evaluate(() => caches.keys()), ["split-9.9.9-prueba"]);
+    es("sin tocar los datos", await p.evaluate(() => Store.state.transactions.length), n);
+    fs.writeFileSync(sw, viejo);
+    const m = JSON.parse(fs.readFileSync(path.join(SITIO, "manifest.webmanifest")));
+    es("los iconos existen", m.icons.every((i) => fs.existsSync(path.join(SITIO, i.src))));
+    es("sin errores", p.fallos, []);
+    await p.ctx.close();
+  }
+  await nav.close();
+}
+console.log("\n  " + bien + " comprobaciones bien" + (mal ? ", " + mal + " MAL" : ""));
+srv.close(); process.exit(mal ? 1 : 0);

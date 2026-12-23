@@ -91,17 +91,15 @@ public class WidgetAcciones extends BroadcastReceiver {
 
     /* A los seis segundos el widget vuelve a su cara. Lo normal es que lo
        haga el propio proceso; por si Android lo cierra antes, queda también
-       una alarma. */
-    private void volverLuego(final Context ctx) {
+       una alarma. No se le pide que espere con goAsync: mientras esperase,
+       el toque de «Deshacer» se quedaría en la cola. */
+    static void volverLuego(Context c) {
+        final Context ctx = c.getApplicationContext();
         programarVuelta(ctx);
-        final PendingResult r = goAsync();
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            WidgetDatos.repintarTodos(ctx);
-            if (r != null) r.finish();
-        }, WidgetDatos.DURA + 200);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> WidgetDatos.repintarTodos(ctx), WidgetDatos.DURA + 200);
     }
 
-    static void programarVuelta(Context ctx) {
+    private static void programarVuelta(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         am.set(AlarmManager.RTC, System.currentTimeMillis() + WidgetDatos.DURA + 2500,

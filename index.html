@@ -17,6 +17,15 @@
       try { t = localStorage.getItem("split.theme") || "auto"; } catch (e) {}
       var o = t === "dark" || (t !== "light" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.setAttribute("data-tema", o ? "oscuro" : "claro");
+      /* El hueco del reloj y el de abajo, los de la última vez: los de ahora
+         los manda Android un poco después. */
+      try {
+        var h = (localStorage.getItem("split.huecos") || "").split(",");
+        if (window.Capacitor && +h[0] >= 0 && h.length === 2) {
+          document.documentElement.style.setProperty("--safe-t-native", +h[0] + "px");
+          document.documentElement.style.setProperty("--safe-b-native", +h[1] + "px");
+        }
+      } catch (e) {}
     })();
   </script>
 

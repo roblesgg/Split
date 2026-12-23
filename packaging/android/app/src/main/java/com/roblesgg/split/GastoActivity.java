@@ -342,10 +342,7 @@ public class GastoActivity extends Activity {
         if (id == null) { guardar.setText("No hay sitio en el móvil"); return; }
         guardar.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         WidgetAcciones.hecho(getApplicationContext(), id, nombreCat, cent(), cuenta);
-        WidgetAcciones.programarVuelta(getApplicationContext());
-        final Context ctx = getApplicationContext();
-        new android.os.Handler(android.os.Looper.getMainLooper())
-                .postDelayed(() -> WidgetDatos.repintarTodos(ctx), WidgetDatos.DURA + 200);
+        WidgetAcciones.volverLuego(this);
         salir(true);
     }
 

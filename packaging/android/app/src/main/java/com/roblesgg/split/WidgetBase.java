@@ -74,6 +74,7 @@ abstract class WidgetBase extends AppWidgetProvider {
         if (w <= 0) w = suyo[0];
         if (h <= 0) h = suyo[1];
 
+        android.util.Log.i("PRUEBA", "pinta " + getClass().getSimpleName() + " " + id + " " + w + "x" + h);
         SharedPreferences p = WidgetDatos.prefs(ctx);
         int cara = 1 - p.getInt("vuelta." + id, 1);
         p.edit().putInt("vuelta." + id, cara).apply();

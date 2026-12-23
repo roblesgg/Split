@@ -267,7 +267,10 @@ public class MainActivity extends BridgeActivity {
         if (web == null) return;
 
         final String js = "(function(s){s.setProperty('--safe-t-native','" + huecoArriba + "px');"
-                + "s.setProperty('--safe-b-native','" + huecoAbajo + "px')})((document.documentElement||{style:{setProperty:function(){}}}).style)";
+                + "s.setProperty('--safe-b-native','" + huecoAbajo + "px');"
+                /* y se recuerda, para que la próxima vez esté puesto desde el
+                   primer dibujo y no haya un salto */
+                + "try{localStorage.setItem('split.huecos','" + huecoArriba + "," + huecoAbajo + "')}catch(e){}})((document.documentElement||{style:{setProperty:function(){}}}).style)";
 
         /* evaluateJavascript exige el hilo de interfaz */
         web.post(new Runnable() {

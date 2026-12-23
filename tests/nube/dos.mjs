@@ -38,7 +38,6 @@ async function movil(nombre) {
   return p;
 }
 const espera = async (p, fn, arg, n = 15000) => { try { await p.waitForFunction(fn, arg, { timeout: n }); return true; } catch { return false; } };
-const toca = async (p, t) => { await p.locator(".pant:not([inert]) >> text=\"" + t + "\", .hoja >> text=\"" + t + "\"").last().click(); await p.waitForTimeout(500); };
 const a = async (p, acc) => { await p.locator('[data-a="' + acc + '"]:visible').last().click(); await p.waitForTimeout(500); };
 const pon = (p, i, v) => p.locator('[data-i="' + i + '"]:visible').last().fill(v);
 const foto = (p, n) => p.screenshot({ path: path.join(FOTOS, n + ".png") });
@@ -144,7 +143,7 @@ es("lo de Ana ya no le llega", await hay(B, "A solas"), 0);
 grupo("un móvil nuevo");
 const C = await movil("Ana");
 await C.evaluate(() => { Store.clearAll(); App.abre("compartidas"); }); await C.waitForTimeout(600);
-await a(C, "co-correo"); await toca(C, "Ya tengo"); await pon(C, "en-correo", "ana@ejemplo.com"); await pon(C, "en-clave", "mala-mala"); await a(C, "en-ok");
+await a(C, "co-correo"); await C.locator('[data-a="en-modo"][data-v="entrar"]').click(); await C.waitForTimeout(500); await pon(C, "en-correo", "ana@ejemplo.com"); await pon(C, "en-clave", "mala-mala"); await a(C, "en-ok");
 es("una contraseña mala lo dice", await espera(C, () => /no son esos/.test(document.body.innerText)), true);
 await pon(C, "en-clave", "secreta1"); await a(C, "en-ok");
 es("entra y le ofrece la suya", await espera(C, () => /Traerla aquí/.test(document.body.innerText)), true);

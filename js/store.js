@@ -189,6 +189,8 @@
     gastosFrecuentes: D.gastosFrecuentes,
     recogerRapidos: D.recogerRapidos,   /* lo apuntado desde el widget */
 
+    Compartir: D.Compartir,   /* cuentas entre dos o más */
+
     /* lo que dice el banco: qué propone y cómo se apunta */
     comercios: D.comercios, loQueYaTengo: D.loQueYaTengo, categoriaDe: D.categoriaDe,
     yaApuntado: D.yaApuntado, programadoDe: D.programadoDe,

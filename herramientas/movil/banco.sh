@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Los avisos del banco, de verdad: se da el permiso, se manda un aviso como lo
 # mandaría un banco y se mira que Split lo entienda, pregunte y lo apunte. Va
-# después de prueba.sh, con la app ya instalada y con datos de ejemplo.
+# después de prueba.sh, con la app ya instalada y con datos de ejemplo; con un
+# APK detrás, la instala y los pone ella.
 set -u
 adb() { timeout 40 "$(type -P adb)" "$@"; }
 export -f adb
@@ -24,7 +25,9 @@ boton() { # pulsa lo que ponga eso; con un segundo dato, tira de ello hacia abaj
   if [ -n "$MODO" ]; then adb shell input swipe $x $y $x $((y+450)) 400; else adb shell input tap $x $y; fi
 }
 
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; conecta
+[ $# -gt 0 ] && timeout 180 "$(type -P adb)" install -r -g "$1"
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; conecta
+[ $# -gt 0 ] && { web "Store.reset(); Store.setAjuste('avisoCopia',false); 0"; sleep 8; web "setTimeout(()=>location.reload(),200);0"; sleep 7; conecta; }
 web "Store.setTheme('light');App.temaAlMovil();0"
 dice "sin permiso lo dice" "$(web "Capacitor.Plugins.Banco.estado().then(r=>JSON.stringify(r))")" 'permiso.{1,4}:false'
 dice "ve las apps del móvil" "$(web "Capacitor.Plugins.Banco.instaladas().then(r=>'hay '+r.apps.length)")" 'hay [1-9]'
@@ -50,7 +53,7 @@ avisa "BBVA" "Tu codigo es 445566 para la compra de 80,00 € en FNAC" tres
 dice "un código no es un gasto" "$(cola | grep -o '"id"' | wc -l)" '^1$'
 adb shell cmd statusbar expand-notifications; sleep 3; foto 30-pregunta
 adb shell uiautomator dump /sdcard/u.xml >/dev/null
-adb shell cat /sdcard/u.xml | grep -q 'text="Apuntar"' || { boton "Mercadona, 12,57 €" arrastra; sleep 2; foto 30b-abierta; }
+adb shell cat /sdcard/u.xml | grep -q 'text="Apuntar"' || { boton "Mercadona, 12.*" arrastra; sleep 2; foto 30b-abierta; }
 boton "Apuntar"; sleep 2; foto 31-apuntado
 dice "queda apuntado para la app" "$(adb shell run-as $P cat shared_prefs/split.cola.xml)" '1257.*comida'
 boton "Deshacer"; sleep 2

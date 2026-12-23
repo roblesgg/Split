@@ -1091,9 +1091,11 @@ cifrados con el PIN. Se guarda un resumen con sal, nunca el PIN, y el desbloqueo
 del propio móvil siempre sirve por si lo olvidas. La huella es la de Android, sin
 librerías.
 
-Además de la copia a mano hay una **semanal que va sola**: siempre deja una dentro
-de la app (las ocho últimas) y, si eliges una carpeta, otra ahí. En tu carpeta no
-se borra nada nunca. Las fotos de los tickets no van en las copias.
+Además de la copia a mano hay una **que va sola con cada cambio**. Es un archivo
+por día que se va pisando, y se guardan treinta: siempre está entera la de ayer.
+Va dentro de la app en el momento y, si eliges una carpeta, también ahí, al salir
+o cada cinco minutos. En tu carpeta solo se tiran las que hizo la app hace más de
+treinta días; lo tuyo no se toca. Las fotos de los tickets no van en las copias.
 
 Los ajustes del móvil —el ojo, los avisos, el bloqueo— viven en su propia clave
 (`split.ajustes`), fuera de los datos: no entran en las copias ni cambian su forma.

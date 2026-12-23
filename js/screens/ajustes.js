@@ -179,7 +179,7 @@
           '<div class="aviso-g__n" style="font-size:clamp(28px,9.6vw,38px);margin-top:4px" data-c>' + esc(haceCopia()) + '</div>' +
           '<div style="font-size:15px;margin-top:8px">' + esc(A.cuantos(r.cuentas, "cuenta") + " y " + A.cuantos(r.movimientos, "movimiento")) + '</div>' +
           '<div style="margin-top:20px">' + P.boton("Guardar copia ahora", "export", "", "boton--claro").replace('class="boton', 'style="width:100%" class="boton') + '</div></div>' +
-        (plugin() ? P.panel(P.sw("Copia automática cada semana", e.carpeta ? "En " + e.carpeta : "En este móvil. Elige una carpeta para tenerla también fuera", S.ajuste("copiaAuto"), "copia-auto") +
+        (plugin() ? P.panel(P.sw("Copia automática", "Cada vez que cambias algo. " + (e.carpeta ? "En este móvil y en " + e.carpeta : "En este móvil: elige una carpeta para tenerla también fuera"), S.ajuste("copiaAuto"), "copia-auto") +
           (S.ajuste("copiaAuto") ? P.desplegables([{ k: "c", l: "Carpeta", v: e.carpeta || "Elegir", toca: "copia-carpeta" }], null)
             .replace('class="desp"', 'class="desp" style="border-top:1px solid var(--linea)"') : ""), "", "auto") : "") +
         P.h2("Recuperar") + P.panel(
@@ -230,17 +230,35 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
 
-  /* Una vez por semana, al abrir. En el almacén de la app siempre, y en la
-     carpeta que se haya elegido si se ha elegido alguna. */
-  function copiaSemanal() {
-    var C = plugin(), hoy = S.ymd(new Date()), u = S.ajuste("copiaUltima");
-    if (!C || !S.ajuste("copiaAuto") || !S.state.transactions.length) return;
-    if (u && u <= hoy && S.diasEntre(u, hoy) < 7) return;
-    C.guardar({ nombre: nombreCopia(), texto: S.exportJson() }).then(function (r) {
-      S.setAjuste("copiaUltima", hoy);
+  /* La copia que va sola. No va por reloj sino por cambios: se mira cada
+     poco si los datos son otros y, si lo son, se guarda. Dentro del móvil,
+     en el momento; en tu carpeta, al salir de la app o cada cinco minutos,
+     que si es de Drive cada escritura es una subida.
+
+     Hay una por día y se va pisando: la de ayer siempre está entera. */
+  var copiado = { dentro: null, fuera: null, cuando: 0 }, copiando = false;
+  function crudo() { try { return localStorage.getItem(window.Datos.STORAGE_KEY || "split.state.v1"); } catch (e) { return null; } }
+
+  function copiaSola(saliendo) {
+    var C = plugin(), ahora = crudo();
+    if (!C || copiando || !ahora || !S.ajuste("copiaAuto") || !S.state.transactions.length) return;
+    var fuera = ahora !== copiado.fuera && (saliendo || Date.now() - copiado.cuando > 300000);
+    if (ahora === copiado.dentro && !fuera) return;
+    copiando = true;
+    C.guardar({ dia: S.ymd(new Date()), texto: S.exportJson(), fuera: fuera }).then(function (r) {
+      copiando = false;
+      copiado.dentro = ahora;
+      if (fuera) { copiado.fuera = ahora; copiado.cuando = Date.now(); }
       /* Solo la de fuera cuenta como copia: la de dentro se va con el móvil. */
       if (r && r.fuera) S.marcarCopia();
-    }, function () {});
+    }, function () { copiando = false; });
+  }
+
+  function vigilarCopias() {
+    if (!plugin()) return;
+    setTimeout(copiaSola, 5000);
+    setInterval(function () { if (document.visibilityState === "visible") copiaSola(); }, 20000);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") copiaSola(true); });
   }
 
   /* Enseña qué trae una copia antes de cambiar nada. */
@@ -334,14 +352,14 @@
 
     /* copias */
     A.accion("export", guardarCopia);
-    A.accion("copia-auto", function () { S.setAjuste("copiaAuto", !S.ajuste("copiaAuto")); U.haptic("light"); A.repinta(); copiaSemanal(); });
+    A.accion("copia-auto", function () { S.setAjuste("copiaAuto", !S.ajuste("copiaAuto")); U.haptic("light"); A.repinta(); copiaSola(true); });
     A.accion("copia-carpeta", function () {
       var x = e();
       plugin().elegirCarpeta().then(function (r) {
         if (!r || !r.carpeta) return;
         /* La primera se hace ya: así se ve que la carpeta vale. */
-        S.setAjuste("copiaUltima", "");
-        copiaSemanal();
+        copiado.fuera = null;
+        copiaSola(true);
         setTimeout(function () { leeCopias(x); }, 900);
         U.toast("Las copias irán a " + r.carpeta);
       }, function () {});
@@ -379,6 +397,6 @@
   }
 
   A.guardarCopia = guardarCopia;
-  A.copiaSemanal = copiaSemanal;
+  A.vigilarCopias = vigilarCopias;
   A.wire(wire);
 })();

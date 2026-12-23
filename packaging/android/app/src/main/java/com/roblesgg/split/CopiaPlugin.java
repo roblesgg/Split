@@ -43,9 +43,10 @@ import java.util.regex.Pattern;
  *   de compartir de Android, para llevarla a Drive, al correo o a Archivos.
  *   Hace falta porque un enlace de descarga, dentro del WebView de
  *   Capacitor, no guarda nada.
- * - `guardar`: la semanal, que va sola. Siempre deja una dentro de la app y,
- *   si has elegido una carpeta, otra ahí. La de dentro se pierde con el
- *   móvil; la de la carpeta, si es de Drive, no.
+ * - `guardar`: la que va sola con cada cambio. Hay una por día y se va
+ *   pisando. Siempre deja una dentro de la app y, si has elegido una carpeta,
+ *   otra ahí. La de dentro se pierde con el móvil; la de la carpeta, si es de
+ *   Drive, no.
  *
  * No pide permisos de almacenamiento: Android da acceso a la carpeta que
  * señalas tú y a ninguna otra.
@@ -55,8 +56,8 @@ public class CopiaPlugin extends Plugin {
 
     private static final String CACHE = "copias";
     private static final String DENTRO = "copias";
-    private static final int GUARDADAS = 8;
-    private static final Pattern NOMBRE = Pattern.compile("^split-(\\d{4}-\\d{2}-\\d{2}).*\\.json$");
+    private static final int GUARDADAS = 30;
+    private static final Pattern NOMBRE = Pattern.compile("^split-(?:auto-)?(\\d{4}-\\d{2}-\\d{2}).*\\.json$");
 
     @PluginMethod
     public void disponible(PluginCall call) {
@@ -153,7 +154,10 @@ public class CopiaPlugin extends Plugin {
             int f = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
             try {
                 getContext().getContentResolver().takePersistableUriPermission(u, f);
-                prefs().edit().putString("carpeta", u.toString()).apply();
+                SharedPreferences.Editor ed = prefs().edit();
+                /* Otra carpeta, otros archivos: los de la anterior se quedan. */
+                for (String k : prefs().getAll().keySet()) if (k.startsWith("doc.")) ed.remove(k);
+                ed.putString("carpeta", u.toString()).apply();
                 String n = nombreDe(u);
                 o.put("carpeta", n.isEmpty() ? "tu carpeta" : n);
             } catch (SecurityException e) { /* sin permiso no hay carpeta */ }
@@ -161,43 +165,70 @@ public class CopiaPlugin extends Plugin {
         call.resolve(o);
     }
 
-    /* ---------- la semanal ---------- */
+    /* ---------- la que va sola ---------- */
 
     @PluginMethod
     public void guardar(final PluginCall call) {
-        final String texto = call.getString("texto"), nombre = limpio(call.getString("nombre"));
-        if (texto == null || texto.isEmpty()) { call.reject("No hay nada que guardar."); return; }
+        final String texto = call.getString("texto"), dia = call.getString("dia", "");
+        final boolean aCarpeta = Boolean.TRUE.equals(call.getBoolean("fuera", false));
+        if (texto == null || texto.isEmpty() || !dia.matches("\\d{4}-\\d{2}-\\d{2}")) { call.reject("No hay nada que guardar."); return; }
         new Thread(() -> {
-            boolean dentro = false, fuera = false;
+            String nombre = "split-auto-" + dia + ".json";
+            boolean dentro = false;
             try {
                 File dir = new File(getContext().getFilesDir(), DENTRO);
                 if (dir.exists() || dir.mkdirs()) {
                     /* Primero aparte y luego en su sitio: una copia a medias
                        es peor que ninguna. */
-                    File tmp = new File(dir, nombre + ".tmp"), bien = new File(dir, nombre);
+                    File tmp = new File(dir, nombre + ".tmp");
                     escribir(new FileOutputStream(tmp), texto);
-                    dentro = tmp.renameTo(bien);
+                    dentro = tmp.renameTo(new File(dir, nombre));
                     tirarViejas(dir);
                 }
             } catch (IOException e) { /* no hay sitio */ }
-            Uri arbol = carpeta();
-            if (arbol != null) {
-                try {
-                    ContentResolver cr = getContext().getContentResolver();
-                    Uri padre = DocumentsContract.buildDocumentUriUsingTree(arbol, DocumentsContract.getTreeDocumentId(arbol));
-                    Uri doc = DocumentsContract.createDocument(cr, padre, "application/json", nombre);
-                    if (doc != null) {
-                        OutputStream o = cr.openOutputStream(doc);
-                        if (o != null) { escribir(o, texto); fuera = true; }
-                    }
-                } catch (Exception e) { /* la carpeta ya no está */ }
-            }
+            boolean fuera = aCarpeta && enCarpeta(dia, nombre, texto);
             if (!dentro && !fuera) { call.reject("No se ha podido guardar la copia."); return; }
             JSObject r = new JSObject();
             r.put("dentro", dentro);
             r.put("fuera", fuera);
             call.resolve(r);
         }).start();
+    }
+
+    /* En tu carpeta: el archivo de hoy se reescribe, y de los que hizo la app
+       se tiran los de hace más de treinta días. Lo que hayas guardado tú ahí
+       no se toca: solo se conocen los que se crearon aquí. */
+    private synchronized boolean enCarpeta(String dia, String nombre, String texto) {
+        Uri arbol = carpeta();
+        if (arbol == null) return false;
+        ContentResolver cr = getContext().getContentResolver();
+        SharedPreferences p = prefs();
+        try {
+            String hoy = p.getString("doc." + dia, null);
+            if (hoy != null) {
+                try {
+                    OutputStream o = cr.openOutputStream(Uri.parse(hoy), "wt");
+                    if (o != null) { escribir(o, texto); return true; }
+                } catch (Exception e) { /* lo has borrado: se hace otro */ }
+            }
+            Uri padre = DocumentsContract.buildDocumentUriUsingTree(arbol, DocumentsContract.getTreeDocumentId(arbol));
+            Uri doc = DocumentsContract.createDocument(cr, padre, "application/json", nombre);
+            OutputStream o = doc == null ? null : cr.openOutputStream(doc);
+            if (o == null) return false;
+            escribir(o, texto);
+            p.edit().putString("doc." + dia, doc.toString()).apply();
+            List<String> dias = new ArrayList<>();
+            for (String k : p.getAll().keySet()) if (k.startsWith("doc.")) dias.add(k);
+            Collections.sort(dias);
+            for (int i = 0; i < dias.size() - GUARDADAS; i++) {
+                try { DocumentsContract.deleteDocument(cr, Uri.parse(p.getString(dias.get(i), ""))); }
+                catch (Exception e) { /* ya no estaba */ }
+                p.edit().remove(dias.get(i)).apply();
+            }
+            return true;
+        } catch (Exception e) {
+            return false;                       /* la carpeta ya no está */
+        }
     }
 
     private static String[] copias(File dir) {
@@ -207,7 +238,6 @@ public class CopiaPlugin extends Plugin {
         return l;
     }
 
-    /* Solo las de dentro. En tu carpeta no se borra nada nunca. */
     private static void tirarViejas(File dir) {
         String[] l = copias(dir);
         for (int i = GUARDADAS; i < l.length; i++) new File(dir, l[i]).delete();

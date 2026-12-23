@@ -25,8 +25,7 @@
     avisoProgramados: true,   /* antes de cada cobro o pago */
     avisoCopia: true,         /* llevas 14 días sin copia */
 
-    copiaAuto: true,          /* una copia sola cada semana */
-    copiaUltima: "",          /* el día de la última automática */
+    copiaAuto: true,          /* una copia sola con cada cambio */
 
     bloqueo: false,           /* pedir huella o PIN al abrir */
     huella: true,

@@ -89,20 +89,20 @@
     }
 
     asegurarHuecos();
+    A.vigilarCopias();
 
     /* La guía manda: la primera vez, el aviso de versión espera. */
     if (primera) setTimeout(A.abrirGuia, 500);
     else {
       buscarVersion();
       setTimeout(avisarDeCopia, 3000);
-      setTimeout(A.copiaSemanal, 5000);
     }
 
     var dia = S.ymd(new Date());
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState !== "visible") return;
       var hoy = S.ymd(new Date());
-      if (hoy !== dia) { dia = hoy; if (ponerseAlDia()) A.vigilarLimites(); A.copiaSemanal(); }
+      if (hoy !== dia) { dia = hoy; if (ponerseAlDia()) A.vigilarLimites(); }
       A.repinta();
       recogerDelWidget();
     });

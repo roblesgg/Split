@@ -25,7 +25,7 @@ adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity; sleep 6; 
 foto 03-inicio
 web "JSON.stringify({t:getComputedStyle(document.documentElement).getPropertyValue('--safe-t-native'),b:getComputedStyle(document.documentElement).getPropertyValue('--safe-b-native'),w:innerWidth,h:innerHeight,ua:navigator.userAgent})"
 web "Capacitor.Plugins.Sistema.puede()"
-web "(async()=>{let c=Capacitor.Plugins.Copia;let g=await c.guardar({nombre:'split-2026-12-23.json',texto:Store.exportJson()});let l=await c.listar();let t=await c.leer({id:l.copias[0].id});return [g,l,t.texto.length===Store.exportJson().length||t.texto.length]})()"
+web "(async()=>{let c=Capacitor.Plugins.Copia;let g=await c.guardar({dia:'2026-12-23',fuera:true,texto:Store.exportJson()});let l=await c.listar();let t=await c.leer({id:l.copias[0].id});return [g,l,t.texto.length===Store.exportJson().length||t.texto.length]})()"
 web "Widgets.publicar()"; sleep 1
 # avisos: uno para dentro de un minuto
 web "Capacitor.Plugins.Recordatorio.programar({avisos:[{rec:Store.state.recurring[0].id,pendiente:'',cuando:Date.now()+70000,pregunta:true,titulo:'Luz, mañana',texto:'¿Cuánto es? Suele ser 43,00 €.'}]})"

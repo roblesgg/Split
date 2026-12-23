@@ -829,7 +829,8 @@ nube: se apunta aquí y sube después.
 
 | Archivo | Qué sabe |
 | --- | --- |
-| `js/data/compartir.js` | Qué ha cambiado y qué falta por subir o bajar. No se conecta a nada |
+| `js/data/compartir.js` | La cuenta y sus movimientos: qué falta por subir o bajar. No se conecta a nada |
+| `js/data/juntos.js` | Lo demás que es de ella: categorías, programados, límites, apartados |
 | `js/nube.js` | Hablar con Firebase. Nada más |
 | `js/compartir.js` | Cuándo: al guardar, al volver a la app, cuando la nube avisa |
 | `firestore.rules` | Quién puede ver y tocar cada cosa. Es lo único que manda |
@@ -839,8 +840,8 @@ Tres reglas por encima de todo:
 1. **Nada se borra en la nube porque falte en el móvil.** Solo si lo borras tú.
    Recuperar una copia vieja o vaciar la app no le quita nada a la otra persona.
 2. **Si los datos cambian enteros, manda la nube.** Hasta ponerse al día no sube nada.
-3. **Lo que es solo tuyo no sube**: etiquetas, fotos, apartados, límites y de qué
-   cuenta viene un traspaso. Al otro le llega «Traspaso» y el importe, no cuenta
+3. **Lo que es solo tuyo no sube**: etiquetas, fotos, tus otras cuentas y de cuál
+   viene un traspaso. Al otro le llega «Traspaso» y el importe, no cuenta
    como gasto ni como ingreso, y solo lo cambia quien lo hizo.
 
 En los datos solo aparecen marcas nuevas, y solo en lo compartido: `compartida` y
@@ -851,8 +852,22 @@ versión del esquema no cambia. Lo que se sabe de la nube vive aparte, en
 **Si los dos cambian lo mismo a la vez**, se queda el último que llega. Entre un
 cambio tuyo sin subir y lo que baja, gana el tuyo.
 
-**Las categorías** son de cada uno. Viaja el nombre; si no la tienes, se crea, y a
-partir de ahí puedes llamarla como quieras sin cambiársela al otro.
+**Todo lo de la cuenta es de todos** los que estén, hasta diez personas, y lo cambia
+cualquiera: movimientos, correcciones, programados, lo que espera respuesta, límites,
+apartados, el nombre y el tope. Se junta campo a campo: si uno cambia el importe del
+alquiler y otro el día, valen los dos cambios. Se quedan fuera los límites que miran
+más de una cuenta y los traspasos programados, porque hablan de cuentas que los demás
+no ven.
+
+**Las categorías** son de todos desde que se usan en esa cuenta: nombre, icono y color
+son los mismos. Las que no se usan en ella no las ve nadie más.
+
+**Un programado se apunta una vez**, aunque lo hagan tres móviles: el nombre del
+movimiento sale del programado y de la fecha, así que es el mismo. Al abrir la app
+esperan a saber qué han hecho los demás antes de apuntar nada.
+
+El mes de cada uno puede empezar en un día distinto. Un límite mensual cuenta con el
+mes de quien lo mira.
 
 **Se entra** con Google o con correo y contraseña, y solo hace falta para esto. El
 código de invitación tiene diez letras, dura siete días y sirve una vez.

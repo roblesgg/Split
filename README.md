@@ -28,7 +28,7 @@
 
 **Tu banco avisa y Split lo deja listo.** Lee los avisos de las apps que elijas, entiende cuánto y dónde, y te pregunta si lo apunta. Todo pasa en tu móvil.
 
-**Una cuenta entre varios.** Mandas un código y la otra persona apunta contigo, en tiempo real y sabiendo quién puso cada cosa. Solo se comparte esa cuenta, y sin conexión también se puede apuntar.
+**Una cuenta entre varios.** Mandas un código y apuntáis juntos, en tiempo real y sabiendo quién puso cada cosa. Compartís todo lo de esa cuenta: categorías, recibos, límites y apartados. De las demás no se ve nada, y sin conexión también se puede apuntar.
 
 **Tu mes empieza cuando cobras.** Si cobras el 25, la app entera cuenta del 25 al 24.
 

@@ -178,14 +178,18 @@ module.exports = function () {
        D.ymd(D.nextDue(r)), "2026-09-14");
   limpio();
   r = D.addRecurring({ note: "Café", amount: 2, freq: "diario", categoryId: "comida" });
-  t.es("un diario toca hoy mismo", D.ymd(D.nextDue(r)), "2026-09-10");
+  /* El de hoy no se apunta al crearlo, así que tampoco se anuncia: lo que
+     se dice y lo que pasa no pueden discrepar. */
+  t.es("un diario recién creado empieza mañana", D.ymd(D.nextDue(r)), "2026-09-11");
+  r.lastDate = "2026-09-09";
+  t.es("y si falta el de hoy, toca hoy", D.ymd(D.nextDue(r)), "2026-09-10");
 
   t.grupo("los topes");
   limpio();
-  t.es("cada 99 días se queda en 30",
-       D.addRecurring({ note: "x", amount: 1, freq: "diario", cada: 99 }).cada, 30);
-  t.es("cada 99 semanas, en 8",
-       D.addRecurring({ note: "x", amount: 1, freq: "semanal", cada: 99, weekdays: [0] }).cada, 8);
+  t.es("cada 999 días se queda en un año",
+       D.addRecurring({ note: "x", amount: 1, freq: "diario", cada: 999 }).cada, 365);
+  t.es("cada 99 semanas, en 52",
+       D.addRecurring({ note: "x", amount: 1, freq: "semanal", cada: 99, weekdays: [0] }).cada, 52);
   t.es("cada 99 meses, en 12",
        D.addRecurring({ note: "x", amount: 1, freq: "mensual", cada: 99, day: 1 }).cada, 12);
   t.es("un ritmo inventado cae en mensual",
@@ -237,7 +241,7 @@ module.exports = function () {
   limpio();
   r = D.addRecurring({ note: "Café", amount: 2, freq: "diario", categoryId: "comida" });
   t.es("un diario, día tras día",
-       D.proximasFechas(r, 3).map(D.ymd), ["2026-09-10", "2026-09-11", "2026-09-12"]);
+       D.proximasFechas(r, 3).map(D.ymd), ["2026-09-11", "2026-09-12", "2026-09-13"]);
 
   global.Date = REAL;
 };

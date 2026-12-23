@@ -496,6 +496,18 @@
     catch (e) { /* modo privado: la sesión sigue funcionando en memoria */ return false; }
   }
 
+  /* Deshacer un borrado grande: se vuelve a la foto que se hizo justo
+     antes. Si no se puede guardar, se queda lo que hay. */
+  function volverAFoto(json) {
+    var ahora = D.state;
+    D.state = JSON.parse(json);
+    invalidateCats();
+    if (save()) return true;
+    D.state = ahora;
+    invalidateCats();
+    return false;
+  }
+
   /* Las dos que sustituyen todo devuelven null si no han podido apartar
      antes una copia: en ese caso no tocan nada. */
   function reset() {
@@ -528,4 +540,5 @@
   D.migrate = migrate;
   D.reset = reset;
   D.save = save;
+  D.volverAFoto = volverAFoto;
 })();

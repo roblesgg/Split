@@ -1,184 +1,98 @@
 /* ============================================================
    split — base de la interfaz
 
-   El sitio común de todas las pantallas: el estado de navegación, las
-   hojas y los ayudantes que usa más de un archivo. Se carga el primero y
+   El sitio común de todas las pantallas: lo que se está mirando, el
+   ojito y los ayudantes que usa más de un archivo. Se carga el primero y
    cuelga window.App; a partir de ahí cada pantalla se registra sola, así
-   que añadir una no obliga a tocar el router ni el arranque.
+   que añadir una no obliga a tocar la navegación ni el arranque.
    ============================================================ */
 
 window.App = (function () {
   "use strict";
 
   var S = window.Store, U = window.UI, C = window.Charts, Up = window.Updater;
-  var $ = U.$, $$ = U.$$, esc = U.esc, icon = U.icon;
+  var $ = U.$, $$ = U.$$, esc = U.esc;
 
-  /* ---------- estado de la interfaz ---------- */
+  /* ---------- lo que se está mirando ----------
+     Lo que vive aquí dura lo que dura la sesión. Lo que hay que recordar
+     de una vez para otra está en el estado o en los ajustes. */
 
   var ui = {
     view: "inicio",
+    oculto: false,           /* el ojito: los importes, tapados */
     cicloOffset: 0,          /* qué ciclo mira Análisis */
     anView: "ahorro",        /* qué muestra el gráfico de Historial */
     range: 12,               /* meses de histórico que se dibujan */
-    movsKind: "all",
-    movsQuery: "",
-    movsAccount: null,       /* si se llega desde una cuenta, solo la suya */
-    movsCat: null,           /* y si se llega desde una categoría, solo la suya */
-    movsCicloOffset: 0,      /* y cuál mira Movimientos */
-    draft: null,
-    editingId: null,
-    cuentaReturn: null,      /* a qué cuenta volver al salir de su edición */
-    opcionesRec: false,      /* «Más opciones» del formulario de programado */
-    catAbierta: null,        /* madre desplegada en el selector de categoría */
-    detallesAbiertos: false, /* «Más detalles» de la hoja de apuntar */
-    update: null,            /* { version, name, url } si hay una release nueva */
-
-    /* Estado de las hojas. Antes eran variables sueltas del archivo
-       gordo; aquí abajo se ven de una vez y son de todos. */
-    form: null,             /* formulario abierto: { type, id, d } */
-    ob: null,               /* cuestionario de bienvenida a medias */
-    cuentaAbierta: null,    /* qué cuenta se está mirando por dentro */
-    panelEditando: null,    /* de qué panel se están eligiendo los bloques */
-    panelOrdenando: false,  /* el panel está en modo colocar bloques */
-    pickPendiente: null,    /* quién espera una elección: { resolver } */
-    cobro: "",              /* lo tecleado al confirmar un cobro: "12", "12,5"… */
-    avisadoDeAlarmas: false /* el aviso de «las alarmas llegan tarde», una vez */
+    update: null,            /* { version, name, url } si hay una nueva */
+    panelOrdenando: false,   /* el panel de la cuenta, en modo colocar */
+    avisadoDeAlarmas: false  /* «las alarmas llegan tarde», una sola vez */
   };
 
-  var sheets = {};
-  /* ---------- helpers ---------- */
+  /* ---------- importes ----------
+     Todo lo que se enseña pasa por aquí y no por S.money directamente:
+     es la única forma de que el ojito los tape todos, y no todos menos
+     el que se le olvidó a alguien. */
 
-  function money(v) { return S.money(v); }
+  var TAPA = "••••";
+
+  function dinero(v) { return ui.oculto ? TAPA : S.money(v); }
+  function dineroCorto(v) { return ui.oculto ? TAPA : S.moneyShort(v); }
+  /* Sin céntimos cuando no los hay: «120 €» y «43,20 €». */
+  function justo(v) {
+    if (ui.oculto) return TAPA;
+    return Math.round(v * 100) % 100 === 0 ? S.num0.format(v).replace("-", "−") + " €"
+                                           : S.money(v);
+  }
+  function signo(v) { return ui.oculto ? TAPA : S.signed(v); }
+
+  /* El importe de un movimiento, con su signo. Un traspaso no lleva: no
+     has ganado ni perdido nada, solo lo has cambiado de sitio. */
+  function importeDe(t) {
+    if (ui.oculto) return TAPA;
+    return (t.kind === "in" ? "+" : t.kind === "out" ? "−" : "") + S.money(t.amount);
+  }
+
+  /* ---------- meses ---------- */
+
   function cicloVisible() { return S.addMonths(S.cicloActual(), -ui.cicloOffset); }
-  /* Se arranca en el mes en el que estás y desde ahí se navega. Con el
-     del calendario, un gasto apuntado el 26 para octubre no salía en la
-     lista a la que llegas, que es la peor forma de enterarte. */
-  function cicloMovs() { return S.addMonths(S.cicloEnCurso(), -ui.movsCicloOffset); }
-  function catOf(id) { return S.catById(id); }
 
-  /* Icono SVG de la categoría sobre un fondo teñido con su color.
-     Sustituye al emoji: queda integrado con el resto de la interfaz. */
-  function catFace(cat, size, cls) {
-    var ic = S.catIcon(cat);
-    var px = size || 18;
-    return '<span class="' + (cls ? cls + " " : "") + 'cat-face cat-face--svg" ' +
-           'style="--cat-color:' + S.catColorVar(cat) + '" ' +
-           'aria-hidden="true" data-icon="' + ic + '" data-icon-size="' + px + '"></span>';
-  }
-  function isDesktop() { return window.matchMedia("(min-width: 900px)").matches; }
-
-  /* «cuentas» limita la serie a unas cuantas; null son todas. Lo usa el
-     Resumen para que la rayita de debajo de cada cifra hable de lo mismo
-     que la cifra: una línea de todas las cuentas bajo un número de una
-     sola sería una mentira pequeña pero mentira. */
-  function seriesEnding(endKey, n, cuentas) {
-    var out = [];
-    for (var i = n - 1; i >= 0; i--) {
-      var key = S.addMonths(endKey, -i);
-      var mes = S.txDeCiclo(key);
-      if (cuentas) {
-        mes = mes.filter(function (t) {
-          return cuentas.indexOf(t.accountId) >= 0 ||
-                 (t.toAccountId && cuentas.indexOf(t.toAccountId) >= 0);
-        });
-      }
-      var t = S.totals(mes);
-      out.push({
-        key: key,
-        label: S.etiquetaCiclo(key, "short"),
-        labelFull: S.etiquetaCiclo(key),
-        income: t.income, expense: t.expense, net: t.net
-      });
-    }
-    return out;
-  }
-
-  function deltaPct(now, before) {
-    if (!before) return null;
-    return ((now - before) / Math.abs(before)) * 100;
-  }
-
-  /* Se llama después de cada repintado, así que es el sitio natural para
-     dejar también listos los campos recién creados: el teclado del móvil
-     tiene que enseñar «Listo» en todos, no solo en los del HTML fijo. */
-  function mountIcons(root) {
-    $$("[data-icon]", root || document).forEach(function (n) {
-      if (n.getAttribute("data-icon-done")) return;
-      n.innerHTML = icon(n.getAttribute("data-icon"), +(n.getAttribute("data-icon-size") || 20));
-      n.setAttribute("data-icon-done", "1");
-    });
-    U.tecladoComodo(root || document);
-  }
-
-  /* importe con céntimos en menor tamaño */
-  function bigAmount(v) {
-    var s = money(v);
-    var i = s.lastIndexOf(",");
-    if (i < 0) return esc(s);
-    return esc(s.slice(0, i)) + '<span class="cents">' + esc(s.slice(i)) + "</span>";
-  }
-
-  function nombreCiclo(key) { return S.nombreCiclo(key); }
-
-  /* Cómo llamar al periodo en los textos. Si el mes del usuario es el del
-     calendario, «mes», que es como lo llama todo el mundo. Si lo ha
-     movido al 25, «ciclo»: llamarle mes a algo que va del 25 al 24
-     confunde más de lo que aclara. */
+  /* Cómo llamar al periodo. Si el mes del usuario es el del calendario,
+     «mes»; si lo ha movido al 25, «ciclo»: llamarle mes a algo que va del
+     25 al 24 confunde más de lo que aclara. */
   function periodo() { return S.esMesNatural() ? "mes" : "ciclo"; }
   function periodos() { return S.esMesNatural() ? "meses" : "ciclos"; }
   function Periodo() { return S.esMesNatural() ? "Mes" : "Ciclo"; }
 
-  /* ---------- tarjetas plegables ----------
-     Qué está plegado se guarda aparte del estado de datos: es una
-     preferencia de la pantalla, no algo que exportar ni migrar. */
-
-  var FOLD_KEY = "split.folds";
-  var folds = null;
-
-  function foldState() {
-    if (!folds) {
-      try { folds = JSON.parse(localStorage.getItem(FOLD_KEY)) || {}; }
-      catch (e) { folds = {}; }
-    }
-    return folds;
+  function mayus(t) {
+    t = String(t || "");
+    return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
-  /* abiertas por defecto: plegar es una decisión del usuario */
-  function isFolded(id) { return foldState()[id] === true; }
+  /* «3 movimientos», «1 movimiento». */
+  function cuantos(n, uno, varios) { return n + " " + (n === 1 ? uno : (varios || uno + "s")); }
 
-  function setFolded(id, plegada) {
-    foldState()[id] = plegada;
-    try { localStorage.setItem(FOLD_KEY, JSON.stringify(folds)); } catch (e) {}
+  /* «Hoy», «Mañana», «Lunes 28», «2 ene»: un día dicho como se dice. */
+  function diaDicho(fecha) {
+    var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    var d = typeof fecha === "string" ? S.parseYmd(fecha) : new Date(fecha);
+    d.setHours(0, 0, 0, 0);
+    var n = Math.round((d - hoy) / 86400000);
+    if (n === 0) return "Hoy";
+    if (n === 1) return "Mañana";
+    if (n === -1) return "Ayer";
+    var sem = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+    if (n > -7 && n < 8) return sem[d.getDay()] + " " + d.getDate();
+    return d.getDate() + " " + S.MONTHS_SHORT[d.getMonth()] +
+           (d.getFullYear() !== hoy.getFullYear() ? " " + d.getFullYear() : "");
+  }
+  /* La misma, para ir en mitad de una frase. */
+  function diaEnFrase(fecha) {
+    var t = diaDicho(fecha);
+    return /^\d/.test(t) ? "el " + t : t.charAt(0).toLowerCase() + t.slice(1);
   }
 
-  /* `extra` es lo que va a la derecha del título (un enlace, por ejemplo);
-     va fuera del botón, porque un botón dentro de otro no es válido. */
-  function foldCard(id, titulo, sub, extra, cuerpo, flush) {
-    var abierta = !isFolded(id);
-    return '<section class="card' + (flush ? " card--flush" : "") + '">' +
-        '<div class="card__head' + (flush ? " card__pad--tight" : "") + '" ' +
-             'style="margin-bottom:' + (abierta && !flush ? "var(--sp-4)" : "0") + '">' +
-          '<button type="button" class="fold-head" data-fold="' + esc(id) + '" ' +
-                  'aria-expanded="' + abierta + '">' +
-            '<span>' +
-              '<span class="card__title">' + titulo + '</span>' +
-              (sub ? '<span class="card__sub" style="display:block">' + sub + '</span>' : "") +
-            '</span>' +
-            '<span class="fold-head__chev" data-icon="chevDown" data-icon-size="15"></span>' +
-          '</button>' +
-          (extra || "") +
-        '</div>' +
-        '<div class="fold" data-open="' + abierta + '">' +
-          '<div class="fold__inner">' + cuerpo + '</div>' +
-        '</div>' +
-      '</section>';
-  }
-
-  /* Los límites del mes ya calculados viven en la capa de datos
-     (S.estadoDeLimites): aquí no queda nada que derivar. Lo que salía de
-     este hueco era el presupuesto por porcentajes, que ya no existe. */
-
-  /* Cada archivo apunta aquí su cableado al cargarse y el arranque lo
+  /* ---------- arranque ----------
+     Cada archivo apunta aquí su cableado al cargarse y el arranque lo
      engancha de una vez, en el orden en que están los <script>. */
   var wires = [];
   function wire(fn) { wires.push(fn); }
@@ -186,21 +100,17 @@ window.App = (function () {
 
   return {
     S: S, U: U, C: C, Up: Up,
-    $: $, $$: $$, esc: esc, icon: icon,
-    ui: ui, sheets: sheets,
-
-    /* Registro de pantallas: nombre de vista -> función que la pinta. */
-    screens: {},
+    $: $, $$: $$, esc: esc, icon: U.icon,
+    ui: ui,
     wire: wire, wireAll: wireAll,
 
-    /* ayudantes que usa más de una pantalla */
-    bigAmount: bigAmount, catFace: catFace,
-    catOf: catOf, deltaPct: deltaPct, foldCard: foldCard,
-    isDesktop: isDesktop, money: money, mountIcons: mountIcons,
-    seriesEnding: seriesEnding, setFolded: setFolded,
+    TAPA: TAPA,
+    dinero: dinero, money: dinero, dineroCorto: dineroCorto, justo: justo,
+    signo: signo, importeDe: importeDe,
 
-    /* qué ciclo está mirando cada pantalla */
-    cicloVisible: cicloVisible, cicloMovs: cicloMovs, nombreCiclo: nombreCiclo,
-    periodo: periodo, periodos: periodos, Periodo: Periodo
+    cicloVisible: cicloVisible,
+    periodo: periodo, periodos: periodos, Periodo: Periodo,
+    mayus: mayus, cuantos: cuantos,
+    diaDicho: diaDicho, diaEnFrase: diaEnFrase
   };
 })();

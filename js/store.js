@@ -116,6 +116,8 @@
     addGoalSaving: addGoalSaving,
 
     /* cuentas */
+    cuentaPorId: D.cuentaPorId, nombreCuenta: D.nombreCuenta, cuentasVivas: D.cuentasVivas,
+    cuentasArchivadas: D.cuentasArchivadas,
     addAccount: addAccount, updateAccount: updateAccount,
     deleteAccount: deleteAccount, accountUsage: accountUsage,
 
@@ -136,7 +138,8 @@
     resumenDeLimites: resumenDeLimites, pctDeLimite: pctDeLimite,
     afectaA: afectaA, tieneTope: tieneTope,
     textoAmbitoLimite: textoAmbitoLimite, textoAmbitoCortoLimite: textoAmbitoCortoLimite,
-    AMBITOS_LIMITE: AMBITOS_LIMITE,
+    AMBITOS_LIMITE: AMBITOS_LIMITE, TOPES_LIMITE: D.TOPES_LIMITE,
+    textoPeriodoLimite: D.textoPeriodoLimite, cuentaEnLimite: D.cuentaEnLimite,
 
     /* El Resumen es un panel de bloques y cada cuenta tiene el suyo.
        Aquí solo se guardan nombres y su orden: qué pinta cada bloque lo
@@ -177,6 +180,14 @@
     esDiario: esDiario, esSemanal: esSemanal, cadaDe: cadaDe, tocaEn: tocaEn,
     cuotasQueQuedan: cuotasQueQuedan,
     mediaCobradaDe: mediaCobradaDe,
+
+    /* Un turno: una vez concreta de un programado, haya llegado su día o
+       no. Las tres funciones devuelven { deshacer } o null. */
+    turnoDe: D.turnoDe, hacerTurno: D.hacerTurno,
+    posponerTurno: D.posponerTurno, saltarTurno: D.saltarTurno,
+    importeEsperado: D.importeEsperado, empezarEn: D.empezarEn,
+    gastosFrecuentes: D.gastosFrecuentes,
+    recogerRapidos: D.recogerRapidos,   /* lo apuntado desde el widget */
 
     /* cola de confirmación */
     pendientes: pendientes,
@@ -220,7 +231,7 @@
     /* selectores */
     txDeCiclo: txDeCiclo,
     totals: totals,
-    balance: balance,
+    balance: balance, saldoTotal: D.saldoTotal,
     accountBalance: accountBalance,
     byCategory: byCategory, delCiclo: delCiclo,
     serieDeCiclos: serieDeCiclos,
@@ -233,17 +244,23 @@
 
     /* fechas y formato */
     ymd: ymd, parseYmd: parseYmd, addMonths: addMonths, dowMon: dowMon,
+    daysInMonth: D.daysInMonth, monthLabel: D.monthLabel, diasEntre: D.diasEntre,
     relDayLabel: relDayLabel, fechaLarga: fechaLarga,
     money: money, moneyShort: moneyShort, signed: signed, pct: pct,
     num0: num0, num2: num2,
 
     /* tema */
     getTheme: getTheme, setTheme: setTheme, applyTheme: applyTheme,
+    temaOscuro: D.temaOscuro,
     getEmojiSet: getEmojiSet, setEmojiSet: setEmojiSet,
     applyEmojiSet: applyEmojiSet, EMOJI_SETS: EMOJI_SETS,
 
+    /* los ajustes de este móvil, fuera de los datos */
+    ajuste: D.ajuste, setAjuste: D.setAjuste,
+    ponerPin: D.ponerPin, pinBueno: D.pinBueno,
+
     /* datos */
-    exportJson: exportJson, importJson: importJson,
+    exportJson: exportJson, importJson: importJson, volverAFoto: D.volverAFoto,
     inspeccionarJson: D.inspeccionarJson, resumenDeDatos: D.resumenDeDatos,
     hayCopiaAntes: D.hayCopiaAntes, restaurarCopiaAntes: D.restaurarCopiaAntes,
     hayRescate: D.hayRescate, rescateJson: D.rescateJson,

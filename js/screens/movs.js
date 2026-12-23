@@ -1,202 +1,206 @@
 /* ============================================================
-   split — pantalla: Movimientos
+   split — pantallas: Movimientos y uno por dentro
+
+   La lista va por meses, con su buscador y sus filtros. Buscar mira en
+   todos los meses a la vez: quien busca «gasolina» no sabe en cuál fue.
+
+   Tocar uno lo abre para cambiarlo ahí mismo. No hay una ficha que se lee
+   y otra que se edita: es la misma, y lo que se cambia se ve.
    ============================================================ */
 
 (function () {
   "use strict";
 
   var A = window.App;
-  var S = A.S, U = A.U, $ = A.$, $$ = A.$$, esc = A.esc, ui = A.ui;
+  var S = A.S, U = A.U, P = A.P, $ = A.$, esc = A.esc, ui = A.ui;
 
-  /* Puentes a lo que vive en otro archivo. Se resuelven en la llamada,
-     así que da igual el orden en que se carguen los scripts. */
-  function catOf() { return A.catOf.apply(null, arguments); }
-  function emptyHtml() { return A.emptyHtml.apply(null, arguments); }
-  function mountIcons() { return A.mountIcons.apply(null, arguments); }
-  function cicloMovs() { return A.cicloMovs.apply(null, arguments); }
-  function txRowHtml() { return A.txRowHtml.apply(null, arguments); }
-  function pendRowHtml() { return A.pendRowHtml.apply(null, arguments); }
-  function Periodo() { return A.Periodo.apply(null, arguments); }
+  /* ---------- qué movimientos salen ---------- */
 
-  /* ============================================================
-     Pantalla · Movimientos
-     ============================================================ */
+  function coincide(t, q) {
+    var c = S.catById(t.categoryId);
+    var texto = [t.note, c.name, S.nombreLargo(t.categoryId), t.memo, S.nombreCuenta(t.accountId)]
+      .concat((t.tags || []).map(function (id) { var g = S.tagById(id); return g ? g.name : ""; }))
+      .join(" ").toLowerCase();
+    if (texto.indexOf(q) >= 0) return true;
+    /* «43,20» también se busca. */
+    return /^[\d.,]+$/.test(q) && S.num2.format(t.amount).indexOf(q) >= 0;
+  }
 
-  function renderMovs() {
-    var root = $("#view-movs");
-    var key = cicloMovs();
-    var list = S.txDeCiclo(key).map(function (t) {
-      return { tx: t, pendiente: false };
-    });
-
-    /* Los sueldos (y otros programados) que piden confirmar el importe
-       no están en transactions hasta que se diga cuánto: sin meterlos
-       aquí, Movimientos parecía no tener ingresos. */
+  function lista(e) {
+    var q = e.q.trim().toLowerCase();
+    var l = (q ? S.state.transactions : S.txDeCiclo(e.key)).map(function (t) { return { t: t }; });
+    /* Lo que está por confirmar también se ve: si no, el sueldo del día 25
+       no aparecería por ningún lado hasta decir cuánto fue. */
     S.pendientes().forEach(function (p) {
-      if (S.cicloDeMov(p) !== key) return;
-      list.push({ tx: p, pendiente: true });
+      if (q || S.cicloDeMov(p) === e.key) l.push({ t: p, espera: true });
     });
-
-    /* Al venir de «Ver todos» desde una cuenta, la lista se queda en ella
-       hasta que se quite la chapa. Es un filtro visible, no una trampa. */
-    var cuentaFiltro = ui.movsAccount
-      ? S.state.accounts.find(function (a) { return a.id === ui.movsAccount; })
-      : null;
-    if (!cuentaFiltro) ui.movsAccount = null;
-    if (cuentaFiltro) {
-      list = list.filter(function (it) {
-        var t = it.tx;
-        return t.accountId === ui.movsAccount || t.toAccountId === ui.movsAccount;
-      });
-    }
-
-    /* Igual que la cuenta: si se ha entrado desde una categoría, se ve
-       solo la suya con su chapa para quitarla. Una madre arrastra a sus
-       hijas, que es como se suman en el resto de la app. */
-    var catFiltro = ui.movsCat ? S.catExacta(ui.movsCat) : null;
-    if (!catFiltro) ui.movsCat = null;
-    if (catFiltro) {
-      list = list.filter(function (it) {
-        var t = it.tx;
+    return l.filter(function (x) {
+      var t = x.t;
+      if (e.tipo && t.kind !== e.tipo) return false;
+      if (e.cuenta && t.accountId !== e.cuenta && t.toAccountId !== e.cuenta) return false;
+      if (e.cat) {
         var r = S.raizDe(t.categoryId);
-        return t.categoryId === ui.movsCat || (r && r.id === ui.movsCat);
-      });
-    }
-
-    if (ui.movsKind !== "all") {
-      list = list.filter(function (it) { return it.tx.kind === ui.movsKind; });
-    }
-    if (ui.movsQuery) {
-      var q = ui.movsQuery.toLowerCase();
-      list = list.filter(function (it) {
-        var t = it.tx;
-        return (t.note || "").toLowerCase().indexOf(q) >= 0 ||
-               catOf(t.categoryId).name.toLowerCase().indexOf(q) >= 0;
-      });
-    }
-
-    /* Más reciente primero, igual que el resto de la app. */
-    list.sort(function (a, b) {
-      if (a.tx.date !== b.tx.date) return a.tx.date < b.tx.date ? 1 : -1;
-      return (b.tx.createdAt || 0) - (a.tx.createdAt || 0);
-    });
-
-    /* Entró / Salió / Balance incluyen los sueldos (y demás) por confirmar
-       si ya traen importe: son del ciclo aunque falte el toque final.
-       Si el importe es «¿?», amount es 0 y totals() no suma nada. */
-    var t = S.totals(list.map(function (it) { return it.tx; }));
-    var groups = [], byDay = {};
-    list.forEach(function (it) {
-      var day = it.tx.date;
-      if (!byDay[day]) { byDay[day] = []; groups.push(day); }
-      byDay[day].push(it);
-    });
-
-    root.innerHTML =
-      '<div class="single">' +
-        '<div class="filter-row">' +
-          '<div class="period-card">' +
-            '<button type="button" class="icon-btn icon-btn--ghost" data-ciclo="-1" aria-label="' + esc(Periodo()) + ' anterior" ' +
-                    'data-icon="chevLeft" data-icon-size="17"></button>' +
-            '<div class="month-nav">' +
-              '<p class="month-nav__label">' + esc(S.etiquetaCiclo(key)) + '</p>' +
-              '<p class="month-nav__sub">' + list.length + ' movimiento' +
-                (list.length === 1 ? "" : "s") + '</p>' +
-            '</div>' +
-            '<button type="button" class="icon-btn icon-btn--ghost" data-ciclo="1" aria-label="' + esc(Periodo()) + ' siguiente" ' +
-                    'data-icon="chevron" data-icon-size="17"' +
-                    (ui.movsCicloOffset === 0 ? " disabled" : "") + '></button>' +
-          '</div>' +
-        '</div>' +
-
-        '<div class="stagger">' +
-          '<div class="section-gap" style="--i:0;display:grid;gap:var(--sp-3)">' +
-            '<div class="search">' +
-              '<span class="search__icon" data-icon="search" data-icon-size="16"></span>' +
-              '<input type="search" class="search__input" id="movsSearch" ' +
-                     'placeholder="Buscar concepto o categoría" value="' + esc(ui.movsQuery) + '" ' +
-                     'aria-label="Buscar movimientos">' +
-              '<button type="button" class="search__clear" id="movsClear" aria-label="Limpiar" ' +
-                      'data-show="' + (ui.movsQuery ? "true" : "false") + '" ' +
-                      'data-icon="close" data-icon-size="11"></button>' +
-            '</div>' +
-            '<div class="segmented" id="movsSeg" role="tablist">' +
-              '<span class="segmented__thumb" id="movsThumb" aria-hidden="true"></span>' +
-              '<button type="button" class="segmented__btn" role="tab" data-movs-kind="all" ' +
-                      'aria-selected="' + (ui.movsKind === "all") + '">Todo</button>' +
-              '<button type="button" class="segmented__btn" role="tab" data-movs-kind="in" ' +
-                      'aria-selected="' + (ui.movsKind === "in") + '">Ingresos</button>' +
-              '<button type="button" class="segmented__btn" role="tab" data-movs-kind="out" ' +
-                      'aria-selected="' + (ui.movsKind === "out") + '">Gastos</button>' +
-            '</div>' +
-
-            (cuentaFiltro || catFiltro
-              ? '<div class="chips">' +
-                  (cuentaFiltro
-                    ? '<button type="button" class="chip" id="movsAccClear" ' +
-                              'aria-pressed="true">' +
-                        esc(cuentaFiltro.name) +
-                        '<span data-icon="close" data-icon-size="11"></span>' +
-                      '</button>'
-                    : "") +
-                  (catFiltro
-                    ? '<button type="button" class="chip" id="movsCatClear" ' +
-                              'aria-pressed="true">' +
-                        esc(catFiltro.name) +
-                        '<span data-icon="close" data-icon-size="11"></span>' +
-                      '</button>'
-                    : "") +
-                '</div>'
-              : "") +
-          '</div>' +
-
-          '<div class="kpi-row section-gap" style="--i:1">' +
-            '<div class="stat stat--compact stat--quiet">' +
-              '<p class="stat__label">Entró</p>' +
-              '<p class="stat__value" style="color:var(--good-text)">+ ' +
-                esc(S.moneyShort(t.income)) + '</p>' +
-            '</div>' +
-            '<div class="stat stat--compact stat--quiet">' +
-              '<p class="stat__label">Salió</p>' +
-              '<p class="stat__value">− ' + esc(S.moneyShort(t.expense)) + '</p>' +
-            '</div>' +
-            '<div class="stat stat--compact stat--quiet">' +
-              '<p class="stat__label">Balance</p>' +
-              '<p class="stat__value">' + esc(S.signed(t.net)) + '</p>' +
-            '</div>' +
-          '</div>' +
-
-          '<section class="card card--flush section-gap" style="--i:2">' +
-            (groups.length
-              ? groups.map(function (day) {
-                  return '<div class="day-head">' +
-                      '<span>' + esc(S.relDayLabel(day)) + '</span>' +
-                      '<span class="day-head__sum">' +
-                        esc(S.signed(S.totals(byDay[day]
-                          .map(function (it) { return it.tx; })).net)) +
-                      '</span>' +
-                    '</div>' +
-                    '<div class="rows">' + byDay[day].map(function (it) {
-                      return it.pendiente ? pendRowHtml(it.tx) : txRowHtml(it.tx);
-                    }).join("") + '</div>';
-                }).join("")
-              : emptyHtml("search", "Nada por aquí",
-                  ui.movsQuery ? "Prueba con otra búsqueda." : "No hay movimientos con este filtro.")) +
-          '</section>' +
-        '</div>' +
-      '</div>';
-
-    mountIcons(root);
-    requestAnimationFrame(function () {
-      var seg = $("#movsSeg", root);
-      if (seg) U.slideIndicator(seg, $("#movsThumb", root),
-        $('[data-movs-kind="' + ui.movsKind + '"]', seg));
+        if (t.kind === "transfer" || (t.categoryId !== e.cat && !(r && r.id === e.cat))) return false;
+      }
+      return !q || coincide(t, q);
+    }).sort(function (a, b) {
+      if (a.t.date !== b.t.date) return a.t.date < b.t.date ? 1 : -1;
+      var x = a.t.time || "", y = b.t.time || "";
+      if (x && y && x !== y) return x < y ? 1 : -1;
+      return (b.t.createdAt || 0) - (a.t.createdAt || 0);
     });
   }
 
+  A.pagina("movs", {
+    barra: true, titulo: "Movimientos",
+    nace: function (p) {
+      return { q: "", tipo: null, cuenta: p.cuenta || null, cat: p.cat || null,
+               key: p.key || S.cicloEnCurso(), tope: 120 };
+    },
 
-  /* --- lo que usan otros archivos --- */
-  A.renderMovs = renderMovs;
+    pinta: function (p, e) {
+      var l = lista(e), q = e.q.trim();
+      var t = S.totals(l.map(function (x) { return x.t; }));
+      var dias = [], por = {};
+      l.slice(0, e.tope).forEach(function (x) {
+        if (!por[x.t.date]) { por[x.t.date] = []; dias.push(x.t.date); }
+        por[x.t.date].push(x);
+      });
 
-  A.screens["movs"] = renderMovs;
+      var filtros = [{ t: "Gastos", v: "out", on: e.tipo === "out" },
+                     { t: "Ingresos", v: "in", on: e.tipo === "in" }];
+      var chapas = P.fichas(filtros, "movs-tipo") +
+        (e.cat ? P.fichas([{ t: S.catById(e.cat).name + "  ×", v: "", on: true, k: "cat" }], "movs-sincat") : "") +
+        (S.state.accounts.length > 1
+          ? P.fichas(S.state.accounts.map(function (a) {
+              return { t: a.name, v: a.id, on: e.cuenta === a.id, k: a.id };
+            }), "movs-cta") : "");
+
+      return P.cab("Movimientos") +
+        '<label class="buscar cristal">' + P.ico("search", 21) +
+          '<input type="search" data-i="movs-q" id="movsQ" placeholder="Buscar" autocomplete="off" ' +
+            'aria-label="Buscar movimientos" value="' + esc(e.q) + '">' +
+          (e.q ? '<button type="button" class="red" style="width:40px;height:44px" data-a="movs-limpia" ' +
+                 'data-k="x" aria-label="Borrar la búsqueda">' + P.ico("close", 17) + '</button>' : "") +
+        '</label>' +
+        P.tira(chapas, "filtros") +
+        '<div class="mes" style="padding:8px 0 0 6px" data-k="mes"><div style="flex:1;min-width:0">' +
+            '<b data-c style="display:block">' + esc(q ? "Resultados" : A.mayus(S.etiquetaCiclo(e.key))) + '</b>' +
+            '<span class="fila__s" data-c>' + esc("Salen " + A.dinero(t.expense) + ", entran " + A.dinero(t.income)) +
+            '</span></div>' +
+          (q ? "" :
+            '<button type="button" data-a="movs-mes" data-v="-1" aria-label="' + A.Periodo() + ' anterior">' +
+              P.ico("back", 20, 2.2) + '</button>' +
+            '<button type="button" data-a="movs-mes" data-v="1" aria-label="' + A.Periodo() + ' siguiente">' +
+              P.ico("chevron", 20, 2.2) + '</button>') + '</div>' +
+        '<div data-k="' + (q ? "busca" : e.key) + '">' +
+          dias.map(function (d) {
+            var neto = S.totals(por[d].map(function (x) { return x.t; })).net;
+            return '<div data-k="' + d + '"><div class="dia-t"><h2>' + esc(A.diaDicho(d)) + '</h2>' +
+              '<span data-c>' + (neto ? esc(A.signo(neto)) : "") + '</span></div>' +
+              P.panel(por[d].map(function (x) {
+                return x.espera ? P.pendiente(x.t) : P.movimiento(x.t, { cuenta: !e.cuenta });
+              }).join(""), "panel--0") + '</div>';
+          }).join("") +
+          (l.length > e.tope ? P.enlace("Ver más", "movs-mas", "", "enlace--ancho") : "") +
+          (l.length ? "" : '<div style="margin-top:16px">' +
+            P.nada("search", q || e.tipo || e.cuenta || e.cat ? "Nada con ese filtro" : "Nada este " + A.periodo(), "",
+              q || e.tipo || e.cuenta || e.cat ? P.enlace("Quitar filtros", "movs-todo") : "") + '</div>') +
+        '</div>';
+    }
+  });
+
+  /* ============================================================
+     Un movimiento por dentro
+     ============================================================ */
+
+  function borrador(t) {
+    return { kind: t.kind, amount: A.importeDesde(t.amount), categoryId: t.categoryId,
+             accountId: t.accountId, toAccountId: t.toAccountId || null, note: t.note,
+             memo: t.memo || "", date: t.date, time: t.time || "", ciclo: t.ciclo || "",
+             tags: (t.tags || []).slice(), attachments: (t.attachments || []).slice(),
+             /* null deja que lo decida la categoría; "" es «fuera a propósito» */
+             apartadoId: t.apartadoId || (t.kind === "out" ? "" : null) };
+  }
+
+  A.pagina("mov", {
+    titulo: "Movimiento",
+    nace: function (p) {
+      var t = S.state.transactions.find(function (x) { return x.id === p.id; });
+      return { d: t ? borrador(t) : null, abierto: null };
+    },
+
+    pinta: function (p, e) {
+      var t = S.state.transactions.find(function (x) { return x.id === p.id; });
+      if (!t || !e.d) return null;
+      var d = e.d, tras = d.kind === "transfer";
+      return {
+        d: P.cab(tras ? "Traspaso" : d.kind === "in" ? "Ingreso" : "Gasto",
+                 P.enlace("Borrar", "mov-borra", t.id, "enlace--malo")) +
+          '<button type="button" class="ancho" data-a="mov-importe" aria-label="Cambiar importe" ' +
+            'style="display:block;width:100%;margin-top:18px">' +
+            P.tecleada(A.textoImporte(d.amount), "€", 72) + '</button>' +
+          '<p class="quien">' + esc((t.fromRecurring ? "Salió de un programado" : "Lo apuntaste tú") +
+            (t.time ? " a las " + t.time : "")) + '</p>' +
+          P.panel(P.campo({ l: "Nombre", v: d.note, i: "mov-nombre", marca: S.catById(d.categoryId).name }),
+                  "panel--campo") +
+          P.panel(P.desplegables(A.camposDeMovimiento(d, e.abierto), e.abierto)) +
+          P.panel(P.campo({ l: "Nota", v: d.memo, i: "mov-memo", marca: "Añadir una nota", area: true }) +
+                  A.fotosHtml(d), "panel--campo"),
+        pie: P.cta("Guardar cambios", "mov-guarda", "", {
+          apagado: !(A.valorImporte(d.amount) > 0) || (tras && d.accountId === d.toAccountId) })
+      };
+    },
+    tras: function (sec, p, e) { if (e.d) A.cargarFotos(e.d); }
+  });
+
+  /* ============================================================ */
+
+  function wire() {
+    var e = function () { return A.actual().e; };
+    A.accion("movs-tipo", function (v) { U.haptic("light"); A.cambia({ tipo: e().tipo === v ? null : v }); });
+    A.accion("movs-cta", function (v) { U.haptic("light"); A.cambia({ cuenta: e().cuenta === v ? null : v }); });
+    A.accion("movs-sincat", function () { A.cambia({ cat: null }); });
+    A.accion("movs-todo", function () { A.cambia({ q: "", tipo: null, cuenta: null, cat: null }); $("#movsQ").value = ""; });
+    A.accion("movs-limpia", function () { $("#movsQ").value = ""; A.cambia({ q: "" }); });
+    A.accion("movs-mas", function () { A.cambia({ tope: e().tope + 200 }); });
+    A.accion("movs-mes", function (v) { U.haptic("light"); A.cambia({ key: S.addMonths(e().key, +v), tope: 120 }); });
+    var reloj = null;
+    A.entrada("movs-q", function (v) {
+      clearTimeout(reloj);
+      reloj = setTimeout(function () { if (A.actual().id === "movs") A.cambia({ q: v, tope: 120 }); }, 140);
+    });
+    A.accion("movs-cuenta", function (id, n) { A.abre("movs", { cuenta: id }, n); });
+    A.accion("movs-cat", function (id, n) {
+      var h = A.actual();
+      A.abre("movs", { cat: id, cuenta: h.id === "cuenta" ? h.p.id : null,
+                       key: h.id === "analisis" ? A.cicloVisible() : null }, n);
+    });
+
+    A.entrada("mov-nombre", function (v) { e().d.note = v; });
+    A.entrada("mov-memo", function (v) { e().d.memo = v; });
+    A.accion("mov-importe", function () {
+      var d = e().d;
+      A.pideImporte({ titulo: "Importe", valor: d.amount }, function (t) { d.amount = t; A.repinta(); });
+    });
+    A.accion("mov-guarda", function () {
+      var h = A.actual(), d = h.e.d;
+      S.updateTx(h.p.id, A.datosDeMovimiento(d));
+      A.vigilarLimites();
+      U.haptic("success");
+      A.vuelve();
+      U.toast("Cambios guardados");
+    });
+    A.accion("mov-borra", function (id) {
+      var t = S.deleteTx(id);
+      if (!t) return;
+      U.haptic("light");
+      A.vuelve();
+      U.toast(t.note + ", borrado", { actionLabel: "Deshacer", onAction: function () {
+        S.restoreTx(t); A.repinta();
+      } });
+    });
+  }
+
+  A.wire(wire);
 })();

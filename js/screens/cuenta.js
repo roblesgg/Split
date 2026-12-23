@@ -1,305 +1,188 @@
 /* ============================================================
-   split — hoja: una cuenta por dentro
+   split — pantalla: una cuenta por dentro
+
+   Arriba las tarjetas, una por cuenta: deslizar cambia de cuenta. Debajo
+   los cuatro botones de siempre y, a partir de ahí, el panel: módulos que
+   cada cuenta tiene a su manera y en el orden que quieras.
    ============================================================ */
 
 (function () {
   "use strict";
 
   var A = window.App;
-  var S = A.S, $ = A.$, $$ = A.$$, esc = A.esc, icon = A.icon, ui = A.ui, sheets = A.sheets;
+  var S = A.S, U = A.U, P = A.P, $ = A.$, $$ = A.$$, esc = A.esc, ui = A.ui;
 
-  /* Puentes a lo que vive en otro archivo. Se resuelven en la llamada,
-     así que da igual el orden en que se carguen los scripts. */
-  function bigAmount() { return A.bigAmount.apply(null, arguments); }
-  function emptyHtml() { return A.emptyHtml.apply(null, arguments); }
-  function goTo() { return A.goTo.apply(null, arguments); }
-  function nombreCiclo() { return A.nombreCiclo.apply(null, arguments); }
-  function limiteHtml() { return A.limiteHtml.apply(null, arguments); }
-  function periodo() { return A.periodo.apply(null, arguments); }
-  function mountIcons() { return A.mountIcons.apply(null, arguments); }
-  function openAdd() { return A.openAdd.apply(null, arguments); }
-  function openDetail() { return A.openDetail.apply(null, arguments); }
-  function openForm() { return A.openForm.apply(null, arguments); }
-  function txRowHtml() { return A.txRowHtml.apply(null, arguments); }
-
-  /* ============================================================
-     Una cuenta por dentro
-
-     Tocar una tarjeta abría directamente el formulario de editar, y eso
-     no es lo que uno espera: al tocar tu cuenta quieres VERLA —cuánto
-     tienes, qué ha entrado y salido este mes, los últimos movimientos— y
-     desde ahí decidir si hay algo que cambiar.
-     ============================================================ */
-
-  /* Qué cuenta está abierta por dentro vive en ui.cuentaAbierta. */
-
-  /* Todo lo que ha pasado por esta cuenta, entradas y salidas, con el
-     signo visto desde ella: un traspaso que sale resta y el mismo
-     traspaso visto desde la cuenta de destino suma. */
-  function movimientosDe(accId) {
-    return S.state.transactions.filter(function (t) {
-      return t.accountId === accId || t.toAccountId === accId;
-    });
-  }
-
-  function efectoEnCuenta(t, accId) {
-    if (t.kind === "transfer") return t.toAccountId === accId ? t.amount : -t.amount;
-    return t.kind === "in" ? t.amount : -t.amount;
-  }
-
-  /* Una fila por apartado: cuánto queda dentro, la barra de lo gastado y
-     el botón de meter o sacar. El nombre lleva a editarlo. */
-  function apartadoFilaHtml(ap) {
-    var e = S.estadoDeApartado(ap.id);
-    var fill = e.nivel === "pasado" ? "var(--status-critical)"
-             : e.nivel === "cerca" ? "var(--status-warning)"
-             : "var(--cat-" + ap.color + ")";
-    return '' +
-      '<div class="apartado">' +
-        '<button type="button" class="apartado__main" data-form="apartado" ' +
-                'data-form-id="' + esc(ap.id) + '">' +
-          '<span class="apartado__head">' +
-            '<span class="cat-face cat-face--svg apartado__face" ' +
-                  'style="--cat-color:var(--cat-' + ap.color + ')" ' +
-                  'aria-hidden="true" data-icon="' + esc(ap.icon || "box") + '" data-icon-size="18"></span>' +
-            '<span class="apartado__name">' + esc(ap.name) + '</span>' +
-            '<span class="apartado__saldo">' + esc(S.moneyShort(e.saldo)) + '</span>' +
-          '</span>' +
-          '<span class="apartado__track">' +
-            '<span class="apartado__fill" style="width:' + e.pct + '%;background:' +
-              fill + '"></span>' +
-          '</span>' +
-          '<span class="apartado__foot">' +
-            (e.nivel === "pasado"
-              ? icon("warning", 11) + ' Te has pasado ' + esc(S.moneyShort(-e.saldo))
-              : 'Gastado ' + esc(S.moneyShort(e.gastado)) + ' de ' +
-                esc(S.moneyShort(e.metido))) +
-            /* Lo que entra cada ciclo solo se dice si aporta algo: el
-               primero, cuando aún no has acumulado, sería repetir la
-               misma cifra dos veces en la misma línea. */
-            (ap.porCiclo > 0 && e.metido !== ap.porCiclo
-              ? ' · ' + esc(S.moneyShort(ap.porCiclo)) + ' cada ' + esc(periodo())
-              : "") +
-          '</span>' +
-        '</button>' +
-        '<button type="button" class="apartado__mas" data-aportar="' + esc(ap.id) + '" ' +
-                'aria-label="Apartar o devolver en ' + esc(ap.name) + '" ' +
-                'data-icon="swap" data-icon-size="17"></button>' +
-      '</div>';
-  }
-
-  function renderCuenta() {
-    var a = S.state.accounts.find(function (x) { return x.id === ui.cuentaAbierta; });
-    if (!a) { sheets.cuenta.close(); return; }
-
-    var body = $("#sheetCuentaBody");
-    var curKey = S.cicloEnCurso();
-    var propios = movimientosDe(a.id);
-
-    /* del mes en curso, y separando lo que entra de lo que sale */
-    var entra = 0, sale = 0;
-    propios.forEach(function (t) {
-      if (S.cicloDeMov(t) !== curKey) return;
-      var e = efectoEnCuenta(t, a.id);
-      if (e >= 0) entra += e; else sale += -e;
-    });
-
-    var ultimos = propios.slice(0, 5);
-    var lim = S.estadoDeObjetivo(a.id, curKey);
-    var aps = S.apartadosDe(a.id);
-    var reservado = S.reservadoDe(a.id);
-    var uso = S.accountUsage(a.id);
-
-    $("#sheetCuentaTitle").textContent = a.name;
-
-    body.innerHTML =
-      /* la misma tarjeta que en el Resumen, para que se vea que es ella */
-      '<div class="paycard paycard--suelta" style="--acc-color:' + S.catColorVar(a) + '">' +
-        '<div class="paycard__top">' +
-          '<span class="paycard__dots"><i></i><i></i><i></i><i></i>' + esc(a.name) + '</span>' +
-          '<span class="paycard__type">' + esc(a.type) + '</span>' +
-        '</div>' +
-        '<div>' +
-          '<p class="paycard__label">Saldo</p>' +
-          '<p class="paycard__value">' + bigAmount(S.accountBalance(a.id)) + '</p>' +
-        '</div>' +
-        /* Con apartados, el saldo ya no es lo que puedes gastar: hay una
-           parte reservada. Se dice aquí para que no engañe. */
-        (reservado > 0
-          ? '<div class="paycard__limite">' +
-              '<span class="paycard__label">' +
-                esc(S.moneyShort(S.accountBalance(a.id) - reservado)) +
-                ' disponible · ' + esc(S.moneyShort(reservado)) + ' apartados</span>' +
-            '</div>'
-          : "") +
-      '</div>' +
-
-      /* Si hay objetivo de gasto, lo primero al abrir la cuenta es cuánto
-         te queda: es lo que se viene a mirar. */
-      (lim
-        ? '<div class="card" style="margin-top:var(--sp-5)">' +
-            '<div class="card__head">' +
-              '<h3 class="card__title">Tu objetivo de gasto</h3>' +
-              '<button type="button" class="card__link" data-form="account" ' +
-                'data-form-id="' + esc(a.id) + '">Cambiar</button>' +
-            '</div>' +
-            limiteHtml(lim, a) +
-          '</div>'
-        : "") +
-
-      '<p class="field__label" style="margin-top:var(--sp-5)">En ' +
-        esc(nombreCiclo(curKey)) + '</p>' +
-      '<div class="kpi-row">' +
-        '<div class="stat stat--compact stat--quiet">' +
-          '<p class="stat__label">Ha entrado</p>' +
-          '<p class="stat__value" style="color:var(--good-text)">+ ' +
-            esc(S.moneyShort(entra)) + '</p>' +
-        '</div>' +
-        '<div class="stat stat--compact stat--quiet">' +
-          '<p class="stat__label">Ha salido</p>' +
-          '<p class="stat__value">− ' + esc(S.moneyShort(sale)) + '</p>' +
-        '</div>' +
-      '</div>' +
-
-      '<div class="card" style="margin-top:var(--sp-5)">' +
-        '<div class="card__head">' +
-          '<h3 class="card__title">Apartados</h3>' +
-          '<button type="button" class="card__link" id="cuentaApartado">+ Nuevo</button>' +
-        '</div>' +
-        (aps.length
-          ? aps.map(apartadoFilaHtml).join("")
-          : '<p class="card__sub">Un apartado es una sub-bolsa dentro de esta ' +
-            'cuenta: separas 200 € para gasolina y esos 200 dejan de contar en ' +
-            'el resto de tus gastos, porque ya los tienes guardados.</p>') +
-      '</div>' +
-
-      '<div class="field" style="margin-top:var(--sp-6)">' +
-        '<div class="card__head" style="margin-bottom:var(--sp-3)">' +
-          '<h3 class="card__title">Últimos movimientos</h3>' +
-          (propios.length > 5
-            ? '<button type="button" class="card__link" id="cuentaVerTodos">Ver todos</button>'
+  function naipe(a, activa) {
+    var saldo = A.ui.oculto ? "••••••" : S.money(S.accountBalance(a.id));
+    var aparte = S.reservadoDe(a.id);
+    var obj = S.estadoDeObjetivo(a.id, S.cicloEnCurso());
+    return '<button type="button" class="naipe tarjeta tono-' + (a.color || 1) + '" data-a="naipe" ' +
+        'data-v="' + esc(a.id) + '" data-k="' + esc(a.id) + '" data-activa="' + activa + '" ' +
+        'aria-label="' + esc(a.name) + '">' +
+      '<span class="naipe__a"><span>' + P.ico(a.icon || "wallet", 22) + '<b>' + esc(a.name) + '</b></span>' +
+        '<span>' + esc(a.type) + '</span></span>' +
+      '<span><span class="naipe__n" data-c style="--n:' + saldo.length + ';display:block">' +
+          esc(saldo) + '</span>' +
+        (obj
+          ? '<span class="naipe__p" style="display:block">' +
+              (obj.nivel === "pasado" ? "Te has pasado " + esc(A.justo(-obj.queda))
+                                      : "Quedan " + esc(A.justo(obj.queda))) +
+              " de " + esc(A.justo(obj.limite)) + '</span>' + P.raya(obj.pct)
+          : aparte > 0
+            ? '<span class="naipe__p" style="display:block">Libres ' +
+                esc(A.justo(S.accountBalance(a.id) - aparte)) + ', apartados ' +
+                esc(A.justo(aparte)) + '</span>'
             : "") +
+      '</span></button>';
+  }
+
+  function accion(icono, texto, a, v, cta) {
+    return '<button type="button" class="accion"' + P.a(a, v) + '>' +
+      '<span class="accion__r ' + (cta ? "accion__r--cta" : "cristal") + '">' + P.ico(icono, 25) +
+      '</span>' + texto + '</button>';
+  }
+
+  /* ---------- el panel de módulos ---------- */
+
+  function modulos(id) {
+    var ctx = { accId: id, key: S.cicloEnCurso(), cuenta: S.cuentaPorId(id) };
+    return S.panelDe(id).map(function (m) {
+      var html = A.pintarModulo(m, ctx);
+      /* Lo que no tiene nada que enseñar no ocupa sitio: seis huecos
+         vacíos hacen que una app parezca rota. */
+      return html ? '<div class="modulo" data-k="m-' + esc(m) + '">' + html + '</div>' : "";
+    }).join("");
+  }
+
+  /* Colocando se ven todos, también los vacíos: si no, no habría forma de
+     moverlos ni de quitarlos. */
+  function colocando(id) {
+    return P.nota("Arrastra por las tres rayas, o usa las flechas. Cada cuenta tiene los suyos.") +
+      '<div id="colocarLista" data-cuenta="' + esc(id) + '">' +
+      S.panelDe(id).filter(function (m) { return A.moduloSeColoca(m, id); }).map(function (m) {
+        return '<div class="colocar cristal" data-k="c-' + esc(m) + '" data-modulo="' + esc(m) +
+            '" data-pliega><div class="colocar__asa">' +
+          '<span class="colocar__grip" data-arrastrar aria-hidden="true"><i></i><i></i><i></i></span>' +
+          '<span class="colocar__n">' + esc(A.moduloNombre(m)) + '</span>' +
+          '<button type="button" class="red" data-a="modulo-sube" data-v="' + esc(m) +
+            '" aria-label="Subir">' + P.ico("chevUp", 19) + '</button>' +
+          '<button type="button" class="red" data-a="modulo-baja" data-v="' + esc(m) +
+            '" aria-label="Bajar">' + P.ico("chevDown", 19) + '</button>' +
+          '<button type="button" class="red" data-a="modulo-quita" data-v="' + esc(m) +
+            '" aria-label="Quitar">' + P.ico("close", 18) + '</button>' +
+        '</div></div>';
+      }).join("") + '</div>' +
+      '<div class="dos" style="margin-top:14px" data-k="pie">' +
+        P.boton("Añadir módulo", "modulos", "", "cristal", "plus") +
+        P.boton("Listo", "colocar", "", "boton--cta") + '</div>' +
+      (S.panelTocado(id) ? P.enlace("Volver a como estaba", "modulos-fabrica", "", "enlace--ancho") : "");
+  }
+
+  A.pagina("cuenta", {
+    barra: true, ancha: true, titulo: "Cuenta",
+
+    pinta: function (p) {
+      var a = S.cuentaPorId(p.id);
+      if (!a) return null;
+      var cuentas = S.cuentasVivas();
+      if (cuentas.indexOf(a) < 0) cuentas = cuentas.concat([a]);
+
+      return P.cab(a.name, P.ojo() + P.red("lapiz", "Editar cuenta", "cuenta-edita", a.id)) +
+        '<div class="naipes" id="naipes" data-k="naipes">' +
+          cuentas.map(function (c) { return naipe(c, c.id === a.id); }).join("") +
+          '<button type="button" class="naipe naipe--nueva cristal" data-a="cuenta-nueva" ' +
+            'data-k="nueva" data-activa="true">' + P.ico("plus", 28, 2.2) + 'Otra cuenta</button>' +
         '</div>' +
-        (ultimos.length
-          ? ultimos.map(txRowHtml).join("")
-          : emptyHtml("list", "Todavía nada",
-              "Los movimientos que apuntes en esta cuenta saldrán aquí.")) +
-      '</div>' +
+        '<div class="acciones" data-k="acciones" style="margin-top:0">' +
+          accion("up", "Gasto", "apunta-out", a.id, true) +
+          accion("down", "Ingreso", "apunta-in", a.id) +
+          accion("swap", "Traspaso", "apunta-transfer", a.id) +
+          accion("bal", "Corregir", "corregir", a.id) +
+        '</div>' +
+        (ui.panelOrdenando
+          ? '<div data-k="colocando">' + colocando(a.id) + '</div>'
+          : '<div class="modulos modulos--dos" data-k="panel">' + modulos(a.id) + '</div>' +
+            '<div class="modulos-pie" data-k="modpie">' +
+              P.boton("Añadir módulo", "modulos", "", "cristal boton--b", "plus") +
+              P.boton("Colocar", "colocar", "", "cristal boton--b", "ajustes") + '</div>');
+    },
 
-      '<div class="field" style="margin-top:var(--sp-6)">' +
-        '<button type="button" class="btn btn--primary" id="cuentaGasto" style="width:100%">' +
-          icon("plus", 17) + 'Apuntar aquí un movimiento</button>' +
-      '</div>' +
-      '<div class="field">' +
-        '<button type="button" class="btn btn--ghost" id="cuentaTraspaso" style="width:100%">' +
-          icon("swap", 17) + 'Hacer un traspaso</button>' +
-      '</div>' +
-      '<div class="field" style="display:flex;gap:var(--sp-3)">' +
-        /* sin icono: con él «Corregir saldo» se parte en dos líneas y la
-           pareja de botones queda descuadrada */
-        '<button type="button" class="btn btn--ghost" id="cuentaCorregir" style="flex:1">' +
-          'Corregir saldo</button>' +
-        '<button type="button" class="btn btn--ghost" id="cuentaEditar" style="flex:1">' +
-          icon("edit", 16) + 'Editar</button>' +
-      '</div>' +
-      /* Lo mismo que cuenta el aviso al borrarla, para que no digan cosas
-         distintas: si aquí pone tres apartados, el aviso también. */
-      '<p class="field__hint" style="text-align:center">' +
-        [(uso.transactions === 1 ? "1 movimiento" : uso.transactions + " movimientos"),
-         uso.recurring
-           ? (uso.recurring === 1 ? "1 programado" : uso.recurring + " programados") : "",
-         uso.apartados
-           ? (uso.apartados === 1 ? "1 apartado" : uso.apartados + " apartados") : ""]
-          .filter(Boolean).join(" · ") + '</p>';
+    tras: function (sec, p, e) {
+      A.graficos(sec);
+      var n = $("#naipes", sec);
+      if (!n) return;
+      if (e.centrada !== p.id) {
+        var c = $('[data-k="' + p.id + '"]', n);
+        if (c) n.scrollTo({ left: c.offsetLeft - (n.clientWidth - c.offsetWidth) / 2,
+                            behavior: e.centrada && !A.quieto() ? "smooth" : "auto" });
+        e.centrada = p.id;
+      }
+      if (!e.oye) {
+        e.oye = true;
+        var reloj = null;
+        /* Deslizar cambia de cuenta, pero cuando el carril se para:
+           repintar en cada píxel dejaría el móvil de rodillas. */
+        n.addEventListener("scroll", function () {
+          clearTimeout(reloj);
+          reloj = setTimeout(function () {
+            var medio = n.scrollLeft + n.clientWidth / 2, mejor = null, d = 1e9;
+            $$('[data-a="naipe"]', n).forEach(function (x) {
+              var l = Math.abs(x.offsetLeft + x.offsetWidth / 2 - medio);
+              if (l < d) { d = l; mejor = x; }
+            });
+            var fin = n.scrollLeft + n.clientWidth >= n.scrollWidth - 4 && d > 120;
+            if (!mejor || fin || mejor.getAttribute("data-v") === p.id) return;
+            p.id = e.centrada = mejor.getAttribute("data-v");
+            S.setCuentaDelPanel(p.id);
+            U.haptic("light");
+            A.repinta();
+          }, 130);
+        }, { passive: true });
+      }
+      if (ui.panelOrdenando) A.arrastrarModulos($("#colocarLista", sec), p.id);
+    },
 
-    mountIcons(body);
-  }
-
-  function openCuenta(id) {
-    ui.cuentaAbierta = id;
-    renderCuenta();
-    sheets.cuenta.show();
-  }
-
-  /* ============================================================
-     Cableado
-     ============================================================ */
+    atras: function () {
+      if (!ui.panelOrdenando) return false;
+      ui.panelOrdenando = false;
+      A.repinta();
+      return true;
+    },
+    muere: function () { ui.panelOrdenando = false; }
+  });
 
   function wire() {
-    /* --- una cuenta por dentro --- */
-    var cuentaBody = $("#sheetCuentaBody");
+    var deAqui = function () { return A.actual().p.id; };
 
-    cuentaBody.addEventListener("click", function (e) {
-      var id = ui.cuentaAbierta;
-      var node;
-
-      /* un movimiento de la lista abre su detalle, como en cualquier
-         otra parte de la app */
-      if ((node = e.target.closest("[data-tx]"))) {
-        sheets.cuenta.close();
-        var txId = node.getAttribute("data-tx");
-        setTimeout(function () { openDetail(txId); }, 220);
-        return;
-      }
-
-      /* Los apartados se crean y se editan sin salir de la cuenta: al
-         cerrar el formulario se vuelve aquí con lo que hayas hecho. */
-      if (e.target.closest("#cuentaApartado")) {
-        ui.cuentaReturn = id;
-        sheets.cuenta.close();
-        setTimeout(function () { openForm("apartado", null, { accountId: id }); }, 220);
-        return;
-      }
-      if ((node = e.target.closest("[data-aportar]"))) {
-        var apId = node.getAttribute("data-aportar");
-        ui.cuentaReturn = id;
-        sheets.cuenta.close();
-        setTimeout(function () { openForm("aportar", apId); }, 220);
-        return;
-      }
-      if ((node = e.target.closest("[data-form]"))) {
-        ui.cuentaReturn = id;
-        sheets.cuenta.close();
-        var tipoF = node.getAttribute("data-form");
-        var idF = node.getAttribute("data-form-id");
-        setTimeout(function () { openForm(tipoF, idF); }, 220);
-        return;
-      }
-
-      if (e.target.closest("#cuentaGasto")) {
-        sheets.cuenta.close();
-        setTimeout(function () { openAdd("out", null, { accountId: id }); }, 220);
-        return;
-      }
-      if (e.target.closest("#cuentaTraspaso")) {
-        sheets.cuenta.close();
-        setTimeout(function () { openAdd("transfer", null, { accountId: id }); }, 220);
-        return;
-      }
-      if (e.target.closest("#cuentaCorregir")) {
-        ui.cuentaReturn = id;
-        sheets.cuenta.close();
-        setTimeout(function () { openForm("saldo", id); }, 220);
-        return;
-      }
-      if (e.target.closest("#cuentaEditar")) {
-        ui.cuentaReturn = id;
-        sheets.cuenta.close();
-        setTimeout(function () { openForm("account", id); }, 220);
-        return;
-      }
-      if (e.target.closest("#cuentaVerTodos")) {
-        sheets.cuenta.close();
-        ui.movsAccount = id;
-        goTo("movs");
-      }
+    A.accion("naipe", function (id) {
+      if (id === deAqui()) { A.abre("cuentaForm", { id: id }); return; }
+      A.actual().p.id = id;
+      S.setCuentaDelPanel(id);
+      A.repinta();
     });
+    A.accion("cuenta-edita", function (id, n) { A.abre("cuentaForm", { id: id }, n); });
+    A.accion("cuenta-nueva", function (v, n) { A.abre("cuentaForm", {}, n); });
+    ["out", "in", "transfer"].forEach(function (k) {
+      A.accion("apunta-" + k, function (id) { A.openAdd(k, null, { accountId: id || null }); });
+    });
+    A.accion("corregir", function (id, n) { A.abre("corregir", { id: id }, n); });
+
+    A.accion("colocar", function () {
+      ui.panelOrdenando = !ui.panelOrdenando;
+      U.haptic("light");
+      A.repinta();
+    });
+    A.accion("modulo-quita", function (m) { S.quitarBloque(deAqui(), m); U.haptic("light"); A.repinta(); });
+    A.accion("modulo-sube", function (m) { S.moverBloque(deAqui(), m, -1); U.haptic("light"); A.repinta(); });
+    A.accion("modulo-baja", function (m) { S.moverBloque(deAqui(), m, 1); U.haptic("light"); A.repinta(); });
+    A.accion("modulos-fabrica", function () {
+      var id = deAqui();
+      A.pregunta({ titulo: "¿Volver a como estaba?",
+                   texto: "Los módulos de esta cuenta vuelven a su orden de fábrica. No se borra ningún dato.",
+                   si: "Volver" }, function () { S.resetPanel(id); A.repinta(); });
+    });
+    A.accion("modulos", function () { A.elegirModulo(deAqui()); });
   }
-
-
-  /* --- lo que usan otros archivos --- */
-  A.openCuenta = openCuenta;
-  A.renderCuenta = renderCuenta;
 
   A.wire(wire);
 })();

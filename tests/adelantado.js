@@ -268,18 +268,20 @@ module.exports = function () {
   congelar("2026-09-26T12:00:00");
   D.runRecurring();
   t.es("y al llegar el 25 no se apunta otra vez", D.state.transactions.length, 1);
-  t.es("y ya no se ofrece adelantar el del mes que viene",
-       D.sePuedeAdelantar(D.state.recurring[0]), false);
+  t.es("y lo siguiente que toca ya es el de octubre",
+       D.ymd(D.nextDue(D.state.recurring[0])), "2026-10-25");
 
-  t.grupo("y solo se ofrece con el cobro encima");
+  t.grupo("y se puede en cualquier momento, no solo con el cobro encima");
   congelar("2026-09-01T12:00:00");
   limpio();
   var rl = D.addRecurring({ kind: "in", note: "Nómina", amount: 1600, day: 25,
                             freq: "mensual", categoryId: "nomina", accountId: "banco" });
-  t.es("a tres semanas vista, no", D.sePuedeAdelantar(rl), false);
-  t.es("y pedirlo no apunta nada", D.adelantarRecurring(rl.id), null);
-  congelar("2026-09-20T12:00:00");
-  t.es("a cinco días, sí", D.sePuedeAdelantar(D.state.recurring[0]), true);
+  t.es("a tres semanas vista, también", D.sePuedeAdelantar(rl), true);
+  D.adelantarRecurring(rl.id);
+  t.es("se apunta", D.state.transactions.length, 1);
+  congelar("2026-09-25T12:00:00");
+  D.runRecurring();
+  t.es("y el día 25 no sale otra vez", D.state.transactions.length, 1);
 
   t.grupo("si pide el importe, se sigue preguntando");
   congelar("2026-09-23T12:00:00");
@@ -292,13 +294,14 @@ module.exports = function () {
   t.es("se pone en la cola de confirmar", D.state.pendientes.length, 1);
   t.es("con la fecha de hoy", D.state.pendientes[0].date, "2026-09-23");
 
-  t.grupo("y lo que ya tocaba no se adelanta");
+  t.grupo("y el mismo día que toca, no sale dos veces");
   congelar("2026-09-25T12:00:00");
   limpio();
   var ry = D.addRecurring({ kind: "in", note: "Nómina", amount: 1600, day: 25,
                             freq: "mensual", categoryId: "nomina", accountId: "banco" });
-  t.es("hoy es su día: no hay nada que adelantar", D.sePuedeAdelantar(ry), false);
-  t.es("y pedirlo no apunta nada", D.adelantarRecurring(ry.id), null);
+  D.adelantarRecurring(ry.id);
+  D.runRecurring();
+  t.es("dicho a mano y con el repaso de después, uno", D.state.transactions.length, 1);
 
   t.grupo("el mes que se mira es el mes en el que estás");
   congelar("2026-09-26T12:00:00");

@@ -28,6 +28,7 @@
   function parseYmd() { return D.parseYmd.apply(null, arguments); }
   function raizDe() { return D.raizDe.apply(null, arguments); }
   function rangoDeCiclo() { return D.rangoDeCiclo.apply(null, arguments); }
+  function esAjuste() { return D.esAjuste.apply(null, arguments); }
   function ymd() { return D.ymd.apply(null, arguments); }
 
   /* ============================================================
@@ -43,7 +44,7 @@
   function totals(list) {
     var inc = 0, out = 0;
     list.forEach(function (t) {
-      if (t.kind === "transfer") return;
+      if (t.kind === "transfer" || esAjuste(t)) return;
       if (t.kind === "in") inc += t.amount; else out += t.amount;
     });
     return {
@@ -61,6 +62,14 @@
       b += t.kind === "in" ? t.amount : -t.amount;
     });
     return Math.round(b * 100) / 100;
+  }
+
+  /* La cifra grande del Inicio: lo que hay en las cuentas que se usan. */
+  function saldoTotal() {
+    var total = D.cuentasVivas().reduce(function (s, a) {
+      return a.fueraDelTotal ? s : s + accountBalance(a.id);
+    }, 0);
+    return Math.round(total * 100) / 100;
   }
 
   function accountBalance(accId) {
@@ -106,7 +115,7 @@
     var want = kind || "out";
     var sums = {};
     delCiclo(key, accId).forEach(function (t) {
-      if (t.kind !== want) return;
+      if (t.kind !== want || esAjuste(t)) return;
       if (sinApartados && t.apartadoId) return;
       var raiz = raizDe(t.categoryId);
       var id = raiz ? raiz.id : t.categoryId;
@@ -152,7 +161,7 @@
     var days = [];
     for (var d = 0; d < n; d++) days.push(0);
     delCiclo(key, accId).forEach(function (t) {
-      if (t.kind !== "out") return;
+      if (t.kind !== "out" || esAjuste(t)) return;
       var i = diaDeCiclo(t.date, key) - 1;
       /* Un movimiento al que se le ha dicho a mano que cuenta para otro
          mes cae fuera de la rejilla: su día no está en este ciclo. Suma
@@ -183,7 +192,7 @@
   function topMerchants(key, limit, accId) {
     var sums = {};
     delCiclo(key, accId).forEach(function (t) {
-      if (t.kind !== "out") return;
+      if (t.kind !== "out" || esAjuste(t)) return;
       var k = t.note || "Sin concepto";
       if (!sums[k]) sums[k] = { name: k, value: 0, count: 0, categoryId: t.categoryId };
       sums[k].value += t.amount;
@@ -218,7 +227,7 @@
     for (var i = 1; i <= (lookback || 6); i++) {
       var previo = addMonths(key, -i);
       var list = txDeCiclo(previo).filter(function (t) {
-        return t.kind === "out";
+        return t.kind === "out" && !esAjuste(t);
       });
       if (!list.length) continue;
       var total = 0, upto = 0;
@@ -258,6 +267,7 @@
   D.delCiclo = delCiclo;
   D.expenseShapeFraction = expenseShapeFraction;
   D.projectedExpense = projectedExpense;
+  D.saldoTotal = saldoTotal;
   D.savingsRate = savingsRate;
   D.topMerchants = topMerchants;
   D.totals = totals;

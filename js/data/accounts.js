@@ -30,9 +30,34 @@
     (D.state.categories || []).forEach(function (c) { taken[c.id] = 1; });
     (D.state.tags || []).forEach(function (t) { taken[t.id] = 1; });
     (D.state.apartados || []).forEach(function (a) { taken[a.id] = 1; });
+    (D.state.limites || []).forEach(function (l) { taken[l.id] = 1; });
     while (taken[id]) { id = base + "-" + (n++); }
     return id;
   }
+
+  function cuentaPorId(id) {
+    return (D.state.accounts || []).find(function (a) { return a.id === id; }) || null;
+  }
+
+  function nombreCuenta(id) {
+    var a = cuentaPorId(id);
+    return a ? a.name : "otra cuenta";
+  }
+
+  /* Las que se usan: las que salen en las listas y al apuntar. Archivar
+     una cuenta la quita de en medio sin borrar nada: sus movimientos
+     siguen contando en el mes en el que pasaron.
+
+     `archivada` y `fueraDelTotal` solo existen cuando valen: una cuenta
+     normal no carga con dos campos que dicen que no. */
+  function cuentasVivas() {
+    return (D.state.accounts || []).filter(function (a) { return !a.archivada; });
+  }
+  function cuentasArchivadas() {
+    return (D.state.accounts || []).filter(function (a) { return a.archivada; });
+  }
+
+  function marca(a, k, v) { if (v) a[k] = true; else delete a[k]; }
 
   function addAccount(data) {
     var acc = {
@@ -51,6 +76,7 @@
        el campo se lee igual que no tener límite. */
     var lim = parseFloat(data.limite);
     if (isFinite(lim) && lim > 0) acc.limite = Math.round(lim * 100) / 100;
+    if (data.fueraDelTotal) acc.fueraDelTotal = true;
     D.state.accounts.push(acc);
     save();
     return acc;
@@ -69,6 +95,8 @@
       if (isFinite(lim) && lim > 0) a.limite = Math.round(lim * 100) / 100;
       else delete a.limite;
     }
+    if (patch.fueraDelTotal !== undefined) marca(a, "fueraDelTotal", patch.fueraDelTotal);
+    if (patch.archivada !== undefined) marca(a, "archivada", patch.archivada);
     save();
     return a;
   }
@@ -134,6 +162,13 @@
 
     D.state.accounts = D.state.accounts.filter(function (a) { return a.id !== id; });
     olvidarPanel(id);
+    /* Un límite que miraba solo esta cuenta se queda mirando todas: con
+       una lista vacía no contaría nada y su barra no se movería nunca. */
+    (D.state.limites || []).forEach(function (l) {
+      if (!Array.isArray(l.accountIds)) return;
+      l.accountIds = l.accountIds.filter(function (x) { return x !== id; });
+      if (!l.accountIds.length) delete l.accountIds;
+    });
     save();
     return { ok: true, use: use };
   }
@@ -142,6 +177,10 @@
   /* --- lo que se lleva el espacio común --- */
   D.accountUsage = accountUsage;
   D.addAccount = addAccount;
+  D.cuentaPorId = cuentaPorId;
+  D.cuentasArchivadas = cuentasArchivadas;
+  D.cuentasVivas = cuentasVivas;
+  D.nombreCuenta = nombreCuenta;
   D.deleteAccount = deleteAccount;
   D.slugId = slugId;
   D.updateAccount = updateAccount;

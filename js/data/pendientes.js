@@ -114,8 +114,16 @@
     if (esDiario(r) || esSemanal(r)) {
       var d = new Date(hoy);
       var guard = 0;
+      /* Lo ya apuntado no vuelve a tocar. Sin esto, dar por hecho el del
+         viernes un miércoles dejaba la fila anunciando el mismo viernes,
+         y un segundo toque lo apuntaba dos veces. */
+      if (r.lastDate) {
+        var tras = D.parseYmd(r.lastDate);
+        tras.setDate(tras.getDate() + 1);
+        if (tras > d) d = tras;
+      }
       /* con «cada N» puede haber que saltar varias semanas, no una */
-      while (!tocaEn(r, d) && guard++ < 400) d.setDate(d.getDate() + 1);
+      while (!tocaEn(r, d) && guard++ < 800) d.setDate(d.getDate() + 1);
       return d;
     }
 
@@ -141,10 +149,10 @@
       var siguiente = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
       if (esDiario(r) || esSemanal(r)) {
         var g2 = 0;
-        while (!tocaEn(r, siguiente) && g2++ < 400) {
+        while (!tocaEn(r, siguiente) && g2++ < 800) {
           siguiente.setDate(siguiente.getDate() + 1);
         }
-        if (g2 >= 400) break;
+        if (g2 >= 800) break;
       } else {
         var cada = cadaDe(r);
         var m = monthKey(ymd(d));
@@ -203,6 +211,17 @@
     if (suyos.length < 2) return 0;
     var suma = suyos.reduce(function (a, t) { return a + t.amount; }, 0);
     return Math.round((suma / suyos.length) * 100) / 100;
+  }
+
+  /* Lo que se espera de un turno: la media de lo que ha sido de verdad, y
+     si no hay historial, lo previsto. Es la única cifra honesta cuando el
+     importe cambia cada vez. */
+  function importeEsperado(t) {
+    if (!t) return 0;
+    var r = t.rec && (D.state.recurring || []).find(function (x) { return x.id === t.rec; });
+    var varia = !r || r.confirmar || esAbierto(r) || +t.tarifa > 0;
+    var media = varia && t.rec ? mediaCobradaDe(t.rec) : 0;
+    return media > 0 ? media : (+t.amount || 0);
   }
 
   /* cuánto compromete al mes lo que está programado */
@@ -392,6 +411,7 @@
   D.cuotasQueQuedan = cuotasQueQuedan;
   D.descartarPendiente = descartarPendiente;
   D.etiquetaResumen = etiquetaResumen;
+  D.importeEsperado = importeEsperado;
   D.mediaCobradaDe = mediaCobradaDe;
   D.mensualizar = mensualizar;
   D.nextDue = nextDue;

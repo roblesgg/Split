@@ -1,5 +1,5 @@
 /* ============================================================
-   split — iconos, helpers de DOM, sheets arrastrables, toasts
+   split — iconos, ayudantes de DOM, avisos y teclado
    Expone window.UI
    ============================================================ */
 
@@ -11,6 +11,30 @@
      ============================================================ */
 
   var PATHS = {
+    /* ---------- los del armazón ----------
+       Los que dibuja la propia app: la barra, las cabeceras, los ajustes.
+       Se piden con trazo de 2 px, un punto más gordos que los de las
+       categorías, porque van con la letra nueva. */
+    casa:     '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+    rep:      '<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>',
+    lim:      '<path d="M4 17a8 8 0 1 1 16 0M12 17l4-5"/>',
+    est:      '<path d="M5 20v-7M12 20V5M19 20v-11"/>',
+    back:     '<path d="M15 5l-7 7 7 7"/>',
+    up:       '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    down:     '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    bal:      '<path d="M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>',
+    eye:      '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff:   '<path d="M4 4l16 16M9.5 5.4A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.6M6.5 7A17 17 0 0 0 2 12s4 7 10 7a10 10 0 0 0 4.5-1.1"/>',
+    ajustes:  '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+    huella:   '<path d="M5 9.5a8 8 0 0 1 14.3 1.5M4.5 14c.4-1 .5-2 .5-3M8 19.5c1-2.2 1.3-4.5 1.3-7a2.7 2.7 0 0 1 5.4 0c0 1.2-.1 2.4-.3 3.5M12 12.5c0 3-.4 5.5-1.3 8M13.6 19c-.1.6-.3 1.2-.5 1.8M6.2 16.5c.4-1.3.6-2.7.6-4a5.2 5.2 0 0 1 10.4 0c0 2.3-.2 4.4-.7 6.5M19.6 14.5c0 1.4-.2 2.7-.4 4"/>',
+    foto:     '<path d="M4 8h4l1.5-2h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.3"/>',
+    cuadros:  '<path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z"/>',
+    copia:    '<path d="M12 4v10M8 10l4 4 4-4M5 16v4h14v-4"/>',
+    lapiz:    '<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
+    etiqueta: '<path d="M4 4h7.5L20 12.5 12.5 20 4 11.5z"/><path d="M8.2 8.2h.01"/>',
+    caja2:    '<path d="M4 5h16v4H4zM5.5 9v10h13V9M10 13h4"/>',
+    sobres:   '<path d="M4 9h16v10H4zM6.500 9V6h11v3M9 13h6"/>',
+
     /* ---------- para las cuentas ----------
        Una cuenta es un sitio donde tienes dinero, y cada uno tiene su
        forma: el banco no se parece a la hucha ni al sobre de efectivo.
@@ -210,185 +234,61 @@
   function setHaptics(on) { hapticsOn = !!on; }
 
   /* ============================================================
-     Toasts
+     El aviso de abajo, con su «Deshacer»
+
+     Uno cada vez: si llega otro, el de antes se va. Apilar tres barras no
+     deja leer ninguna, y la que importa es la última.
      ============================================================ */
 
-  var toastStack = null;
+  var toastStack = null, avisoVivo = null;
+  var SUELTA = "cubic-bezier(.2,.8,.2,1)";
+
+  function mueve(nodo, pasos, ms, curva) {
+    if (!nodo.animate || document.hidden || (window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return null;
+    return nodo.animate(pasos, { duration: ms, easing: curva || SUELTA });
+  }
 
   function toast(message, opts) {
     opts = opts || {};
-    if (!toastStack) toastStack = $(".toast-stack");
+    if (!toastStack) toastStack = $("#toastStack");
     if (!toastStack) return;
+    if (avisoVivo) avisoVivo();
 
-    var node = el("div", { class: "toast", role: "status" });
-    node.innerHTML = (opts.icon ? icon(opts.icon, 17) : "") + "<span>" + esc(message) + "</span>";
-
+    var node = el("div", { "class": "toast", role: "status" }, "<span>" + esc(message) + "</span>");
     if (opts.actionLabel && typeof opts.onAction === "function") {
-      var btn = el("button", {
-        type: "button",
-        style: "margin-left:6px;color:inherit;font-weight:700;text-decoration:underline;pointer-events:auto"
-      }, esc(opts.actionLabel));
-      btn.addEventListener("click", function () {
-        opts.onAction();
-        dismiss();
-      });
+      var btn = el("button", { type: "button" }, esc(opts.actionLabel));
+      btn.addEventListener("click", function () { dismiss(); opts.onAction(); });
       node.appendChild(btn);
-      node.style.pointerEvents = "auto";
     }
-
     toastStack.appendChild(node);
+    mueve(node, [{ opacity: 0, transform: "translateY(60px)" },
+                 { opacity: 1, transform: "none" }], 420, "cubic-bezier(.2,1.2,.3,1)");
 
-    var timer = setTimeout(dismiss, opts.duration || 3200);
+    var timer = setTimeout(dismiss, opts.duration || (opts.actionLabel ? 5000 : 3200));
 
     function dismiss() {
       clearTimeout(timer);
-      if (!node.parentNode) return;
-      node.setAttribute("data-leaving", "true");
-      setTimeout(function () {
-        if (node.parentNode) node.parentNode.removeChild(node);
-      }, 220);
+      if (avisoVivo === dismiss) avisoVivo = null;
+      if (!node.parentNode || node.seVa) return;
+      node.seVa = true;
+      var fuera = function () { if (node.parentNode) node.parentNode.removeChild(node); };
+      var a = mueve(node, [{ opacity: 1, transform: "none" },
+                           { opacity: 0, transform: "translateY(24px)" }], 200);
+      if (a) { node.style.opacity = "0"; a.onfinish = a.oncancel = fuera; } else fuera();
     }
 
+    avisoVivo = dismiss;
     return dismiss;
   }
 
   /* ============================================================
-     Sheet arrastrable — sigue el dedo y cierra por velocidad o
-     por umbral de recorrido, como una hoja modal de iOS
-     ============================================================ */
-
-  /* Las hojas se apilan: del detalle de un movimiento se salta a editarlo,
-     y del formulario de un movimiento a crear una categoría. Para que el
-     botón atrás del móvil cierre la de encima y no las dos, hace falta
-     saber en qué orden se abrieron. */
-  var apiladas = [];
-
-  function hojaDeArriba() {
-    return apiladas.length ? apiladas[apiladas.length - 1] : null;
-  }
-
-  /* Cierra la hoja de encima. Devuelve true si había alguna. */
-  function cerrarHojaDeArriba() {
-    var h = hojaDeArriba();
-    if (!h) return false;
-    h.close();
-    return true;
-  }
-
-  function hayHojaAbierta() { return apiladas.length > 0; }
-
-  function Sheet(rootEl, scrimEl) {
-    this.root = rootEl;
-    this.scrim = scrimEl;
-    this.open = false;
-    this.onClose = null;
-    this._lastFocus = null;
-    this._bind();
-  }
-
-  Sheet.prototype._bind = function () {
-    var self = this;
-    var grabber = $(".sheet__grabber", this.root);
-    var startY = 0, startT = 0, lastY = 0, lastT = 0, height = 0, dragging = false;
-
-    function down(e) {
-      if (!self.open) return;
-      dragging = true;
-      height = self.root.getBoundingClientRect().height;
-      startY = lastY = e.clientY;
-      startT = lastT = performance.now();
-      self.root.setAttribute("data-dragging", "true");
-      grabber.setPointerCapture(e.pointerId);
-    }
-
-    function move(e) {
-      if (!dragging) return;
-      var dy = Math.max(0, e.clientY - startY);
-      /* resistencia al arrastrar hacia arriba */
-      lastY = e.clientY;
-      lastT = performance.now();
-      self.root.style.transform = "translate3d(0," + dy + "px,0)";
-      self.scrim.style.opacity = String(Math.max(0, 1 - dy / height));
-    }
-
-    function up(e) {
-      if (!dragging) return;
-      dragging = false;
-      self.root.removeAttribute("data-dragging");
-      self.root.style.transform = "";
-      self.scrim.style.opacity = "";
-
-      var dy = Math.max(0, e.clientY - startY);
-      var dt = Math.max(1, performance.now() - lastT + 1);
-      var velocity = (e.clientY - lastY) / dt;   /* px por ms */
-
-      if (dy > height * 0.32 || velocity > 0.5) self.close();
-    }
-
-    grabber.addEventListener("pointerdown", down);
-    grabber.addEventListener("pointermove", move);
-    grabber.addEventListener("pointerup", up);
-    grabber.addEventListener("pointercancel", up);
-
-    this.scrim.addEventListener("click", function () { self.close(); });
-
-    this.root.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { e.stopPropagation(); self.close(); }
-      if (e.key === "Tab") self._trapFocus(e);
-    });
-
-    $$("[data-sheet-close]", this.root).forEach(function (b) {
-      b.addEventListener("click", function () { self.close(); });
-    });
-  };
-
-  Sheet.prototype._focusables = function () {
-    return $$('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', this.root)
-      .filter(function (n) { return n.offsetParent !== null && !n.disabled; });
-  };
-
-  Sheet.prototype._trapFocus = function (e) {
-    var list = this._focusables();
-    if (!list.length) return;
-    var first = list[0], last = list[list.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  };
-
-  Sheet.prototype.show = function () {
-    this._lastFocus = document.activeElement;
-    if (apiladas.indexOf(this) < 0) apiladas.push(this);
-    this.open = true;
-    this.root.setAttribute("data-open", "true");
-    this.root.setAttribute("aria-hidden", "false");
-    this.root.removeAttribute("inert");
-    this.scrim.setAttribute("data-open", "true");
-    haptic("light");
-    var list = this._focusables();
-    if (list.length) setTimeout(function () { list[0].focus(); }, 60);
-  };
-
-  Sheet.prototype.close = function () {
-    if (!this.open) return;
-    var i = apiladas.indexOf(this);
-    if (i >= 0) apiladas.splice(i, 1);
-    this.open = false;
-    this.root.setAttribute("data-open", "false");
-    this.root.setAttribute("aria-hidden", "true");
-    this.root.setAttribute("inert", "");
-    this.scrim.setAttribute("data-open", "false");
-    if (this._lastFocus && this._lastFocus.focus) this._lastFocus.focus();
-    if (typeof this.onClose === "function") this.onClose();
-  };
-
-  /* ============================================================
      Teclado del sistema
 
-     Un campo dentro de una hoja modal es el peor sitio para escribir: la
-     hoja está en position:fixed, así que el navegador no siempre acierta a
-     desplazarla, y el campo se queda debajo del teclado.
+     Solo sale para escribir letras: los importes, los días y las horas
+     tienen el suyo propio. Y cuando sale, el campo tiene que verse.
 
-     Tres cosas, y las tres hacen falta:
+     Cuatro cosas, y las cuatro hacen falta:
 
      1. Que el teclado enseñe «Listo» y no «Intro». Con enterkeyhint basta
         en Android; sin él sale una flecha de salto de línea que en un
@@ -398,6 +298,8 @@
      3. Que al enfocar un campo, la hoja se desplace hasta dejarlo a la
         vista. Se hace con un pequeño retraso porque el teclado tarda en
         abrirse y hasta entonces el alto visible todavía es el de antes.
+     4. Que la barra de abajo y el botón de guardar se quiten de en medio:
+        con el teclado puesto queda media pantalla y es para el campo.
      ============================================================ */
 
   var UNA_LINEA = /^(text|search|url|tel|email|number|date|time|password)$/i;
@@ -423,9 +325,17 @@
   /* Se engancha una vez, al arrancar, y vale para todo lo que se pinte
      después: los dos eventos son delegables. */
   function vigilarTeclado() {
+    var app = $("#app"), cierre = null;
+    document.addEventListener("focusout", function () {
+      clearTimeout(cierre);
+      cierre = setTimeout(function () { app.setAttribute("data-teclado", "false"); }, 120);
+    });
     document.addEventListener("focusin", function (e) {
       var el = e.target;
-      if (!el.matches || !el.matches("input, textarea, select")) return;
+      if (!el.matches || !el.matches("input, textarea")) return;
+      clearTimeout(cierre);
+      app.setAttribute("data-teclado", "true");
+      tecladoComodo(document);
       /* Al tocar un campo, Android selecciona el contenido y saca dos
          agarraderas debajo. El cursor al final y sin selección deja como
          mucho la de insertar, que además va oculta por el tema. */
@@ -511,44 +421,6 @@
   }
 
   /* ============================================================
-     Indicador deslizante (tab bar y segmented control)
-     ============================================================ */
-
-  function slideIndicator(container, thumb, activeBtn) {
-    if (!activeBtn || !thumb) return;
-    var cRect = container.getBoundingClientRect();
-    var bRect = activeBtn.getBoundingClientRect();
-    if (!bRect.width) return;
-    thumb.style.width = bRect.width + "px";
-    thumb.style.transform = "translateX(" + (bRect.left - cRect.left) + "px)";
-  }
-
-  /* ============================================================
-     Contador animado — interpola el valor mostrado
-     ============================================================ */
-
-  function countTo(node, to, format, duration) {
-    var reduce = window.matchMedia &&
-                 window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var from = parseFloat(node.getAttribute("data-value")) || 0;
-    node.setAttribute("data-value", String(to));
-
-    if (reduce || from === to) { node.innerHTML = format(to); return; }
-
-    var dur = duration || 620;
-    var t0 = performance.now();
-
-    function frame(now) {
-      var p = Math.min(1, (now - t0) / dur);
-      /* easing de salida, sin rebote sobre cifras */
-      var e = 1 - Math.pow(1 - p, 3);
-      node.innerHTML = format(from + (to - from) * e);
-      if (p < 1) requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  }
-
-  /* ============================================================
      Vista tabla — la gemela accesible de cada gráfico
      ============================================================ */
 
@@ -594,14 +466,9 @@
     $: $, $$: $$, el: el, esc: esc,
     haptic: haptic, setHaptics: setHaptics,
     toast: toast,
-    Sheet: Sheet,
-    cerrarHojaDeArriba: cerrarHojaDeArriba,
     tecladoComodo: tecladoComodo,
     vigilarTeclado: vigilarTeclado,
-    hayHojaAbierta: hayHojaAbierta,
     longPress: longPress,
-    slideIndicator: slideIndicator,
-    countTo: countTo,
     tableView: tableView
   };
 })();

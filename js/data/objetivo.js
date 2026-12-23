@@ -61,7 +61,7 @@
   function gastoDeCuenta(accId, key) {
     var total = 0;
     D.state.transactions.forEach(function (t) {
-      if (t.kind !== "out") return;
+      if (t.kind !== "out" || D.esAjuste(t)) return;
       if (t.accountId !== accId) return;
       if (t.apartadoId) return;
       if (cicloDeMov(t) !== key) return;

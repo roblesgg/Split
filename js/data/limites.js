@@ -1,5 +1,5 @@
 /* ============================================================
-   split — los límites del mes
+   split — los límites
 
    Un límite es un tope CON NOMBRE: cuánto quieres gastar y en qué
    categorías. Puedes tener los que hagan falta — «Gasolina» con 200 € y
@@ -17,8 +17,15 @@
    cuente dos veces, la excluyes del general: es explícito, se ve en su
    ficha y no hay que adivinar ninguna regla de prioridad.
 
+   CADA CUÁNTO SE VACÍA lo dice cada límite: desde un día hasta un año.
+   Los que no dicen nada —todos los de antes— siguen yendo por meses, que
+   es lo que hacían. Lo mismo con las cuentas: sin decir ninguna, todas.
+   Son campos que solo existen cuando se usan (`cada`, `unidad`, `ancla`,
+   `accountIds`), así que un límite viejo se lee igual que siempre.
+
    Lo que NUNCA cuenta:
 
+   - Las correcciones de saldo. Cuadrar una cuenta no es gastar.
    - Los traspasos. Pasar dinero a tu propia hucha no es gastar, y no
      suma en ningún otro total de la app.
    - Lo que sale de un apartado. Ese dinero ya lo habías separado: si
@@ -35,8 +42,6 @@
      así que da igual el orden en que se carguen los scripts. */
   function catExacta() { return D.catExacta.apply(null, arguments); }
   function cicloActual() { return D.cicloActual.apply(null, arguments); }
-  function diasCorridos() { return D.diasCorridos.apply(null, arguments); }
-  function diasDeCiclo() { return D.diasDeCiclo.apply(null, arguments); }
   function normalizeColor() { return D.normalizeColor.apply(null, arguments); }
   function plannedIncome() { return D.plannedIncome.apply(null, arguments); }
   function save() { return D.save.apply(null, arguments); }
@@ -69,6 +74,85 @@
     return Math.max(0, Math.round((+v || 0) * 100) / 100);
   }
 
+  /* ---------- cada cuánto ---------- */
+
+  var UNIDADES = ["dia", "semana", "mes", "ano"];
+  var TOPES = { dia: 365, semana: 52, mes: 12, ano: 1 };
+
+  function unidadDe(l) { return UNIDADES.indexOf(l.unidad) >= 0 ? l.unidad : "mes"; }
+  function cadaDeLimite(l) {
+    return Math.min(TOPES[unidadDe(l)], Math.max(1, parseInt(l.cada, 10) || 1));
+  }
+
+  /* Deja en el límite solo lo que se sale de lo normal: mensual y con
+     todas las cuentas no se escribe. */
+  function ponerPeriodo(l, d) {
+    if (d.unidad !== undefined || d.cada !== undefined) {
+      var u = unidadDe({ unidad: d.unidad !== undefined ? d.unidad : l.unidad });
+      var n = cadaDeLimite({ unidad: u, cada: d.cada !== undefined ? d.cada : l.cada });
+      var cambia = u !== unidadDe(l) || n !== cadaDeLimite(l);
+      if (u === "mes" && n === 1) { delete l.unidad; delete l.cada; delete l.ancla; }
+      else {
+        l.unidad = u; l.cada = n;
+        /* El «cada N» se cuenta desde un punto, y ese punto es ahora. */
+        if (cambia || !l.ancla) l.ancla = D.ymd(new Date());
+      }
+    }
+    if (d.accountIds !== undefined) {
+      if (Array.isArray(d.accountIds) && d.accountIds.length) l.accountIds = d.accountIds.slice();
+      else delete l.accountIds;
+    }
+  }
+
+  function lunesDe(f) {
+    var d = D.parseYmd(f);
+    d.setDate(d.getDate() - D.dowMon(d));
+    return D.ymd(d);
+  }
+  function sumaDias(f, n) {
+    var d = D.parseYmd(f);
+    d.setDate(d.getDate() + n);
+    return D.ymd(d);
+  }
+  function mesesEntre(a, b) {
+    return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
+  }
+
+  /* El trozo de calendario que le toca ahora. Por meses y años se cuenta
+     en meses de la app —que pueden empezar el 25—, y entonces manda el mes
+     para el que cuenta cada gasto; por días y semanas manda su fecha. */
+  function tramoDe(l, key) {
+    var u = unidadDe(l), n = cadaDeLimite(l), hoy = D.ymd(new Date());
+    if (u === "dia" || u === "semana") {
+      var paso = u === "dia" ? n : n * 7;
+      var cero = l.ancla || hoy;
+      if (u === "semana") cero = lunesDe(cero);
+      var k = Math.floor(D.diasEntre(cero, hoy) / paso);
+      var desde = sumaDias(cero, k * paso);
+      return { desde: desde, hasta: sumaDias(desde, paso - 1), ciclos: null };
+    }
+    key = key || cicloActual();
+    var primero = key, cuantos = n;
+    if (u === "ano") { primero = key.slice(0, 4) + "-01"; cuantos = 12; }
+    else if (n > 1) {
+      var c0 = D.ciclo(l.ancla || hoy);
+      primero = D.addMonths(c0, Math.floor(mesesEntre(c0, key) / n) * n);
+    }
+    var ciclos = [];
+    for (var i = 0; i < cuantos; i++) ciclos.push(D.addMonths(primero, i));
+    return { desde: D.rangoDeCiclo(primero).desde,
+             hasta: D.rangoDeCiclo(ciclos[ciclos.length - 1]).hasta, ciclos: ciclos };
+  }
+
+  var NOMBRES = { dia: ["día", "días"], semana: ["semana", "semanas"],
+                  mes: ["mes", "meses"], ano: ["año", "años"] };
+
+  /* «cada mes», «cada 2 semanas». */
+  function textoPeriodo(l) {
+    var n = cadaDeLimite(l), p = NOMBRES[unidadDe(l)];
+    return n === 1 ? "cada " + p[0] : "cada " + n + " " + p[1];
+  }
+
   function addLimite(data) {
     if (!Array.isArray(D.state.limites)) D.state.limites = [];
     var lim = {
@@ -81,6 +165,7 @@
       ambito: normalizarAmbito(data.ambito),
       categoryIds: Array.isArray(data.categoryIds) ? data.categoryIds.slice() : []
     };
+    ponerPeriodo(lim, data);
     D.state.limites.push(lim);
     save();
     return lim;
@@ -96,6 +181,7 @@
     if (patch.importe != null) lim.importe = importeValido(patch.importe);
     if (patch.ambito != null) lim.ambito = normalizarAmbito(patch.ambito);
     if (patch.categoryIds) lim.categoryIds = patch.categoryIds.slice();
+    ponerPeriodo(lim, patch);
     save();
     return lim;
   }
@@ -142,16 +228,25 @@
     return true;
   }
 
-  /* Lo gastado contra un límite en un ciclo. txDeCiclo ya deja fuera lo
-     que no es de este mes; aquí se quitan los traspasos, lo que sale de
-     un apartado y lo que no entra en su ámbito. */
+  /* Si un gasto concreto cuenta en este límite: que sea un gasto, que no
+     salga de un apartado, que su categoría entre y que su cuenta también. */
+  function cuentaEn(lim, t) {
+    if (t.kind !== "out" || t.apartadoId || D.esAjuste(t)) return false;
+    if (Array.isArray(lim.accountIds) && lim.accountIds.length &&
+        lim.accountIds.indexOf(t.accountId) < 0) return false;
+    return afectaA(lim, t.categoryId);
+  }
+
+  function enTramo(t, tr) {
+    if (tr.ciclos) return tr.ciclos.indexOf(D.cicloDeMov(t)) >= 0;
+    return t.date >= tr.desde && t.date <= tr.hasta;
+  }
+
+  /* Lo gastado contra un límite en su periodo. */
   function gastoDeLimite(lim, key) {
-    var total = 0;
-    txDeCiclo(key || cicloActual()).forEach(function (t) {
-      if (t.kind !== "out") return;
-      if (t.apartadoId) return;
-      if (!afectaA(lim, t.categoryId)) return;
-      total += t.amount;
+    var tr = tramoDe(lim, key), total = 0;
+    D.state.transactions.forEach(function (t) {
+      if (cuentaEn(lim, t) && enTramo(t, tr)) total += t.amount;
     });
     return Math.round(total * 100) / 100;
   }
@@ -169,8 +264,9 @@
     var pasado = ratio > 1;
     var cerca = !pasado && ratio >= CERCA;
 
-    var dias = diasDeCiclo(key);
-    var corridos = diasCorridos(key);
+    var tr = tramoDe(lim, key), hoy = D.ymd(new Date());
+    var dias = D.diasEntre(tr.desde, tr.hasta) + 1;
+    var corridos = hoy < tr.desde ? 0 : hoy > tr.hasta ? dias : D.diasEntre(tr.desde, hoy) + 1;
     /* El día en curso cuenta: si hoy es el 28 de 31, te quedan 4 días
        para gastar —hoy incluido—, no 3. */
     var paraGastar = Math.max(1, dias - corridos + 1);
@@ -189,6 +285,12 @@
          sin ella —«solo gasolina» necesita saber cuál— y el estado es lo
          único que llega a la pantalla. */
       categoryIds: (lim.categoryIds || []).slice(),
+      accountIds: (lim.accountIds || []).slice(),
+      unidad: unidadDe(lim),
+      cada: cadaDeLimite(lim),
+      periodo: textoPeriodo(lim),
+      desde: tr.desde,
+      hasta: tr.hasta,
       limite: importe,
       gastado: gastado,
       queda: queda,
@@ -251,7 +353,7 @@
     var conTope = 0, sinTope = 0;
 
     txDeCiclo(key).forEach(function (t) {
-      if (t.kind !== "out" || t.apartadoId) return;
+      if (t.kind !== "out" || t.apartadoId || D.esAjuste(t)) return;
       if (tieneTope(t.categoryId)) conTope += t.amount;
       else sinTope += t.amount;
     });
@@ -314,6 +416,9 @@
 
   /* --- lo que se lleva el espacio común --- */
   D.AMBITOS_LIMITE = AMBITOS;
+  D.TOPES_LIMITE = TOPES;
+  D.cuentaEnLimite = cuentaEn;
+  D.textoPeriodoLimite = textoPeriodo;
   D.addLimite = addLimite;
   D.afectaA = afectaA;
   D.deleteLimite = deleteLimite;

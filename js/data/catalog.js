@@ -62,6 +62,11 @@
     return ICON_POR_ID[cat.id] || "box";
   }
 
+  /* Corregir un saldo no es gastar ni ingresar: es arreglar la cuenta. El
+     apunte se ve en la lista y mueve el saldo, pero si sumara en los
+     totales, un mes en el que cuadras el banco parecería un mes ruinoso. */
+  function esAjuste(t) { return t.categoryId === "ajuste" || t.categoryId === "ajusteIn"; }
+
   /* Índice por id, rehecho solo cuando cambian las categorías: se consulta
      en bucles de render y reconstruirlo en cada lectura se nota. */
   var catIndex = null;
@@ -148,6 +153,7 @@
   D.categoriasMadre = categoriasMadre;
   D.categories = categories;
   D.categoriesOf = categoriesOf;
+  D.esAjuste = esAjuste;
   D.esHija = esHija;
   D.hijasDe = hijasDe;
   D.invalidateCats = invalidateCats;

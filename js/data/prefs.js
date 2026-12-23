@@ -26,10 +26,19 @@
     applyTheme(t);
   }
 
+  /* En automático manda el móvil. El CSS no tiene que saber de dónde sale
+     la decisión: lee `data-tema`, que siempre viene ya resuelto. */
+  function temaOscuro(t) {
+    t = t || getTheme();
+    if (t !== "auto") return t === "dark";
+    return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+
   function applyTheme(t) {
     var root = document.documentElement;
     if (t === "auto") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", t);
+    root.setAttribute("data-tema", temaOscuro(t) ? "oscuro" : "claro");
   }
 
   /* ---------- juego de emojis ----------
@@ -173,4 +182,5 @@
   D.inspeccionarJson = inspeccionarJson;
   D.setEmojiSet = setEmojiSet;
   D.setTheme = setTheme;
+  D.temaOscuro = temaOscuro;
 })();

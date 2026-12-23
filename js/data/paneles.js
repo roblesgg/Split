@@ -98,7 +98,7 @@
      Resumen en blanco: se cae a la primera que haya. */
 
   function cuentaDelPanel() {
-    var cuentas = D.state.accounts || [];
+    var cuentas = (D.state.accounts || []).filter(function (a) { return !a.archivada; });
     var id = D.state.panelActivo;
     if (id && cuentas.some(function (a) { return a.id === id; })) return id;
     return cuentas.length ? cuentas[0].id : null;

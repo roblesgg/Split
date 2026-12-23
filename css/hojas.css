@@ -1,0 +1,182 @@
+/* ============================================================
+   split — lo que sale por encima
+
+   Las hojas que suben desde abajo —importe, día, hora, preguntas—, el
+   aviso con su «Deshacer», la pantalla de bloqueo y la guía del primer
+   día. Todo dibujado aquí: ninguna ventana del sistema.
+   ============================================================ */
+
+.capas { position: absolute; inset: 0; pointer-events: none; }
+.capas > * { pointer-events: auto; }
+
+.velo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: var(--velo);
+  transition: none;
+}
+.velo:active { transform: none; }
+
+.hoja {
+  position: absolute;
+  left: 8px; right: 8px;
+  bottom: calc(8px + var(--sab) * 0.6);
+  max-width: 480px;
+  max-height: calc(100% - var(--sat) - 40px);
+  margin: 0 auto;
+  padding: 0 14px 14px;
+  border-radius: 44px;
+  display: flex;
+  flex-direction: column;
+  background: var(--hoja);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+  border: 1px solid var(--borde);
+  box-shadow: inset 0 1.5px 1px var(--brillo), 0 -10px 60px rgba(0, 0, 0, 0.28);
+  touch-action: none;
+}
+.hoja__asa { flex: none; display: grid; place-items: center; height: 29px; cursor: grab; }
+.hoja__asa::before { content: ""; width: 44px; height: 5px; border-radius: 3px; background: var(--apagado); }
+.hoja__c {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  border-radius: 30px;
+}
+.hoja__c::-webkit-scrollbar { display: none; }
+.hoja__t { text-align: center; font-size: 20px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; padding: 2px 10px 0; }
+.hoja__s { text-align: center; font-size: 16px; line-height: 1.45; color: var(--suave); padding: 6px 12px 0; }
+.hoja .cta, .hoja .dos { margin-top: 12px; }
+.hoja .panel { box-shadow: none; }
+
+@media (min-width: 700px) {
+  .hoja { left: 128px; bottom: 28px; }
+}
+
+/* ---------- calendario ---------- */
+
+.mes { display: flex; align-items: center; padding: 0 2px 6px 10px; }
+.mes b { flex: 1; font-size: 20px; letter-spacing: -0.025em; }
+.mes button { width: 46px; height: 46px; border-radius: 23px; display: grid; place-items: center; }
+.semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 13.5px; color: var(--suave); }
+.dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 46px; min-height: 276px; margin-top: 6px; }
+.dia { height: 46px; border-radius: 23px; font-size: 17.5px; font-weight: 600; text-align: center; }
+.dia[data-hoy="true"] { background: var(--insignia); }
+.dia[aria-pressed="true"] { background: var(--cta); color: var(--cta-t); }
+.dia:disabled { opacity: 1; color: var(--tenue); }
+
+/* ---------- ruedas de la hora ---------- */
+
+.ruedas { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.ruedas::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 50%;
+  height: 58px;
+  margin-top: -29px;
+  border-radius: 29px;
+  background: var(--ficha);
+}
+.rueda {
+  position: relative;
+  height: 280px;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(transparent, #000 34%, #000 66%, transparent);
+  mask-image: linear-gradient(transparent, #000 34%, #000 66%, transparent);
+}
+.rueda::-webkit-scrollbar { display: none; }
+.rueda::before, .rueda::after { content: ""; display: block; height: 112px; }
+.rueda button {
+  display: block;
+  width: 100%;
+  height: 56px;
+  scroll-snap-align: center;
+  text-align: center;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--suave);
+  transition: font-size 0.2s var(--suelta), color 0.2s;
+}
+.rueda button[aria-pressed="true"] { font-size: 38px; font-weight: 700; color: var(--tinta); }
+
+/* ---------- lista para elegir ---------- */
+
+.opcion { width: 100%; min-height: 60px; padding: 8px 6px; display: flex; align-items: center; gap: 13px; text-align: left; }
+.opcion + .opcion { border-top: 1px solid var(--linea); }
+
+/* ---------- aviso con deshacer ---------- */
+
+.toast-stack {
+  position: absolute;
+  left: var(--lado); right: var(--lado);
+  bottom: calc(var(--sab) + 26px);
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  transition: bottom 0.36s var(--suelta);
+}
+.app[data-barra="true"] .toast-stack { bottom: calc(var(--sab) + 102px); }
+.app[data-pie="true"] .toast-stack { bottom: calc(var(--sab) + 96px); }
+.app[data-hoja="true"] .toast-stack { bottom: auto; top: calc(var(--sat) + 14px); }
+@media (min-width: 700px) {
+  .toast-stack, .app[data-barra] .toast-stack { left: 156px; bottom: 32px; }
+}
+
+.toast {
+  min-height: 58px;
+  border-radius: 29px;
+  padding: 8px 10px 8px 22px;
+  background: var(--cta);
+  color: var(--cta-t);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 14px 30px var(--sombra);
+  pointer-events: auto;
+}
+.toast span { flex: 1; min-width: 0; }
+.toast button { min-height: 46px; padding: 0 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- bloqueo ---------- */
+
+.cerrojo { position: absolute; inset: 0; background: var(--pared); display: flex; flex-direction: column; align-items: center; padding: calc(var(--sat) + 64px) 16px calc(var(--sab) + 24px); }
+.cerrojo > * { max-width: 420px; }
+.cerrojo h1 { font-size: 34px; letter-spacing: -0.045em; }
+.cerrojo__p { font-size: 17px; color: var(--suave); margin-top: 8px; text-align: center; min-height: 24px; }
+.cerrojo__puntos { display: flex; gap: 18px; margin-top: 34px; }
+.cerrojo__puntos i { width: 18px; height: 18px; border-radius: 9px; background: var(--pista); transition: background-color 0.2s, transform 0.3s var(--rebota); }
+.cerrojo__puntos i[data-on="true"] { background: var(--cta); transform: scale(1.08); }
+.cerrojo__huella { margin-top: 40px; width: 104px; height: 104px; border-radius: 52px; display: grid; place-items: center; }
+.cerrojo__pie { width: 100%; margin-top: auto; }
+.cerrojo .tecla { --tecla: 64px; }
+@media (max-height: 700px) {
+  .cerrojo { padding-top: calc(var(--sat) + 28px); }
+  .cerrojo .tecla { --tecla: 52px; }
+  .cerrojo__huella { margin-top: 22px; width: 84px; height: 84px; }
+}
+
+/* ---------- guía del primer día ---------- */
+
+.guia { position: absolute; inset: 0; background: var(--pared); overflow-y: auto; scrollbar-width: none; }
+.guia__d { max-width: 560px; min-height: 100%; margin: 0 auto; padding: calc(var(--sat) + 14px) 16px calc(var(--sab) + 24px); display: flex; flex-direction: column; }
+.guia__puntos { display: flex; gap: 8px; flex: 1; padding-left: 8px; }
+.guia__puntos i { width: 8px; height: 8px; border-radius: 4px; background: var(--pista); transition: width 0.36s var(--suelta), background-color 0.3s; }
+.guia__puntos i[data-on="true"] { width: 26px; background: var(--cta); }
+.guia h1 { font-size: 32px; line-height: 1.12; letter-spacing: -0.04em; margin: 20px 6px 0; }
+.guia__p { font-size: 17px; line-height: 1.45; color: var(--suave); margin: 10px 6px 6px; }
+.guia__pie { margin-top: auto; padding-top: 24px; display: flex; gap: 8px; }
+.guia__pie .red { width: 62px; height: 62px; border-radius: 31px; }

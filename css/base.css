@@ -1,558 +1,324 @@
 /* ============================================================
-   split — reset, carcasa responsive y navegación
-   Móvil (<900px): columna única + barra inferior flotante
-   Escritorio (>=900px): barra lateral fija + rejilla de columnas
+   split — base y armazón
+
+   Lo que hay antes de ninguna pantalla: el reinicio, la letra, el marco
+   en el que se apilan las pantallas y la barra de navegación.
    ============================================================ */
 
-*,
-*::before,
-*::after { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
 
-html, body { height: 100%; }
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 
 body {
-  margin: 0;
   font-family: var(--font);
-  background: var(--page);
-  background-image: var(--page-grad);
-  background-attachment: fixed;
-  color: var(--text-primary);
-  font-size: var(--t-body);
-  line-height: 1.45;
-  letter-spacing: -0.014em;
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta);
+  background: var(--pared);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overscroll-behavior-y: none;
-}
-
-h1, h2, h3, h4, p, figure, ul, ol { margin: 0; padding: 0; }
-ul, ol { list-style: none; }
-
-/* Una app no es una página web: al mantener pulsado nada debe teñirse de
-   azul, ni salir los agarraderos de selección, ni la lupa, ni el menú de
-   copiar. Se apaga en TODO —de ahí el selector universal, que no deja
-   fuera ni lo que se pinte más tarde— y solo los campos donde de verdad
-   se escribe recuperan el comportamiento de texto.
-
-   Va en html y en body además de en *, porque el arrastre puede empezar
-   en el fondo de la página, fuera de cualquier elemento. */
-*, *::before, *::after,
-html, body {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Esto es una app, no una página: mantener pulsado no selecciona. Los
+     campos de escribir lo recuperan más abajo. */
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-  -webkit-user-drag: none;
 }
 
-/* Lo único seleccionable: donde se escribe. Sin esto no se puede ni
-   colocar el cursor para corregir una cifra. */
-input, textarea, [contenteditable="true"] {
-  -webkit-user-select: text;
-  -moz-user-select: text;
-  -ms-user-select: text;
-  user-select: text;
-  -webkit-touch-callout: default;
-}
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+h1, h2, h3 { font-size: inherit; font-weight: 700; }
+ul { list-style: none; }
+img, svg { display: block; }
 
-/* Las imágenes tampoco: mantener pulsada una foto adjunta abría el menú
-   de guardar imagen del sistema. */
-img { -webkit-user-drag: none; -webkit-touch-callout: none; pointer-events: none; }
+button, input, textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
 
 button {
-  font: inherit;
-  color: inherit;
+  margin: 0;
+  padding: 0;
   border: 0;
   background: none;
+  text-align: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
 }
 
-input, select, textarea {
-  font: inherit;
-  color: inherit;
+a { color: inherit; -webkit-tap-highlight-color: transparent; }
+
+input, textarea {
   border: 0;
-  background: none;
-  -webkit-tap-highlight-color: transparent;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  outline: none;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
-input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-input[type="number"] { -moz-appearance: textfield; }
+input::placeholder, textarea::placeholder { color: var(--suave); opacity: 0.8; }
 
-svg { display: block; }
+/* El cursor de escribir va en la tinta de la app y no en el azul del
+   sistema, que es lo primero que delataba un control prestado. */
+input, textarea { caret-color: var(--tinta); }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: var(--r-xs);
+/* Todo lo que se pulsa se hunde un poco y vuelve. */
+button, .pulsa {
+  transition: transform 0.24s var(--suelta), background-color 0.28s, color 0.28s, opacity 0.28s;
 }
+button:active, .pulsa:active { transform: scale(0.955); }
+.ancho:active { transform: scale(0.985); }
+button:disabled { opacity: 0.42; cursor: default; }
+button:disabled:active { transform: none; }
 
-::selection { background: var(--accent-wash); color: var(--text-primary); }
+:focus { outline: none; }
+:focus-visible { outline: 2.5px solid var(--enlace); outline-offset: 2px; }
+input:focus-visible, textarea:focus-visible { outline: none; }
 
-/* En el móvil no se pinta barra de scroll. Y no es solo por estética: en
-   cuanto se le da estilo, deja de flotar por encima y pasa a ocupar sitio
-   en la maquetación. Esos 10px se comían el borde derecho y dejaban la
-   columna centrada 5px escorada a la izquierda. */
-.scroll-area {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.scroll-area::-webkit-scrollbar { width: 0; height: 0; display: none; }
-
-/* ---------- utilidades ---------- */
-
-.visually-hidden {
-  position: absolute;
+.visually-hidden, .oculto {
+  position: absolute !important;
   width: 1px; height: 1px;
-  margin: -1px; padding: 0;
+  margin: -1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
-  border: 0;
-}
-
-.tnum { font-variant-numeric: tabular-nums; }
-
-.eyebrow {
-  font-size: var(--eyebrow-size);
-  font-weight: var(--w-semi);
-  letter-spacing: var(--eyebrow-track);
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 /* ============================================================
-   Carcasa
+   El marco y las pantallas
+
+   Cada pantalla es una lámina entera con su propio desplazamiento: así
+   al volver está donde la dejaste, y la de encima puede crecer por
+   delante de la de debajo.
    ============================================================ */
 
-.app {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100dvh;
+.app { position: fixed; inset: 0; overflow: hidden; background: var(--pared); }
+
+.marco { position: absolute; inset: 0; }
+
+.pant {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  isolation: isolate;
+  background: var(--pared);
+  will-change: transform, opacity;
 }
 
-.frame {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
+.pant[data-tapada="true"] { visibility: hidden; }
 
-.sidebar { display: none; }
-
-/* ---------- cabecera ---------- */
-
-.topbar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4) var(--sp-2);
-  background: transparent;
-}
-
-.topbar__titles { flex: 1; min-width: 0; text-align: left; }
-
-.topbar__title {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: var(--w-bold);
-  letter-spacing: -0.045em;
-  line-height: 1.15;
-}
-
-/* En Resumen la cabecera se apaga: el contenido manda, como en las
-   referencias. Queda solo el acceso a Ajustes. */
-.topbar[data-bare="true"] .topbar__title {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.icon-btn--quiet,
-.icon-btn--ghost {
-  background: transparent;
-  box-shadow: none;
-}
-
-.icon-btn--quiet:hover,
-.icon-btn--ghost:hover { background: var(--surface-2); }
-
-/* botón de icono */
-.icon-btn {
-  display: grid;
-  place-items: center;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  border-radius: var(--r-full);
-  background: var(--surface-1);
-  color: var(--text-secondary);
-  border: none;
-  box-shadow: none;
-  transition: background var(--dur-fast) var(--ease-out),
-              color var(--dur-fast) var(--ease-out);
-}
-
-.icon-btn:hover { color: var(--text-primary); background: var(--surface-2); }
-.icon-btn:active { background: var(--surface-3); }
-.icon-btn:disabled { opacity: 0.35; pointer-events: none; }
-
-/* ---------- área de scroll ---------- */
-
-.viewport {
-  flex: 1;
-  min-height: 0;
-  position: relative;
-  overflow: hidden;
-}
-
-.scroll-area {
-  height: 100%;
+.pant__corre {
+  position: absolute;
+  inset: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  /* márgenes laterales tipo app de banca: aire, pero el contenido
-     llega casi de borde a borde */
-  padding: var(--sp-1) var(--sp-4);
-  padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--sp-8));
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.pant__corre::-webkit-scrollbar { display: none; }
+
+.pant__d {
+  min-height: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: calc(var(--sat) + 12px) var(--lado) calc(var(--sab) + 40px);
 }
 
-.scroll-inner {
-  width: 100%;
-  max-width: var(--shell-max);
-  margin-inline: auto;
-}
+.pant[data-barra="true"] .pant__d { padding-bottom: calc(var(--sab) + 122px); }
+.pant[data-pie="true"] .pant__d { padding-bottom: calc(var(--sab) + 116px); }
 
-.view { display: none; }
-.view[data-active="true"] {
-  display: block;
-  animation: view-in var(--dur-base) var(--ease-out) both;
+/* Lo que se desplaza pasa por debajo del reloj sin chocar con él. */
+.pant__techo {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: calc(var(--sat) + 14px);
+  background: linear-gradient(var(--pared-alta) 0%, var(--pared-alta) 34%, var(--pared-alta-0) 100%);
+  opacity: 0;
+  transition: opacity 0.24s;
+  pointer-events: none;
 }
+.pant[data-bajada="true"] .pant__techo { opacity: 1; }
 
-@keyframes view-in {
-  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.995); }
-  to   { opacity: 1; transform: none; }
+/* El pie fijo de un formulario: el botón que manda, siempre a la vista. */
+.pie {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 26px var(--lado) calc(var(--sab) + 18px);
+  background: linear-gradient(var(--pared-lisa-0) 0%, var(--pared-lisa) 46%);
+  pointer-events: none;
 }
-
-/* Quien pide menos movimiento en el sistema no debería tragarse ninguno de
-   estos adornos: quedan los cambios de estado, sin desplazamientos. */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-.stagger > * {
-  animation: rise-in var(--dur-slow) var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 42ms);
-}
-
-@keyframes rise-in {
-  from { opacity: 0; transform: translate3d(0, 10px, 0); }
-  to   { opacity: 1; transform: none; }
-}
+.pie > * { pointer-events: auto; max-width: 588px; margin-left: auto; margin-right: auto; }
 
 /* ============================================================
-   Rejilla de contenido
+   La barra
    ============================================================ */
 
-.dash {
-  display: grid;
-  gap: var(--sp-5);
-  align-items: start;
+.barra-fondo {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: calc(var(--sab) + 112px);
+  background: linear-gradient(var(--pared-lisa-0) 0%, var(--pared-lisa) 42%);
+  pointer-events: none;
+  transition: opacity 0.3s;
 }
 
-/* La separación entre tarjetas es lo que más se nota: con poco aire
-   todo parece un bloque, y con aire cada cosa se lee sola. */
-.dash__col {
+.barra {
+  position: absolute;
+  left: var(--lado); right: var(--lado);
+  bottom: calc(var(--sab) + 14px);
+  max-width: 560px;
+  margin: 0 auto;
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-7);
-  min-width: 0;
+  gap: 8px;
+  transition: transform 0.42s var(--suelta), opacity 0.3s;
 }
 
-.single { max-width: none; }
-
-/* ============================================================
-   Barra inferior (solo móvil): flotante y elevada
-   ============================================================ */
-
-/* Flota sobre el contenido en vez de apoyarse en una franja opaca de ancho
-   completo, cuyo borde superior se recortaba contra lo que hubiera detrás.
-   El hueco ya lo reserva el padding de .scroll-area, así que no tapa nada. */
-.tabbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 40;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  align-items: center;
-  height: calc(var(--tabbar-h) + var(--safe-b));
-  /* Las columnas se reparten DENTRO del carril, no en todo el ancho
-     de la pantalla. Sin esto los iconos de los extremos caían sobre la
-     curva de la pastilla y se veían pegados al borde. */
-  padding-inline: calc(var(--sp-4) + var(--sp-3));
-  padding-bottom: var(--safe-b);
-  background: transparent;
-  /* los huecos a los lados del carril no deben tragarse los toques */
-  pointer-events: none;
-}
-
-/* Desvanecido por encima: el contenido se apaga antes de llegar al carril,
-   en vez de cortarse con un filo. */
-.tabbar::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: calc(100% + 32px);
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(to bottom,
-              transparent 0%,
-              color-mix(in srgb, var(--page) 82%, transparent) 42%,
-              var(--page) 78%);
-}
-
-.tabbar::before {
-  content: "";
-  position: absolute;
-  left: var(--sp-4);
-  right: var(--sp-4);
-  top: 4px;
-  bottom: calc(var(--safe-b) + 8px);
-  border-radius: var(--r-full);
-  background: var(--surface-nav);
-  border: 1px solid var(--hairline);
-  box-shadow: var(--lift-md);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  pointer-events: auto;
-}
-
-.tabbar__pill { display: none; }
-
-.tab {
+.barra__nav {
   position: relative;
-  z-index: 1;
-  pointer-events: auto;
+  flex: 1;
+  min-width: 0;
+  height: var(--barra-alto);
+  border-radius: 37px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.98fr) minmax(0, 1.36fr) minmax(0, 1.02fr) minmax(0, 1.10fr);
+  background: var(--cristal-barra);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+  border: 1px solid var(--borde);
+  box-shadow: inset 0 1.5px 1px var(--brillo), inset 0 -1px 1px var(--borde), 0 14px 34px var(--sombra);
+}
+
+/* La marca de dónde estás se desliza de un sitio a otro. */
+.barra__marca {
+  position: absolute;
+  top: 6px; left: 0;
+  height: 60px;
+  border-radius: 30px;
+  background: var(--puesto);
+  transition: transform 0.42s var(--suelta), width 0.42s var(--suelta), opacity 0.24s;
+}
+
+.barra__boton {
+  position: relative;
+  height: 60px;
+  border-radius: 30px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
-  color: var(--text-muted);
-  transition: color var(--dur-fast) var(--ease-out);
+  gap: 4px;
+  font-size: 11.5px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
+.barra__boton[aria-current="page"] { font-weight: 700; }
 
-/* Sin etiquetas: el icono manda; el nombre va en aria-label. */
-.tab[data-view] { padding-bottom: 11px; }
-
-.tab[aria-selected="true"] { color: var(--accent); }
-
-/* el icono acompaña al toque y se asienta al quedar elegido */
-.tab .tab__icon {
-  transition: transform var(--dur-base) var(--ease-ios),
-              color var(--dur-fast) var(--ease-out);
-}
-
-.tab:active .tab__icon { transform: scale(0.86); }
-.tab[aria-selected="true"] .tab__icon { transform: translateY(-1px) scale(1.04); }
-
-/* Punto de acento de la pestaña activa */
-.tab[data-view]::after {
-  content: "";
-  position: absolute;
-  bottom: 15px;
-  width: 5px;
-  height: 5px;
-  border-radius: var(--r-full);
-  background: var(--accent);
-  opacity: 0;
-  transform: scale(0.4);
-  transition: opacity var(--dur-base) var(--ease-out),
-              transform var(--dur-base) var(--ease-out);
-}
-
-.tab[aria-selected="true"]::after { opacity: 1; transform: none; }
-
-/* botón central: sobresale del carril */
-.tab--add {
-  overflow: visible;
-}
-
-.tab--add .fab {
+.barra__mas {
+  flex: none;
+  width: var(--barra-alto);
+  height: var(--barra-alto);
+  border-radius: 37px;
+  background: var(--cta);
+  color: var(--cta-t);
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 14px;
-  border-radius: var(--r-full);
-  background: var(--accent-grad);
-  color: var(--btn-ink);
-  box-shadow: var(--glow-accent);
-  transition: transform var(--dur-fast) var(--ease-out),
-              opacity var(--dur-fast) var(--ease-out);
+  box-shadow: 0 12px 26px var(--sombra);
 }
 
-.tab--add:hover .fab { transform: translateY(-1px); }
-.tab--add:active .fab { transform: scale(0.94); opacity: 0.9; }
+.app[data-barra="false"] .barra { transform: translateY(140px); opacity: 0; pointer-events: none; }
+.app[data-barra="false"] .barra-fondo { opacity: 0; }
+
+@media (max-width: 359px) {
+  :root { --lado: 12px; --barra-alto: 66px; }
+  .barra__boton { height: 52px; }
+  .barra__boton span { display: none; }
+  .barra__marca { height: 52px; }
+  .barra__nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Con el teclado del móvil abierto la barra solo estorba. */
+.app[data-teclado="true"] .barra, .app[data-teclado="true"] .barra-fondo { visibility: hidden; }
 
 /* ============================================================
-   ESCRITORIO — a partir de 900px
+   Tablet y escritorio: la barra se va al lado
    ============================================================ */
 
-@media (min-width: 900px) {
+@media (min-width: 700px) {
+  :root { --lado: 28px; }
 
-  .app { flex-direction: row; }
-  .tabbar { display: none; }
+  .marco { left: 128px; background: none; }
+  .pant { background: none; }
+  .app[data-barra] .barra { transform: none; opacity: 1; pointer-events: auto; }
+  .barra-fondo { display: none; }
 
-  /* Con ratón sí se espera ver por dónde va el scroll. El hueco se reserva
-     a ambos lados para que la columna siga centrada. */
-  .scroll-area {
-    scrollbar-width: thin;
-    scrollbar-color: var(--hairline-strong) transparent;
-    scrollbar-gutter: stable both-edges;
+  .barra {
+    left: 24px; right: auto; top: calc(var(--sat) + 28px); bottom: 28px;
+    width: 96px;
+    margin: 0;
+    flex-direction: column;
   }
-
-  .scroll-area::-webkit-scrollbar { width: 10px; height: 10px; display: block; }
-  .scroll-area::-webkit-scrollbar-track { background: transparent; }
-  .scroll-area::-webkit-scrollbar-thumb {
-    background: var(--hairline-strong);
-    border: 3px solid var(--page);
-    border-radius: var(--r-full);
-  }
-
-  .sidebar {
+  .barra__mas { order: -1; align-self: center; }
+  .barra__nav {
     flex: none;
-    display: flex;
-    flex-direction: column;
-    width: var(--sidebar-w);
-    height: 100%;
-    padding: var(--sp-5) var(--sp-4);
-    background: var(--page);
-    border-right: 1px solid var(--hairline);
+    height: auto;
+    border-radius: 48px;
+    padding: 9px;
+    grid-template-columns: 1fr;
+    grid-auto-rows: 78px;
+    gap: 6px;
   }
+  .barra__marca { height: 78px; border-radius: 39px; top: 0; }
+  .barra__boton { height: 78px; font-size: 12px; }
 
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    padding: 0 var(--sp-2) var(--sp-6);
+  .pant__d { padding-top: calc(var(--sat) + 28px); padding-bottom: 48px; }
+  .pant[data-barra="true"] .pant__d { padding-bottom: 48px; }
+  .pant[data-ancha="true"] .pant__d { max-width: 1240px; }
+  .pie { background: none; }
+}
+
+/* Sin fondo propio, una lámina dejaría ver la de debajo mientras entra. */
+@media (min-width: 700px) {
+  .pant::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 -128px;
+    background: var(--pared);
+    z-index: -1;
   }
-
-  .brand__mark {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--r-full);
-    background: var(--btn-grad);
-    color: var(--btn-ink);
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-weight: var(--w-bold);
-    letter-spacing: -0.06em;
-    box-shadow: none;
-  }
-
-  .brand__name {
-    font-family: var(--font-display);
-    font-size: 20px;
-    font-weight: var(--w-bold);
-    letter-spacing: -0.05em;
-  }
-
-  .sidenav { display: flex; flex-direction: column; gap: var(--sp-2); }
-
-  .navitem {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    height: 46px;
-    padding: 0 var(--sp-4);
-    border-radius: var(--r-sm);
-    font-size: 14.5px;
-    font-weight: var(--w-medium);
-    letter-spacing: -0.018em;
-    color: var(--text-secondary);
-    text-align: left;
-    transition: box-shadow var(--dur-fast) var(--ease-out),
-                color var(--dur-fast) var(--ease-out);
-  }
-
-  .navitem:hover { color: var(--text-primary); }
-
-  /* la sección activa */
-  .navitem[aria-selected="true"] {
-    background: var(--surface-1);
-    color: var(--text-primary);
-    font-weight: var(--w-semi);
-    box-shadow: none;
-  }
-
-  .navitem__icon { flex: none; }
-
-  .sidebar__add { margin-top: var(--sp-5); height: 50px; font-size: 14.5px; }
-  .sidebar__spacer { flex: 1; }
-
-  .sidebar__foot {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding-top: var(--sp-4);
-  }
-
-  .topbar {
-    height: var(--topbar-h);
-    padding: 0 var(--sp-6);
-  }
-
-  .topbar__title { margin-top: 0; font-size: 24px; }
-  .topbar[data-bare="true"] .topbar__title { opacity: 1; }
-
-  .scroll-area { padding: var(--sp-4) var(--sp-6) var(--sp-8); }
-  .scroll-inner { max-width: var(--content-max); }
-
-  .dash { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-  .single { max-width: 920px; }
+  .pant { isolation: isolate; overflow: visible; }
 }
 
 /* ============================================================
-   PANTALLA ANCHA — a partir de 1320px
+   Movimiento
    ============================================================ */
 
-@media (min-width: 1320px) {
-  .dash { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--sp-6); }
-  .scroll-area { padding-inline: var(--sp-8); }
-}
+.pant[data-entra="true"] .cae > * { animation: sube 0.5s var(--suelta) backwards; }
+.pant[data-entra="true"] .cae > *:nth-child(2) { animation-delay: 0.04s; }
+.pant[data-entra="true"] .cae > *:nth-child(3) { animation-delay: 0.08s; }
+.pant[data-entra="true"] .cae > *:nth-child(4) { animation-delay: 0.12s; }
+.pant[data-entra="true"] .cae > *:nth-child(5) { animation-delay: 0.16s; }
+.pant[data-entra="true"] .cae > *:nth-child(6) { animation-delay: 0.20s; }
+.pant[data-entra="true"] .cae > *:nth-child(n + 7) { animation-delay: 0.24s; }
+.pant[data-entra="true"] .pie { animation: barra 0.55s var(--suelta) backwards; }
 
-/* ============================================================
-   Movimiento reducido
-   ============================================================ */
+@keyframes sube { from { opacity: 0; transform: translateY(22px); } }
+@keyframes barra { from { opacity: 0; transform: translateY(60px); } }
+@keyframes crece { from { transform: scaleX(0); } }
+@keyframes anillo { from { stroke-dasharray: 0 240; } }
+@keyframes fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

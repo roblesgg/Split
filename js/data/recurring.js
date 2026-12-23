@@ -82,6 +82,8 @@
       /* Recordatorio: a qué hora avisar el día que toca. */
       hora: normalizeTime(data.hora) || "09:00",
       avisar: !!data.avisar,
+      /* Con cuántos días de adelanto: 0 es el mismo día. */
+      antes: normalizarAntes(data.antes),
 
       /* Un préstamo no es para siempre: son doce letras y se acabó. Con
          `cuotas` puestas, el programado se apaga solo al llegar y deja de
@@ -165,6 +167,7 @@
     }
     if (patch.hora != null) r.hora = normalizeTime(patch.hora) || r.hora || "09:00";
     if (patch.avisar != null) r.avisar = !!patch.avisar;
+    if (patch.antes != null) r.antes = normalizarAntes(patch.antes);
     if (patch.cuotas !== undefined) {
       r.cuotas = patch.cuotas != null && +patch.cuotas > 0
         ? Math.min(600, Math.round(+patch.cuotas)) : null;
@@ -211,10 +214,31 @@
      opción: es una forma de que la app parezca rota. Se topa donde deja
      de tener sentido para cada ritmo. */
   function normalizarCada(v, freq) {
-    var techo = freq === "diario" ? 30 : freq === "semanal" ? 8 : 12;
+    var techo = freq === "diario" ? 365 : freq === "semanal" ? 52 : 12;
     var n = parseInt(v, 10);
     if (!isFinite(n) || n < 1) return 1;
     return Math.min(techo, n);
+  }
+
+  function normalizarAntes(v) {
+    return Math.min(30, Math.max(0, parseInt(v, 10) || 0));
+  }
+
+  /* Cuándo toca la próxima vez, dicho con un día del calendario. No hace
+     falta guardar nada nuevo: se deja la cuenta un paso antes de ese día
+     y el resto sale solo. */
+  function empezarEn(r, fecha) {
+    var d = parseYmd(fecha);
+    if (esDiario(r) || esSemanal(r)) {
+      r.ancla = fecha;
+      d.setDate(d.getDate() - 1);
+      r.lastDate = ymd(d);
+    } else {
+      r.day = d.getDate();
+      r.lastPosted = addMonths(monthKey(fecha), -cadaDe(r));
+    }
+    save();
+    return r;
   }
 
   /* Hasta 31. Si el mes no llega, dateOfMonth lo deja en el último día:
@@ -441,12 +465,9 @@
      que significa volver a pedirlo. */
   function adelantarRecurring(id) {
     var r = (D.state.recurring || []).find(function (x) { return x.id === id; });
-    if (!r || !r.active) return null;
-    if (r.cuotas && (r.pagadas || 0) >= r.cuotas) return null;
-
-    /* La misma ventana que decide si se ofrece. Va comprobado aquí
-       también y no solo en la pantalla: una regla que solo vive en el
-       botón se salta el día que alguien llama a esto desde otro sitio. */
+    /* Va comprobado aquí también y no solo en la pantalla: una regla que
+       solo vive en el botón se salta el día que alguien llama a esto
+       desde otro sitio. */
     if (!sePuedeAdelantar(r)) return null;
     var prevista = nextDue(r);
     var hoy = new Date();
@@ -466,40 +487,30 @@
     return mov;
   }
 
-  /* Si tiene sentido ofrecerlo.
+  /* Si se puede dar por hecho antes de su día.
 
-     Solo con el cobro a la vuelta de la esquina. «Ya lo he cobrado» es
-     para el mes en que el banco paga dos días antes, no para pedir el
-     sueldo de dentro de tres semanas: ofrecerlo siempre convertía el
-     botón en una forma cómoda de apuntarse un sueldo de más, y eso en
-     una app de dinero se paga caro.
-
-     Diez días, que cubre de sobra lo que pasa de verdad —un fin de
-     semana, un puente, una paga que se adelanta por Navidad— y deja
-     fuera el mes que viene. */
-  var ANTES_DIAS = 10;
-
+     Antes solo se ofrecía con el cobro a diez días o menos, por miedo a
+     que alguien se apuntara un sueldo de más. Pero quien paga el seguro
+     en cuanto le llega la carta no va a esperar a que falten diez días, y
+     el miedo se quita mejor de otra manera: al darlo por hecho sale un
+     «Deshacer», y la fila pasa a enseñar la fecha de la siguiente vez. */
   function sePuedeAdelantar(r) {
     if (!r || !r.active) return false;
-    if (r.cuotas && (r.pagadas || 0) >= r.cuotas) return false;
-
-    var hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    var tope = new Date(hoy);
-    tope.setDate(tope.getDate() + ANTES_DIAS);
-
-    var due = nextDue(r);
-    return due > hoy && due <= tope;
+    return !(r.cuotas && (r.pagadas || 0) >= r.cuotas);
   }
 
   /* --- lo que se lleva el espacio común --- */
   D.adelantarRecurring = adelantarRecurring;
   D.sePuedeAdelantar = sePuedeAdelantar;
   D.addRecurring = addRecurring;
+  D.anotarUltimo = anotarUltimo;
+  D.cicloDelMovimiento = cicloDelMovimiento;
+  D.movimientoDe = movimientoDe;
   D.dateOfMonth = dateOfMonth;
   D.deleteRecurring = deleteRecurring;
   D.cadaDe = cadaDe;
   D.diasDe = diasDe;
+  D.empezarEn = empezarEn;
   D.esAbierto = esAbierto;
   D.esDiario = esDiario;
   D.esSemanal = esSemanal;

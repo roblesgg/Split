@@ -11,7 +11,11 @@
 
   /* ---------- formato ---------- */
 
+  /* El español de libro no pone punto en los millares de cuatro cifras,
+     pero en una lista de cuentas 9340,88 debajo de 12.770,88 se lee mal:
+     aquí va siempre. */
   var eur = new Intl.NumberFormat("es-ES", {
+    useGrouping: "always",
     style: "currency",
     currency: "EUR",
     minimumFractionDigits: 2,
@@ -19,6 +23,7 @@
   });
 
   var eur0 = new Intl.NumberFormat("es-ES", {
+    useGrouping: "always",
     style: "currency",
     currency: "EUR",
     minimumFractionDigits: 0,
@@ -26,6 +31,7 @@
   });
 
   var num2 = new Intl.NumberFormat("es-ES", {
+    useGrouping: "always",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
@@ -33,7 +39,7 @@
   /* Enteros con sus puntos de millar. Lo usa el importe mientras se
      teclea: los decimales de ahí van tal como se escriben, así que el
      formateador solo se ocupa del entero. */
-  var num0 = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
+  var num0 = new Intl.NumberFormat("es-ES", { useGrouping: "always", maximumFractionDigits: 0 });
 
   /* Intl escribe el negativo con un guion de teclado, y signed() lleva
      desde siempre el menos tipográfico. Con las cifras grandes esas dos

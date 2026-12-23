@@ -1,107 +1,85 @@
 /* ============================================================
    split — arranque
 
-   Se carga el último. Monta las hojas, engancha el cableado que cada
-   archivo ha ido registrando y pinta la primera pantalla.
+   Se carga el último. Engancha el cableado que cada archivo ha ido
+   registrando, carga los datos y enseña la primera pantalla.
    ============================================================ */
 
 (function () {
   "use strict";
 
   var A = window.App;
-  var S = A.S, U = A.U, Up = A.Up, $ = A.$, $$ = A.$$, icon = A.icon, ui = A.ui, sheets = A.sheets;
-  var TITLES = A.TITLES;
+  var S = A.S, U = A.U, Up = A.Up, ui = A.ui;
 
-  /* Puentes a lo que vive en otro archivo. Se resuelven en la llamada,
-     así que da igual el orden en que se carguen los scripts. */
-  function abrirCobros() { return A.abrirCobros.apply(null, arguments); }
-  function atras() { return A.atras.apply(null, arguments); }
-  function goTo() { return A.goTo.apply(null, arguments); }
-  function mountIcons() { return A.mountIcons.apply(null, arguments); }
-  function renderAll() { return A.renderAll.apply(null, arguments); }
-  function sincronizarAvisos() { return A.sincronizarAvisos.apply(null, arguments); }
-  function renderInicio() { return A.renderInicio.apply(null, arguments); }
-  function setTopbar() { return A.setTopbar.apply(null, arguments); }
-  function startOnboarding() { return A.startOnboarding.apply(null, arguments); }
-  function updateThemeIcon() { return A.updateThemeIcon.apply(null, arguments); }
+  /* Lo que ha podido pasar desde la última vez: un programado que ha
+     vencido, un ciclo nuevo, un gasto apuntado desde el widget. Se mira al
+     arrancar y cada vez que se vuelve a la app. */
+  function ponerseAlDia() {
+    var hechos = S.runRecurring();
+    S.rellenarApartados();
+    A.sincronizarAvisos();
+    return hechos;
+  }
 
-  /* ============================================================
-     Arranque
-     ============================================================ */
+  function recogerDelWidget() {
+    if (!window.Widgets) return;
+    window.Widgets.recoger().then(function (l) {
+      if (!l.length) return;
+      var aviso = A.vigilarLimites();
+      A.repinta();
+      A.alDesbloquear(function () {
+        U.toast(aviso || (l.length === 1 ? "Añadido: " + (l[0].note || S.catById(l[0].categoryId).name) + ", " + A.dinero(l[0].amount)
+                                         : "Añadidos " + l.length + " gastos del widget"), { duration: 4500 });
+      });
+    });
+  }
+
+  /* El tamaño de letra del móvil agranda el texto sin agrandar la caja.
+     Se mide una vez y las cifras gordas se encogen lo justo. */
+  function medirLetra() {
+    var n = U.el("div", { style: "position:absolute;visibility:hidden;font-size:100px;line-height:1;white-space:nowrap" }, "0");
+    document.body.appendChild(n);
+    var z = n.offsetHeight / 100;
+    document.body.removeChild(n);
+    document.documentElement.style.setProperty("--zoom", String(z > 1 ? z : 1));
+  }
 
   function init() {
-    var firstRun = !S.hasSavedState();
+    var primera = !S.hasSavedState();
     S.load();
     S.applyTheme(S.getTheme());
-    S.applyEmojiSet(S.getEmojiSet());
-
-    /* apunta lo programado que haya vencido desde la última visita */
-    var posted = S.runRecurring();
-
-    /* y rellena los apartados de los ciclos que hayan pasado */
-    S.rellenarApartados();
-
-    /* Las alarmas del sistema no sobreviven a un reinicio del teléfono,
-       así que se vuelven a poner en cada arranque. Sin pedir permisos:
-       eso solo pasa cuando el usuario guarda un programado que los
-       necesita. */
-    sincronizarAvisos();
-
-    /* Si alguna cuenta lleva un icono que no es de los de casa, hace
-       falta la librería para dibujarlo: sin ella saldría el de reserva
-       y parecería que el icono se ha perdido. Se pide aquí y se repinta
-       al llegar; quien no haya tocado ningún icono no la descarga
-       nunca. */
-    /* Vale igual para categorías, apartados y límites: los cuatro eligen
-       su icono del mismo sitio. */
-    var conIcono = [].concat(S.state.accounts, S.state.categories || [],
-                             S.state.apartados || [], S.state.limites || []);
-    if (conIcono.some(function (a) { return a && a.icon && !U.tieneIcono(a.icon); })) {
-      U.cargarIconos().then(function (ok) { if (ok) renderAll(); });
-    }
-
-    /* Y la foto para los widgets de la pantalla de inicio. Al arrancar
-       porque puede haber cambiado algo sin abrir la app —un programado
-       que ha vencido, un mes nuevo—, y luego al salir, que es cuando el
-       widget se va a ver. */
-    if (window.Widgets) { window.Widgets.vigilar(); window.Widgets.publicar(); }
-
-    sheets.add = new U.Sheet($("#sheetAdd"), $("#scrim"));
-    sheets.detail = new U.Sheet($("#sheetDetail"), $("#scrim"));
-    sheets.form = new U.Sheet($("#sheetForm"), $("#scrim"));
-    sheets.cobro = new U.Sheet($("#sheetCobro"), $("#scrim"));
-    sheets.cuenta = new U.Sheet($("#sheetCuenta"), $("#scrim"));
-    sheets.pick = new U.Sheet($("#sheetPick"), $("#scrim"));
-    sheets.panel = new U.Sheet($("#sheetPanel"), $("#scrim"));
-
-
-    mountIcons(document);
+    ui.oculto = S.ajuste("abrirOculto") || S.ajuste("oculto");
+    medirLetra();
     U.vigilarTeclado();
-    updateThemeIcon();
     A.wireAll();
+    A.temaAlMovil();
 
-    var start = location.hash.slice(1);
-    if (TITLES[start] && start !== "inicio") {
-      goTo(start, true);
-    } else {
-      setTopbar("inicio");
-      renderInicio();
+    A.bloqueoAlArrancar();
+    A.vigilarLimites();              /* cómo estaban, antes de apuntar nada */
+    var hechos = ponerseAlDia();
+    A.ve("inicio");
+    var aviso = A.vigilarLimites();
+
+    if (window.Widgets) { window.Widgets.vigilar(); window.Widgets.publicar(); }
+    recogerDelWidget();
+
+    /* Si algo lleva un icono que no es de los de casa, hace falta la
+       librería para dibujarlo. Quien no los use no la descarga nunca. */
+    var conIcono = [].concat(S.state.accounts, S.state.categories || [], S.state.apartados || [], S.state.limites || []);
+    if (conIcono.some(function (a) { return a && a.icon && !U.tieneIcono(a.icon); })) {
+      U.cargarIconos().then(function (ok) { if (ok) A.repinta(); });
     }
 
-    window.addEventListener("hashchange", function () {
-      goTo(location.hash.slice(1) || "inicio", true);
-    });
-
-    if (posted) {
+    if (hechos || aviso) {
       setTimeout(function () {
-        U.toast("Se han apuntado " + posted + " movimiento" + (posted === 1 ? "" : "s") +
-                " programado" + (posted === 1 ? "" : "s"), { icon: "calendar", duration: 4500 });
-      }, 600);
+        A.alDesbloquear(function () {
+          U.toast(aviso || "Apuntado solo: " + A.cuantos(hechos, "movimiento programado", "movimientos programados"), { duration: 4500 });
+        });
+      }, 700);
     }
 
-    /* Adjuntos que ya no cuelgan de ningún movimiento (se borró el
-       movimiento, o se quitó la imagen y se guardó): ocuparían sitio para
-       siempre, así que se barren al arrancar. */
+    /* Fotos de tickets que ya no cuelgan de ningún movimiento: ocuparían
+       sitio para siempre, así que se barren al arrancar. */
     if (window.Attach && window.Attach.supported()) {
       var vivos = [];
       S.state.transactions.forEach(function (t) {
@@ -110,113 +88,86 @@
       window.Attach.sweep(vivos);
     }
 
-    /* El tutorial manda: la primera vez el aviso de actualización espera a
-       la siguiente apertura en vez de pisarlo. */
-    asegurarHuecoInferior();
+    asegurarHuecos();
 
-    if (firstRun) setTimeout(startOnboarding, 500);
-    else { checkForUpdate(); setTimeout(abrirCobros, 700); setTimeout(avisarDeCopia, 3000); }
+    /* La guía manda: la primera vez, el aviso de versión espera. */
+    if (primera) setTimeout(A.abrirGuia, 500);
+    else {
+      buscarVersion();
+      setTimeout(avisarDeCopia, 3000);
+      setTimeout(A.copiaSemanal, 5000);
+    }
+
+    var dia = S.ymd(new Date());
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState !== "visible") return;
+      var hoy = S.ymd(new Date());
+      if (hoy !== dia) { dia = hoy; if (ponerseAlDia()) A.vigilarLimites(); A.copiaSemanal(); }
+      A.repinta();
+      recogerDelWidget();
+    });
   }
 
-  /* Si hace tiempo que no se saca una copia, se dice. Una vez al día como
-     mucho, y solo cuando hay algo que perder: ver `avisoDeCopia`. Los datos
-     viven solo en el móvil, y perder el móvil sin copia es perderlo todo. */
+  /* Los datos viven solo en el móvil, y perderlo sin copia es perderlo
+     todo. Una vez al día como mucho y solo si hay algo que perder. */
   function avisarDeCopia() {
-    if (!S.avisoDeCopia()) return;
-    S.marcarAvisoDeCopia();
-    var d = S.diasSinCopia();
-    U.toast(d === null ? "Todavía no has guardado ninguna copia de tus datos"
-                       : "Hace " + d + " días que no guardas una copia de tus datos",
-            { icon: "warning", duration: 9000, actionLabel: "Guardar", onAction: A.guardarCopia });
+    if (!S.ajuste("avisoCopia") || A.hayHoja() || !S.avisoDeCopia()) return;
+    A.alDesbloquear(function () {
+      S.marcarAvisoDeCopia();
+      var d = S.diasSinCopia();
+      U.toast(d === null ? "Aún no tienes ninguna copia de tus datos" : "Llevas " + d + " días sin copia",
+              { duration: 9000, actionLabel: "Guardar", onAction: A.guardarCopia });
+    });
   }
 
-  /* Dentro de la app, el hueco de la barra de navegación lo manda la capa
-     Android en --safe-b-native, con la medida real de ESE móvil. Si por lo
-     que sea no llegara, se reserva un mínimo prudente para que la barra de
-     pestañas no acabe debajo del gesto. El valor nativo manda siempre: esto
-     solo rellena el hueco si sigue vacío. */
-  function asegurarHuecoInferior() {
-    if (!window.Capacitor) return;
+  /* El hueco de las barras del sistema lo manda la capa Android, con la
+     medida real de ese móvil. Si no llegara, un mínimo prudente. */
+  function asegurarHuecos() {
+    if (!window.Capacitor || (window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "web")) return;
     setTimeout(function () {
-      var raiz = document.documentElement;
-      if (!raiz.style.getPropertyValue("--safe-b-native")) {
-        raiz.style.setProperty("--safe-b-native", "24px");
-      }
+      var st = document.documentElement.style;
+      if (!st.getPropertyValue("--safe-b-native")) st.setProperty("--safe-b-native", "24px");
+      if (!st.getPropertyValue("--safe-t-native")) st.setProperty("--safe-t-native", "28px");
     }, 1500);
   }
 
-  /* Baja la actualización sin salir de la app cuando se puede, y si no,
-     tira del navegador como se hacía antes. */
+  /* Baja la versión nueva sin salir de la app cuando se puede. */
   function descargarActualizacion() {
-    var boton = $("#updateNow");
-    var barra = $("#updateBar");
-
-    if (!Up.hayDescargaNativa()) {
-      Up.open(ui.update.url);
-      U.toast("Descargando la actualización…", { icon: "download", duration: 4500 });
-      return;
-    }
-
-    if (boton) { boton.disabled = true; boton.innerHTML = icon("download", 16) + "Descargando…"; }
-    if (barra) barra.hidden = false;
-
-    Up.descargarEInstalar(ui.update.url, function (ev) {
-      var pct = (ev && ev.pct) || 0;
-      var relleno = $("#updateBarFill");
-      if (relleno) relleno.style.width = Math.max(2, pct) + "%";
-      if (boton && ev && ev.fase === "descargando") {
-        boton.innerHTML = icon("download", 16) + "Descargando… " + pct + " %";
-      }
+    var u = ui.update;
+    if (!u || ui.bajando != null) return;
+    if (!Up.hayDescargaNativa()) { Up.open(u.url); U.toast("Descargando", { duration: 4500 }); return; }
+    ui.bajando = 0;
+    A.repinta();
+    Up.descargarEInstalar(u.url, function (ev) {
+      ui.bajando = Math.min(99, (ev && ev.pct) || 0);
+      if (A.actual().id === "inicio") A.repinta();
     }).then(function (res) {
       if (res === "instalando") {
-        if (boton) boton.innerHTML = icon("check", 16) + "Abriendo el instalador…";
+        ui.bajando = 100;
+        A.repinta();
+        setTimeout(function () { ui.bajando = null; A.repinta(); }, 8000);
         return;
       }
-
-      /* cualquier otro final deja el botón como estaba */
-      if (boton) { boton.disabled = false; boton.innerHTML = icon("download", 16) + "Actualizar"; }
-      if (barra) barra.hidden = true;
-
+      ui.bajando = null;
+      A.repinta();
       if (res === "sin-permiso") {
-        U.toast("Android necesita tu permiso para instalar. Te llevo a los ajustes.",
-                { icon: "warning", duration: 5500 });
+        U.toast("Android necesita tu permiso para instalar. Te llevo a los ajustes.", { duration: 5500 });
         Up.pedirPermisoInstalar();
-      } else if (res === "sin-plugin") {
-        Up.open(ui.update.url);
-      } else {
-        U.toast("No se ha podido descargar. Prueba con el enlace de abajo.",
-                { icon: "warning", duration: 5000 });
-      }
+      } else if (res === "sin-plugin") Up.open(u.url);
+      else U.toast("No se ha podido descargar. Prueba desde el navegador.", { duration: 5000 });
     });
   }
 
-  /* Comprobación de fondo: no bloquea el arranque y, si no hay conexión,
-     no se nota. */
-  function checkForUpdate() {
-    if (!Up) return;
-    Up.check(false).then(function (res) {
-      if (res.status !== "update" || Up.isDismissed(res.version)) return;
-      ui.update = res;
-      renderAll();
+  function buscarVersion() {
+    Up.check(false).then(function (r) {
+      if (r.status !== "update" || Up.isDismissed(r.version)) return;
+      ui.update = r;
+      A.repinta();
     });
   }
 
-
-  /* En el escritorio no hay botón físico, pero Escape es lo mismo y así se
-     puede probar el recorrido sin un móvil delante. Las hojas ya se cierran
-     ellas con Escape cuando tienen el foco; esto cubre el resto. */
-  document.addEventListener("keydown", function (e) {
-    if (e.key !== "Escape") return;
-    if (U.hayHojaAbierta()) return;   /* de eso se encarga la propia hoja */
-    if (atras()) e.preventDefault();
-  });
-
-  /* --- lo que usan otros archivos --- */
   A.descargarActualizacion = descargarActualizacion;
 
-
-  /* Lo último de lo último: con el DOM en pie, arrancar. */
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else { init(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 })();

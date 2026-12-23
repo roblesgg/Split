@@ -16,9 +16,11 @@ console.log("\nsplit — pruebas");
 
 [["El ciclo", "./ciclo"],
  ["Límites de cuenta", "./limites"],
+ ["Límites por periodo, cuentas y avisos", "./nuevos"],
  ["Apartados", "./apartados"],
  ["Programados", "./programados"],
  ["Cobrar por adelantado", "./adelantado"],
+ ["Hacer, posponer y saltar un turno", "./turnos"],
  ["Borrar una cuenta", "./cuentas"],
  ["Las de dentro", "./subcategorias"],
  ["El panel de cada cuenta", "./paneles"],

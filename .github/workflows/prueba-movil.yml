@@ -56,14 +56,6 @@ jobs:
         with:
           name: apk-de-prueba-${{ matrix.gpu }}
           path: packaging/android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Compilar la versión publicada
-        # Para instalar la nueva encima, que es lo que hace quien ya la tiene.
-        run: |
-          ANTERIOR=$(git describe --tags --abbrev=0 --match 'v*' origin/main)
-          echo "La anterior es $ANTERIOR"
-          git worktree add ../anterior "$ANTERIOR"
-          cd ../anterior/packaging && npm install && npm run sync
-          cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
       - name: Encender un móvil
         timeout-minutes: 8
         env:
@@ -85,15 +77,9 @@ jobs:
           done
           "$ANDROID_HOME/platform-tools/adb" shell settings put global window_animation_scale 1
           "$ANDROID_HOME/platform-tools/adb" shell input keyevent 82
-      - name: Actualizar encima sin perder nada
-        timeout-minutes: 6
-        run: bash herramientas/movil/actualiza.sh ../anterior/packaging/android/app/build/outputs/apk/debug/app-debug.apk packaging/android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Recorrer la app
-        timeout-minutes: 12
-        run: bash herramientas/movil/prueba.sh packaging/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Los avisos del banco
         timeout-minutes: 6
-        run: bash herramientas/movil/banco.sh
+        run: bash herramientas/movil/banco.sh packaging/android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:

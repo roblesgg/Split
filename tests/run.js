@@ -21,6 +21,7 @@ console.log("\nsplit — pruebas");
  ["Programados", "./programados"],
  ["Cobrar por adelantado", "./adelantado"],
  ["Hacer, posponer y saltar un turno", "./turnos"],
+ ["Avisos y gastos de siempre", "./avisos"],
  ["Borrar una cuenta", "./cuentas"],
  ["Las de dentro", "./subcategorias"],
  ["El panel de cada cuenta", "./paneles"],

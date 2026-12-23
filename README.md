@@ -10,26 +10,26 @@
   <img src="https://img.shields.io/badge/dependencias-0-12151A?style=for-the-badge" alt="Sin dependencias">
 </p>
 
-**split** te dice en diez segundos cómo vas este mes. Repartes el sueldo en apartados, apuntas lo que gastas y la app te enseña la cifra que importa, en grande.
+**Split** te dice en diez segundos cómo vas. Todo tu dinero en una cifra, cuenta a cuenta, y lo que falta por pagar.
 
 **Nada sale de tu móvil.** Sin cuentas, sin servidores, sin anuncios.
 
 <p align="center">
-  <img src="docs/readme/capturas.png" alt="Movimientos, análisis, resumen en modo oscuro y cuentas" width="100%">
+  <img src="docs/readme/capturas.png" alt="Inicio, límites, apuntar un gasto y una cuenta de noche" width="100%">
 </p>
 
 ## Qué puedes hacer
 
 | | |
 |---|---|
-| 🛒 **Apuntar en tres toques** | Gasto, ingreso o traspaso, con su categoría y su emoji. |
-| 💼 **Tu mes empieza cuando cobras** | Si cobras el 25, la app entera cuenta del 25 al 24. |
-| 🐷 **Repartir el sueldo** | Apartados por porcentaje: fijos, ahorro, caprichos… |
-| 💡 **Límites que avisan antes** | Te dice cuánto te queda, no cuánto te has pasado. |
-| 🏠 **Varias cuentas** | Banco, hucha, efectivo, con traspasos y metas. |
-| ✈️ **Pagos programados** | El alquiler, Spotify y todo lo que se repite. |
-| 🎮 **Análisis** | Tu ahorro mes a mes, el gasto por categoría y la proyección del mes. |
-| 🎁 **Widgets de Android** | Saldo, límite más apurado y un botón para apuntar. |
+| **Apuntar en tres toques** | Gasto, ingreso o traspaso. O de uno, desde el widget. |
+| **Límites a tu medida** | De un día a un año, con las categorías y las cuentas que elijas. Avisan, no bloquean. |
+| **Pagos programados** | Se apuntan solos o te preguntan el importe. Se posponen, se saltan o se marcan antes. |
+| **Tu mes empieza cuando cobras** | Si cobras el 25, la app entera cuenta del 25 al 24. |
+| **Varias cuentas** | Banco, hucha, efectivo, con traspasos, apartados y metas. |
+| **Un ojo que lo tapa todo** | Y bloqueo con huella o PIN. |
+| **Análisis** | Tu ahorro mes a mes, en qué se va y la proyección del mes. |
+| **Widgets de cristal** | Añadir gasto, tu dinero, tus límites y lo próximo. |
 
 ## Descárgala
 

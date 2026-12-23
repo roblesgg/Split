@@ -55,16 +55,38 @@ lo que la app hacía antes de que esto se pudiera elegir.
 El cuestionario se enseña una sola vez, la primera vez que hay algo guardado en
 `localStorage`; a partir de ahí no vuelve a aparecer.
 
-## Dos interfaces, un solo código
+## La 2.0 en una página
 
-| Ancho | Interfaz |
+La app se rehízo por fuera entera y por dentro casi nada: los datos son los
+mismos y se guardan igual. Lo que hay que saber antes de tocar una pantalla:
+
+- **Cristal sobrio.** Dos temas, plata y grafito. Tinta sobre cristal; el color
+  se guarda para lo que significa algo (verde lo que entra, cobre lo que está
+  cerca del tope, rojo lo que se ha pasado o se borra).
+- **Onest**, gordita y moderna, metida en la app. Cifras grandes, esquinas muy
+  redondas, nada fino.
+- **Todo se mueve.** Nada aparece de golpe: se entra en cascada, la tarjeta que
+  tocas crece hasta ser la pantalla, las cifras cambian en su sitio, lo que se
+  borra se pliega. Con «reducir movimiento» en el móvil, todo está quieto.
+- **Nada de controles de Android.** Ni calendario, ni reloj, ni desplegables, ni
+  teclado numérico del sistema: son todos propios (`js/app/hojas.js`). El
+  teclado del móvil solo sale para escribir texto.
+- **Se adapta**, de 320 px a un monitor. Ver más abajo.
+- **Todo se puede deshacer.** Borrar, confirmar o saltar algo saca un aviso con
+  «Deshacer», y solo pregunta antes lo que se lleva muchas cosas por delante.
+
+## Un código para todos los anchos
+
+| Ancho | Qué cambia |
 |---|---|
-| **< 900 px** | Columna única, tab bar inferior, hojas que suben desde abajo y se arrastran para cerrar |
-| **≥ 900 px** | Barra lateral fija, panel de dos columnas, los diálogos se centran en pantalla |
-| **≥ 1320 px** | La columna principal gana peso y los gráficos crecen |
+| **< 350 px** | La barra de abajo se queda en iconos y los campos dobles se aprietan |
+| **350 a 699 px** | Una columna, barra de abajo y el + siempre a mano |
+| **700 px y más** | La barra se va a la izquierda y las listas a dos columnas |
+| **1100 px y más** | Tres columnas en Inicio y en Análisis |
 
-No hay marco de móvil en escritorio ni maquetación duplicada: son los mismos
-componentes recolocados.
+En pantallas bajas el teclado y las cifras encogen, y si ni así cabe, la
+pantalla se desplaza. Si en el móvil tienes la letra grande, las cifras gordas
+se encogen lo justo para no salirse (`--zoom`, que se mide al arrancar).
 
 ## Cuándo empieza tu mes
 
@@ -313,28 +335,36 @@ Lo que no entre en ningún límite se sigue contando en todas partes, simplement
 no tiene tope — y la sección lo dice: «12,00 € de este mes no entran en ningún
 límite».
 
+### El periodo y las cuentas
+
+Un límite vuelve a cero **cada N días, semanas, meses o años**, de un día a un
+año. Por meses sigue tu ciclo —si tu mes empieza el 25, el límite también—; por
+días y semanas cuenta desde el día en que lo pusiste. Lo que sobra no se guarda
+para el siguiente.
+
+Y puede mirar **solo algunas cuentas**: las que elijas, o todas.
+
+Por dentro son cuatro campos que un límite de antes no tiene (`unidad`, `cada`,
+`ancla` y `accountIds`); sin ellos se comporta como siempre, cada mes y en todas
+las cuentas. No cambia el esquema: una versión anterior los ignora y los
+conserva.
+
 ### Cómo se ve
 
-- **Dentro de la sección**, una fila por límite: el nombre con el porcentaje
-  consumido, a qué afecta, la barra y el tope editable ahí mismo. El porcentaje
-  va con el número que dice su propia barra, que es la única forma de que los
-  dos no se contradigan.
-- En el **Resumen**, la tarjeta plegable «Límites de [el mes]» con una barra por
-  límite, y arriba el **que va más apurado**: de un vistazo interesa el que está
-  a punto de reventar, no el primero que se creó. Sumar todos los topes no
-  valdría — dos límites pueden solaparse y la suma daría de más.
-- En **Análisis**, el aviso de «te has pasado» habla de límites, no de
-  categorías: si el tope era de «Caprichos», decir «te has pasado en Compras»
-  sería mentira.
+- En **Límites**, un aro por límite con lo que queda en grande.
+- En **Inicio**, el que va más apurado.
+- Al apuntar, un aviso al llegar al **85 %** y otro al pasarte. Los dos se apagan
+  en Ajustes, Avisos.
 
-Los escalones son los mismos que en toda la app: a partir del **85 %** avisa, y
-pasado el 100 % lo dice en rojo. El color nunca va solo: cada escalón lleva su
-icono y su frase.
+El color nunca va solo: siempre lo acompaña la palabra.
 
 **No es un tope duro: la app avisa, no bloquea.** Si te impidiera apuntar el
 gasto, lo apuntarías en otro sitio y entonces la app te estaría mintiendo.
 
-## El Resumen es un panel, y cada cuenta tiene el suyo
+**Corregir un saldo no cuenta como gasto**, ni aquí ni en las estadísticas:
+arreglar la cuenta no es gastar.
+
+## La pantalla de una cuenta es un panel, y cada cuenta tiene el suyo
 
 Arriba, el carrusel: **una tarjetita por cuenta**, y al final la de añadir otra.
 **La tarjeta centrada manda sobre todo lo que hay debajo:** las cifras, los
@@ -476,11 +506,20 @@ Tres piezas que no se conocen entre ellas:
 
 | Pantalla | Qué hace |
 |---|---|
-| **Resumen** | El panel de la cuenta que estés mirando: los bloques que le hayas puesto, en el orden que quieras |
-| **Movimientos** | Histórico por día, filtro ingresos/gastos, búsqueda, navegación por mes, detalle con editar y eliminar |
-| **Análisis** | Histórico con rango 3M/6M/12M, ahorro por mes, tasa de ahorro, reparto por categoría, mapa de calor y lecturas automáticas |
-| **Planes** | Cuentas con su objetivo de gasto, pagos programados y metas de ahorro, todo con crear, editar y borrar |
-| **Ajustes** | El día en que empieza tu mes, cuánto cuentas al mes, los límites, categorías, tema y exportar/importar |
+| **Inicio** | Todo tu dinero, tus cuentas, el límite más apurado, lo próximo que toca y los últimos movimientos |
+| **Programados** | Lo que se repite, por orden de cuándo toca, con «Ya lo he pagado» en cada uno |
+| **Límites** | Un aro por límite |
+| **Análisis** | Historial, ahorro por mes, en qué se va, dónde más gastas, día a día y lecturas automáticas |
+| **Una cuenta** | Su tarjeta, los cuatro botones y los módulos que le hayas puesto |
+| **Movimientos** | Por días y por meses, con búsqueda y filtros. Tocar uno lo abre para cambiarlo |
+| **Ajustes** | Cuentas, categorías, tu mes, metas, avisos, tema, bloqueo y copias |
+
+El **ojo** tapa todos los importes de la app y se queda como lo dejes. Todo lo
+que enseña dinero pasa por `A.dinero` y compañía, nunca por `S.money` a pelo: es
+la única forma de que no se escape ninguno.
+
+**Archivar** una cuenta la quita de en medio sin borrar nada. Y una cuenta puede
+quedarse **fuera del total** si no quieres que sume en «Todo tu dinero».
 
 ## Objetivo de gasto por cuenta
 
@@ -903,33 +942,23 @@ vive en la pantalla se la salta el primero que llame por otro camino.
 
 ### Los avisos en el móvil
 
-Un programado puede avisarte el día que toca, a la hora que le digas. Eso lo
-lleva la capa Android con `AlarmManager`, para que llegue con la app cerrada.
+Un programado puede avisar **el mismo día, uno o dos días antes o una semana
+antes**, a la hora que digas. Lo lleva la capa Android con `AlarmManager`, para
+que llegue con la app cerrada. La notificación trae sus dos botones: poner el
+importe y posponer.
 
-Hay dos formas de mandarle un aviso, según lo que pueda representar:
+La app decide qué avisos hacen falta (`js/avisos.js`) y manda la lista entera
+cada vez que cambia algo: los **ocho próximos** turnos de cada programado, más lo
+que hayas pospuesto. Cada uno es un instante concreto, así que lo que marcas como
+hecho antes de tiempo ya no avisa.
 
-- **Por días de la semana**, para lo que de verdad es semanal. Android vuelve a
-  poner la alarma sola cada siete días, así que sigue avisando aunque no abras
-  la app en meses.
-- **Por fechas concretas**, para todo lo demás: mensual, cada tres meses, cada
-  dos semanas, diario. No hay ningún día de la semana que los describa. Se
-  mandan las **ocho próximas** y se reponen cada vez que abres la app.
+Las alarmas se pierden al apagar el móvil o al actualizar. Por eso la lista se
+guarda también en Android y se vuelve a poner sola en los dos casos.
 
-Antes todo iba por días de la semana, y por eso **un recibo mensual avisaba
-todas las semanas**: Android reprogramaba a los siete días sin saber que aquello
-era mensual.
-
-**Dos permisos, no uno.** Notificar se pide con un diálogo, y solo cuando
-guardas un programado que lo necesita: salir de la nada con un diálogo de
-permisos es de las cosas que hacen desinstalar una app. Pero desde Android 12
-hay un segundo permiso, el de **poner la alarma a su hora**: sin él el sistema
-puede correrla horas para ahorrar batería, y en un aviso de «hoy cobras» eso es
-la diferencia entre servir y no servir. Ese no se puede pedir con un diálogo, así
-que la app lo comprueba y, si falta, avisa una vez con un botón que lleva
-directo a la pantalla de ajustes donde se concede.
-
-Las alarmas **no sobreviven a un reinicio del teléfono**. Por eso se reponen
-todas cada vez que se abre la app.
+**Dos permisos, no uno.** Notificar se pide con un diálogo, y solo cuando guardas
+un programado que lo necesita. El otro es el de poner la alarma a su hora, que
+desde Android 12 se da en los ajustes: si falta, la app lo dice una vez y te
+lleva.
 
 ## El icono de una cuenta
 
@@ -1022,66 +1051,52 @@ Para regenerarlo tras cambiar algo, mira `packaging/README.md`.
 
 ### Widgets en la pantalla de inicio
 
-Tres, y se ponen como cualquier otro: mantén pulsado el fondo del escritorio →
-**Widgets** → split.
+| Widget | Qué hace |
+|---|---|
+| **Añadir gasto** | El principal. El botón y tus tres gastos de siempre, que se apuntan de un toque |
+| **Todo tu dinero** | El total y tus cuentas, con el ojo |
+| **Tus límites** | El que más aprieta; hacia abajo caben más |
+| **Lo próximo** | El siguiente cobro o pago, con su botón |
+| **Botones** | Gasto, ingreso, traspaso y programados |
 
-| Widget | Qué enseña | Nace en | Se puede encoger a |
-|---|---|---|---|
-| **Saldo** | La cuenta con la que operas, con su nombre y su color | 3×2 | 2×1 |
-| **Límite** | El límite del mes más apurado, con porcentaje y barra | 3×2 | 2×1 |
-| **Nuevo gasto** | Un botón: abre la app directamente en apuntar | 1×1 | 1×1 |
+Todos se estiran y se encogen, y cambian de forma en vez de apretarse.
 
-**Los tres se estiran y se encogen**, y no se limitan a estirar lo que hay
-dentro: **cambian de forma**. Por debajo de una fila de alto el del saldo pone
-la cifra al lado del nombre y suelta el tipo de cuenta; el del límite se queda
-con el nombre, el porcentaje y la barra; y el de apuntar, en una sola celda, se
-queda solo con el botón. Apretar tres renglones donde cabe uno es la forma
-segura de que no se lea ninguno.
+**Son de cristal hasta donde Android deja.** A un widget no le da desenfoque ni
+letras propias, y solo admite una docena de vistas contadas. Así que la cara se
+dibuja entera en Java (`Lienzo.java`) —la lámina translúcida, la Onest, los
+iconos— y encima se ponen huecos invisibles que se pueden tocar. La cara y los
+huecos salen del mismo sitio, para que no se descuadren.
 
-Quién decide eso es `WidgetMedida`: mira el alto que le ha dejado el usuario y
-elige layout. El corte está en 100 dp porque una fila del escritorio son unos 70
-y dos rondan las 110. Los dos layouts de cada widget tienen **los mismos ids**,
-así que el código que pinta es uno solo y no sabe en cuál está.
+**Se animan** con lo único que hay: el widget tiene dos caras, se dibuja en la
+que no se ve y se le da la vuelta.
 
-En Android 12 y más las esquinas usan el radio del sistema
-(`system_app_widget_background_radius`), que es el que llevan los demás widgets
-del móvil: así split no desentona en una pantalla llena de widgets ajenos.
+Tocar el botón abre una **ventana rápida** (`GastoActivity`), nativa y de cristal
+de verdad desde Android 12: importe, categoría y guardar, sin abrir la app.
 
-Cuál es «la cuenta con la que operas» no se pregunta al colocar el widget: es la
-que manda en el Resumen, la que la app ya recuerda de una vez para otra. Así hay
-**un solo sitio** donde se elige la cuenta, y el widget nunca enseña una distinta
-de la que ves al abrir. Tocar cualquiera de los dos paneles abre la app.
+#### Cómo llegan los datos, y cómo vuelven
 
-#### Cómo llegan los datos
+El widget vive fuera de la app y no puede leer sus datos. La app le deja una foto
+en céntimos (`js/widgets.js`) y el widget la pinta.
 
-Un widget es una vista del sistema: se dibuja fuera del WebView, con la app
-cerrada, y **no puede leer `localStorage`**, que es donde está todo. Así que la
-app le deja una **foto** —cuatro cadenas— en `SharedPreferences`, y el widget
-pinta esa foto:
+Lo que apuntas en el widget **no toca los datos**: espera en una cola
+(`ColaGastos.java`) y la app lo recoge al abrirse o al volver. Primero lo guarda
+y después vacía la cola; si algo se tuerce en medio, el id de cada gasto evita que
+entre dos veces. Mientras tanto, los widgets ya lo descuentan del total y de los
+límites.
 
-1. `js/widgets.js` arma la foto con los textos **ya formateados**. Se manda
-   «1.240,00 €», no 1240: si el número lo formateara Java habría dos sitios
-   donde se decide cómo se escribe un euro en español, y el día que cambie uno
-   el otro se queda atrás.
-2. `WidgetsPlugin` la guarda y avisa a los widgets puestos.
-3. Cada widget la lee y se pinta.
+### Bloqueo y copias
 
-**Se manda al arrancar, al salir de la app y después de repintar** —con 700 ms
-de respiro y solo si algo ha cambiado—. Lo que de verdad importa es lo segundo:
-salir de la app es justo el momento en que el widget se va a ver.
+El **bloqueo** es la puerta de la app, no una caja fuerte: los datos no van
+cifrados con el PIN. Se guarda un resumen con sal, nunca el PIN, y el desbloqueo
+del propio móvil siempre sirve por si lo olvidas. La huella es la de Android, sin
+librerías.
 
-De ahí sale la única limitación honesta: **el widget se actualiza cuando usas la
-app**, no solo. No hay servidor ni proceso en segundo plano, y los datos no
-salen del móvil; sin abrir la app no hay nada nuevo que contar.
+Además de la copia a mano hay una **semanal que va sola**: siempre deja una dentro
+de la app (las ocho últimas) y, si eliges una carpeta, otra ahí. En tu carpeta no
+se borra nada nunca. Las fotos de los tickets no van en las copias.
 
-Antes de abrirla por primera vez no hay foto, y entonces el widget lo dice
-—«Abre la app para verlo aquí»— en vez de enseñar un 0,00 € que no es verdad.
-El de **Nuevo gasto** no enseña datos, así que ese nunca está desactualizado.
-
-El color no viaja solo tampoco aquí: el de la cuenta va junto a su nombre, y la
-severidad de un límite va en palabras («Te quedan 40,00 €» / «Te has pasado
-12,00 €») con el color solo acompañando. En un widget de dos dedos de alto, y
-sobre el fondo de pantalla que cada uno tenga, un color a secas no se lee.
+Los ajustes del móvil —el ojo, los avisos, el bloqueo— viven en su propia clave
+(`split.ajustes`), fuera de los datos: no entran en las copias ni cambian su forma.
 
 ## Actualizaciones
 
@@ -1118,95 +1133,21 @@ puesta.
 
 ## Estructura
 
-Un archivo, un trabajo. Nada por encima de unas 600 líneas: cuando algo se pasa,
-se parte por temas antes de seguir creciendo.
-
 ```
-index.html
-css/
-  tokens.css        color, espaciado, radios, curvas y métricas de layout
-  base.css          reset, carcasa responsive, barra lateral y tab bar
-  components/       una pieza por archivo, en el orden en que cascadean
-    card.css        tarjetas, cuentas y saldo
-    data.css        cifra grande, anillo, KPI, tiles y tarjeta de límite
-    row.css         filas, medidores, anillos y chips
-    pick.css        elegir de una lista, rosco y filas de los límites
-    controls.css    interruptores, segmented y botones
-    sheet.css       la hoja y el teclado del importe
-    field.css       campos, emoji, notas, etiquetas y adjuntos
-    category.css    rejilla, formulario y lista de categorías
-    feedback.css    vacío, toasts, aviso de versión y tutorial
-  charts.css        capa de gráficos: marcas, ejes, tooltips, tabla
-  screens.css       piezas de cada pantalla y el editor de reparto
-js/
-  core/             lo que no sabe nada de finanzas
-    base.js         el espacio común de la capa de datos (window.Datos)
-    format.js       euros, porcentajes y decimales en es-ES
-    dates.js        fechas en local y la matemática del ciclo (D.Ciclo)
-  data/             un archivo por tema, todos cuelgan de window.Datos
-    ciclo.js        el día de corte configurado, atado a la matemática
-    apartados.js    sub-bolsas dentro de una cuenta
-    limites.js      los topes del mes: ámbito, gasto y estado
-    objetivo.js     el objetivo de gasto de una cuenta
-    paneles.js      qué bloques enseña el Resumen de cada cuenta
-    catalog.js      categorías de fábrica, colores y búsqueda por id
-    demo.js         los datos de ejemplo, con semilla fija
-    state.js        con qué arranca, cómo se guarda y las migraciones
-    tx.js           movimientos
-    accounts.js     cuentas
-    categories.js   crear, renombrar y borrar categorías
-    tags.js         etiquetas
-    goals.js        metas de ahorro
-    recurring.js    pagos y cobros programados
-    pendientes.js   la cola de lo que hay que confirmar
-    budget.js       de cuánto dinero se habla al mes
-    select.js       totales, series, proyección y tasa de ahorro
-    prefs.js        tema, emojis y exportar/importar
-  store.js          la fachada: window.Store, la API que ve la app
-  charts/           motor de gráficos en SVG, escrito a mano
-    espacio.js      el espacio común (window.Graficos)
-    base.js         nodos SVG, color, ticks, curvas y tooltip
-    line.js  columns.js  sparkline.js  donut.js
-    ring.js  heatmap.js  breakdown.js
-  charts.js         la fachada: window.Charts
-  update.js         versión instalada y aviso de release nueva
-  attach.js         adjuntos en IndexedDB, con reducción de la imagen
-  avisos.js         qué recordatorios hacen falta (los pone la capa Android)
-  widgets.js        la foto que pintan los widgets de la pantalla de inicio
-  ui.js             iconos SVG, hojas arrastrables, toasts, háptica
-  iconos.js         la librería gorda: 1.884 iconos, se baja al pedirla
-  LICENCIAS.md      de dónde sale la librería (LICENSE-lucide.txt al lado)
-  app/
-    base.js         window.App: estado de interfaz, hojas y ayudantes
-    importe.js      la regla de teclear una cantidad, para los dos teclados
-    parts.js        trozos que salen en más de una pantalla
-    shell.js        router, barra de arriba, botón atrás y tema
-    init.js         arranque: monta las hojas, engancha y pinta
-  screens/          una pantalla u hoja por archivo, con su cableado al lado
-    inicio.js         el Resumen: carrusel y bucle de bloques
-    bloques.js        el catálogo: qué bloques hay y qué pinta cada uno
-    personalizar.js   elegir y ordenar los bloques de un panel
-    movs.js  analisis.js  planes.js
-    ajustes.js  ajustes-render.js
-    form.js  form-guardar.js  form-render.js
-    form-apartado.js  form-limite.js  form-ident.js
-    add.js   add-render.js     hoja de añadir movimiento
-    detail.js  pick.js  cuenta.js  cobro.js  onboard.js
-herramientas/       no corre al abrir la app: se ejecuta a mano
-  iconos.js         rehace js/iconos.js a partir de Lucide
-tests/              sin dependencias: node tests/run.js
-  ayuda.js          cuarenta líneas en vez de un framework
-  ciclo.js  limites.js  apartados.js  programados.js  cuentas.js
-  paneles.js        los bloques de cada cuenta
-  adelantado.js     el sueldo que se cobra para el mes que entra
-  subcategorias.js  madres e hijas: icono, color y reparentar
-  migracion.js      de una versión publicada a la de hoy, de punta a punta
-packaging/          convierte la app en un APK; si lo borras, la app sigue igual
-  android/…/java/   lo poco que tiene que ser nativo:
-                    RecordatorioPlugin  alarmas de los cobros
-                    ActualizadorPlugin  descargar e instalar el APK
-                    WidgetsPlugin       la foto de los widgets
-                    SaldoWidget  LimiteWidget  ApuntarWidget
+index.html          el armazón y la lista de scripts, en orden
+css/                tokens · base (marco y barra) · piezas · hojas · pantallas · charts
+fonts/              Onest
+js/core, js/data    la aritmética. No sabe nada de pantallas
+js/store.js         la fachada de los datos: es lo que usa la interfaz
+js/charts           los gráficos
+js/ui.js            iconos y avisos
+js/app/             base · pintar · importe · piezas · hojas · shell · init
+js/screens/         una por pantalla (o por familia)
+js/avisos.js        qué notificaciones hacen falta
+js/widgets.js       la foto para los widgets
+packaging/          el APK: la capa Android y sus recursos
+tests/              node tests/run.js
+herramientas/       la librería de iconos y la prueba en un emulador
 ```
 
 ### Cómo encajan las piezas
@@ -1222,21 +1163,24 @@ espacio común donde sus archivos se leen entre ellos, más una fachada que es l
 | Gráficos | `window.Graficos` | `window.Charts` |
 | Interfaz | `window.App` | — |
 
-En la interfaz no hay fachada porque no hay nadie fuera: `window.App` es a la
-vez el espacio común y lo que la capa Android llama: el botón atrás
-(`App.atras()`) y el widget de apuntar (`App.openAdd("out")`).
+En la interfaz no hay fachada porque no hay nadie fuera: `window.App` es a la vez
+el espacio común y lo que llama la capa Android: el botón atrás (`App.atras()`) y
+lo que piden los widgets y las notificaciones (`App.desdeFuera({…})`).
 
-**Añadir una pantalla** son tres pasos: crear `js/screens/loquesea.js`, terminarlo
-con `A.screens["loquesea"] = renderLoquesea;` y añadir su `<script>`. El router no
-se toca.
+**Una pantalla** se registra con `A.pagina("nombre", { nace, pinta, tras })`:
+`nace` da su estado propio y `pinta` devuelve su HTML. Se abre con `A.abre` y se
+apila; volver es quitar la de arriba. Después de cambiar un dato se llama a
+`A.repinta()`, que vuelve a pedir el HTML y lo **compara** con lo que hay
+(`js/app/pintar.js`): solo se toca lo que ha cambiado, y por eso las barras crecen
+y las cifras cambian en vez de parpadear.
 
-**Añadir cableado** es registrarlo con `A.wire(fn)` al final del archivo; el
-arranque los llama a todos en el orden en que están los `<script>`.
+**Un botón** no lleva manejador: lleva `data-a="accion"` y, si hace falta,
+`data-v="valor"`. La acción se registra con `A.accion("accion", fn)`. Un campo de
+texto lleva `data-i` y se registra con `A.entrada`.
 
-Cuando un archivo necesita algo de otro, lo llama por un puente
-(`function goTo() { return A.goTo.apply(null, arguments); }`) que se resuelve en
-la llamada y no al cargar, así que el orden de los `<script>` solo importa para
-las constantes.
+**Los trozos que se repiten** —panel, fila, ficha, interruptor, teclado— están en
+`js/app/piezas.js`, con el mismo nombre que su clase en `css/piezas.css`. Antes de
+inventar uno, mira ahí.
 
 ## Las pruebas
 
@@ -1260,94 +1204,44 @@ cuenta que siga estando todo— más el camino largo desde la primera versión d
 todas, que es lo que tiene quien no actualiza desde hace un año. Y que migrar
 dos veces no cambie nada, porque abrir la app veinte veces migra veinte veces.
 
+Para lo que se ve en un Android de verdad está el workflow **Probar en el móvil**:
+compila la app de prueba, la recorre en un emulador —widgets, ventana rápida,
+notificación, teclado, botón atrás— y deja las capturas para mirarlas. No publica
+nada ni usa la clave de firma.
+
 Las pruebas corren también en el workflow de publicación, **antes** de compilar
 el APK: una migración rota no llega a una release.
 
 ## El lenguaje visual
 
-Neumorfismo en escala de grises, **usado con medida**. El relieve fuerte —dos
-sombras enfrentadas, `--nm-out` para lo elevado y `--nm-in` para lo hundido— se
-reserva a **lo que se pulsa**: botones, teclas, pestañas, el canal del selector
-y el hueco donde se escribe el importe. Al pulsar, el control pasa de elevado a
-hundido, y ahí es donde el efecto tiene sentido.
+Todo sale de `css/tokens.css`. Si un color o una medida no está ahí, no se usa.
 
-Las tarjetas, iconos, campos y pistas de progreso **no** lo llevan: van con una
-sombra suave y un filo de 1px. Ponerlo en todo hacía que la pantalla pareciera
-acolchada.
+- **La pared** es lo que se ve a través del cristal: gris plata con luces suaves de
+  día, casi negro con reflejos de noche. Lleva relieve a propósito, porque un
+  cristal sobre un fondo liso no se distingue de una caja.
+- **El cristal** es translúcido, con el borde claro y un filo de luz arriba. Los
+  paneles no llevan desenfoque de verdad —con veinte en pantalla, un móvil normal
+  se arrastra—; la barra de abajo, que tiene cosas pasando por detrás, sí.
+- **La tarjeta** de cada cuenta es la única superficie oscura de día, teñida con el
+  color de la cuenta muy bajado de tono.
+- **La tinta manda.** El botón principal de cada pantalla es tinta maciza, uno solo
+  por pantalla y siempre abajo.
 
-Es puro `box-shadow`: no hace falta ninguna librería, y así la app sigue
-abriéndose con doble clic y funcionando sin internet.
+### Tamaños
 
-**El color aparece en muy pocos sitios, y siempre porque significa algo:**
+Lo que se pulsa mide **44 px o más**. Los botones principales, 62. Las filas, 66.
+La letra pequeña no baja de 13,5 px salvo los rótulos de la barra y los ejes de
+los gráficos.
 
-| Dónde | Qué color | Por qué |
-|---|---|---|
-| Punto de la pestaña activa, anillo de progreso, foco del teclado | Índigo `#5b62f0` | Es la única marca de acento de la app |
-| Barras de ahorro por mes | Tinta arriba, rojo abajo | Positivo y negativo tienen que leerse como opuestos |
-| Reparto por categorías y sus deslizadores | Paleta categórica | Aquí el color **es** el dato: distingue ocho partidas |
-| Importes que entran, avisos de límite | Verde / ámbar / rojo | Siempre con signo o icono al lado, nunca color a solas |
+Las esquinas van con el tamaño: 26 en un segmento, 34 en un panel, 42 en una
+tarjeta, 44 en una hoja.
 
-Todo lo demás — tarjetas, botones, iconos, avatares, tiles — es gris.
+### Lo que no se hace
 
-## Gordo, no fino
-
-Todo lo que mide algo es **grueso**: las barras van a 16 px —12 dentro de una
-tarjeta, que es más corta—, el anillo del rosco a 16, el de progreso a 9 y el
-trazo de una línea a 3,5. Y los cuatro pesos de letra suben un escalón, a 600 /
-700 / 800 / 900, que además son pesos que existen de verdad en las fuentes del
-sistema: ninguno que el móvil tenga que fingir.
-
-Las medidas viven en dos fichas —`--barra` y `--barra-sm`—, así que engordar
-todas las barras de la app es cambiar dos números.
-
-**Y sin rayitas.** Los separadores de un píxel entre filas se han ido: separan
-el aire y las cabeceras, que no ensucian. Donde de verdad hace falta partir en
-dos, se parte con un trazo de 2 px que se ve.
-
-Esto obligó a arreglar dos cosas por el camino: con la letra más gorda, las
-etiquetas de los meses se solapaban en los dos gráficos de barras y líneas —ahora
-se pintan de dos en dos o de tres en tres, **contando desde la última**, que es
-«dónde estamos» y siempre se pinta—; y en la lista de límites el nombre se
-recortaba, así que la cifra se ha bajado a su propia línea y el nombre se lleva
-el ancho entero.
-
-## Números grandes, botones grandes
-
-Dos escalas en `tokens.css`, y ahí es donde está la regla: si hace falta un
-tamaño nuevo, se añade a la escala, no suelto en el archivo de turno.
-
-**El texto** tiene un suelo, `--t-min`, en 12,5 px. Nada baja de ahí: un texto
-que hay que acercarse a leer no está diciendo nada, o sube o sobra. Encima,
-`--t-hint` para ayudas y pies, `--t-body` para el texto normal, `--t-label` para
-etiquetas y `--t-title` para títulos de tarjeta.
-
-**Las cifras** tienen la suya, porque el número *es* el dato y manda sobre el
-texto que lo acompaña: `--num-hero` (42 px) para la cifra que se teclea,
-`--num-xl` para la protagonista de una tarjeta, `--num-l` para un KPI y
-`--num-m` para una fila de lista.
-
-La regla de fondo: **una cifra grande por tarjeta, nunca dos.** Si hay dos,
-ninguna es la importante. Por eso en el móvil las tres cifras del Resumen van
-dos arriba y la de ahorro entera debajo: las tres en una fila no caben —quedan
-88 px por tarjeta y «−576,63 €» pide 129— y aunque cupieran no dejarían ver
-cuál importa. En escritorio, donde hay sitio, van las tres.
-
-**Y el porcentaje manda sobre el euro** en todo lo que es un límite. «Te queda
-el 38 %» arriba y «148,50 € de 400 €» debajo, no al revés: lo que se quiere
-saber de un vistazo es cuánto margen queda, no la resta.
-
-### Lo que se pulsa
-
-`--tap` (56 px) para lo que se pulsa a propósito —botones, teclas del importe,
-filas— y `--tap-min` (48 px) como suelo de todo lo demás. Fallar un toque en una
-app de dinero da miedo.
-
-Cuando un enlace tiene que verse pequeño —el «+ Nueva» de una cabecera, la «×»
-del buscador— **el texto se queda pequeño y el objetivo no**: se extiende con una
-zona invisible hasta el mínimo, sin mover nada de sitio.
-
-Está comprobado midiendo el objetivo real de cada elemento pulsable de las cinco
-pantallas y las hojas, incluidas esas zonas invisibles.
+- Emojis en la interfaz. Las categorías llevan iconos de trazo.
+- Degradados de colores, neones ni sombras de colores.
+- Dos botones principales en la misma pantalla.
+- Un control del sistema porque es más rápido de poner.
 
 ## Sobre los colores de los gráficos
 
@@ -1385,21 +1279,21 @@ suficiente, cae al reparto lineal.
 
 ## Lo que todavía no hace
 
-- **Una sola moneda** (euros).
-
-Los préstamos sí se llevan, aunque aquí ponía que no: un gasto programado admite
-un número de cuotas y al llegar a la última se apaga solo.
+- **Cuentas compartidas**, para llevarlas entre dos. Necesitan un servidor y una
+  sesión, y hoy Split no tiene ninguna de las dos cosas. Están diseñadas.
+- **Las estadísticas nuevas.** Análisis tiene las de siempre con el traje nuevo.
+- **Más de una moneda.**
 
 ## Datos
 
 Arranca en blanco: una cuenta, sin movimientos (ver «La primera vez que se
 abre»). Para probar la app ya cargada, hay ~340 movimientos de ejemplo de 13
-meses, generados de forma determinista, disponibles en **Ajustes → Datos de
-ejemplo**. Para volver al punto de partida (una cuenta, sin nada): **Ajustes →
-Vaciar todo**.
+meses, generados de forma determinista, disponibles en **Ajustes → Copia de seguridad
+→ Datos de ejemplo**. Para volver al punto de partida (una cuenta, sin nada): el botón de al lado,
+**Vaciar todo**.
 
 El estado guardado se migra solo al abrir una versión nueva (`migrate()` en
-`store.js`), así que actualizar la app no te borra nada.
+`js/data/state.js`), así que actualizar la app no te borra nada.
 
 Los adjuntos viven aparte, en IndexedDB. Al arrancar se barren los que ya no
 cuelgan de ningún movimiento, para que borrar un gasto no deje su foto ocupando

@@ -275,18 +275,19 @@
     opts = opts || {};
     var cat = S.catById(t.categoryId);
     var tras = t.kind === "transfer";
-    var sub = [];
-    if (tras) {
+    var sub = t.quien ? [t.quien] : [];
+    if (t.tras) {
+      if (opts.cuenta) sub.push("en " + S.nombreCuenta(t.accountId));
+    } else if (tras) {
       sub.push(S.nombreCuenta(t.accountId) + " a " + S.nombreCuenta(t.toAccountId));
     } else {
       var n = cat.name;
       if (n.toLowerCase() !== String(t.note || "").toLowerCase()) sub.push(n);
       if (opts.cuenta && S.cuentasVivas().length > 1) sub.push("en " + S.nombreCuenta(t.accountId));
     }
-    if (t.quien) sub.push("por " + t.quien);
     if (opts.dia) sub.push(A.diaEnFrase(t.date));
     return fila({
-      icono: tras ? "swap" : S.catIcon(cat),
+      icono: tras || t.tras ? "swap" : S.catIcon(cat),
       t: t.note || cat.name, s: A.mayus(sub.join(", ")),
       v: A.importeDe(t), vc: t.kind === "in" ? "entra" : "",
       a: "mov", dv: t.id, k: t.id

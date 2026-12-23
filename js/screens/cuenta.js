@@ -12,7 +12,8 @@
   var A = window.App;
   var S = A.S, U = A.U, P = A.P, $ = A.$, $$ = A.$$, esc = A.esc, ui = A.ui;
 
-  function con(a) { return a.compartida ? S.Compartir.conQuien(a, (S.Compartir.libro().yo || {}).uid) || "Compartida" : ""; }
+  function con(a) { var n = a.compartida && S.Compartir.conQuien(a, (S.Compartir.libro().yo || {}).uid);
+    return n ? "Con " + n : a.compartida ? "Compartida" : ""; }
 
   function naipe(a, activa) {
     var saldo = A.ui.oculto ? "••••••" : S.money(S.accountBalance(a.id));
@@ -22,7 +23,7 @@
         'data-v="' + esc(a.id) + '" data-k="' + esc(a.id) + '" data-activa="' + activa + '" ' +
         'aria-label="' + esc(a.name) + '">' +
       '<span class="naipe__a"><span>' + P.ico(a.icon || "wallet", 22) + '<b>' + esc(a.name) + '</b></span>' +
-        '<span>' + (a.compartida ? P.ico("gente", 17) + " " : "") + esc(con(a) || a.type) + '</span></span>' +
+        '<span>' + esc(con(a) || a.type) + '</span></span>' +
       '<span><span class="naipe__n" data-c style="--n:' + saldo.length + ';display:block">' +
           esc(saldo) + '</span>' +
         (obj

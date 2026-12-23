@@ -1221,9 +1221,13 @@ Todo sale de `css/tokens.css`. Si un color o una medida no está ahí, no se usa
 - **La pared** es lo que se ve a través del cristal: gris plata con luces suaves de
   día, casi negro con reflejos de noche. Lleva relieve a propósito, porque un
   cristal sobre un fondo liso no se distingue de una caja.
-- **El cristal** es translúcido, con el borde claro y un filo de luz arriba. Los
-  paneles no llevan desenfoque de verdad —con veinte en pantalla, un móvil normal
-  se arrastra—; la barra de abajo, que tiene cosas pasando por detrás, sí.
+- **El cristal** es translúcido y tiene canto: un filo de luz arriba, la luz que se
+  junta por dentro del borde y una sombra abajo. Es lo que le da grosor.
+- **La lente.** La barra de abajo dobla de verdad lo que pasa por detrás
+  (`js/app/lente.js`): un mapa del tamaño justo de la barra desplaza cada punto,
+  casi nada en el centro y mucho en el borde. Solo se pone ahí, que es donde hay
+  algo pasando por debajo. Si el móvil no llega a dibujarla con soltura, se quita
+  sola y queda el desenfoque.
 - **La tarjeta** de cada cuenta es la única superficie oscura de día, teñida con el
   color de la cuenta muy bajado de tono.
 - **La tinta manda.** El botón principal de cada pantalla es tinta maciza, uno solo

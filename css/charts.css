@@ -146,11 +146,11 @@
 
 .chart .fade-in {
   opacity: 0;
-  animation: fade var(--dur-base) var(--ease-out) forwards;
+  animation: grafico-fade var(--dur-base) var(--ease-out) forwards;
   animation-delay: var(--delay, 0ms);
 }
 
-@keyframes fade { to { opacity: 1; } }
+@keyframes grafico-fade { to { opacity: 1; } }
 
 /* ---------- etiqueta del pico ---------- */
 
@@ -342,8 +342,7 @@
   height: 100%;
   border-radius: var(--r-full);
   transform-origin: left center;
-  transform: scaleX(0);
-  animation: meter-grow var(--dur-slow) var(--ease-ios) forwards;
+  animation: crece var(--dur-slow) var(--ease-ios) backwards;
   animation-delay: var(--delay, 0ms);
 }
 
@@ -369,7 +368,7 @@
   border-radius: 7px;
   background: var(--surface-3);
   transition: transform var(--dur-fast) var(--ease-spring);
-  animation: fade var(--dur-base) var(--ease-out) both;
+  animation: grafico-fade var(--dur-base) var(--ease-out) both;
   animation-delay: var(--delay, 0ms);
 }
 
@@ -439,7 +438,7 @@
 
 .data-table-wrap[data-open="true"] {
   display: block;
-  animation: fade var(--dur-base) var(--ease-out) both;
+  animation: grafico-fade var(--dur-base) var(--ease-out) both;
 }
 
 .data-table {
@@ -480,4 +479,11 @@
   color: var(--text-muted);
   letter-spacing: -0.005em;
   line-height: 1.45;
+}
+
+/* Con «reducir movimiento» no hay animación que los enseñe: se enseñan. */
+@media (prefers-reduced-motion: reduce) {
+  .chart .draw-in { stroke-dashoffset: 0; }
+  .chart .grow-up { transform: none; }
+  .chart .fade-in { opacity: 1; }
 }

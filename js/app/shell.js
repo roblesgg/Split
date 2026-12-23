@@ -112,6 +112,7 @@
     var app = $("#app");
     app.setAttribute("data-barra", String(!!h.def.barra));
     app.setAttribute("data-pie", String(!h.pie.hidden));
+    app.setAttribute("data-llena", String(h.dentro.classList.contains("lleno")));
 
     var cur = pila[0].id, en = pila.length === 1 ? cur : null;
     var marca = $("#barraMarca"), puesto = null;

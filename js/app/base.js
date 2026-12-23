@@ -83,7 +83,7 @@ window.App = (function () {
     var sem = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
     if (n > -7 && n < 8) return sem[d.getDay()] + " " + d.getDate();
     return d.getDate() + " " + S.MONTHS_SHORT[d.getMonth()] +
-           (d.getFullYear() !== hoy.getFullYear() ? " " + d.getFullYear() : "");
+           (d.getFullYear() !== hoy.getFullYear() && Math.abs(n) > 180 ? " " + d.getFullYear() : "");
   }
   /* La misma, para ir en mitad de una frase. */
   function diaEnFrase(fecha) {

@@ -43,9 +43,9 @@
                        pie: '<div class="azulejo__e">Crear uno</div>' });
     }
     var mal = l.nivel === "pasado";
-    return azulejo({ k: "lim", l: l.name, l2: mal ? ", de más" : ", quedan", malo: mal,
+    return azulejo({ k: "lim", l: l.name, malo: mal,
                      n: A.justo(Math.abs(l.queda)), a: "raiz", v: "limites",
-                     pie: P.raya(l.pct, l.nivel) });
+                     pie: '<div class="azulejo__q"><span>' + (mal ? "de más" : "quedan") + '</span>' + P.raya(l.pct, l.nivel) + '</div>' });
   }
 
   /* Lo que está esperando respuesta va por delante de lo que vendrá. */

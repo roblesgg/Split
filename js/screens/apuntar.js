@@ -270,7 +270,7 @@
             "cats", "tira--0") +
           P.tira(P.fichas(S.hijasDe(madre.id).map(function (x) {
             return { t: x.name, v: x.id, on: x.id === d.categoryId, k: x.id };
-          }).concat([{ t: "Nueva", v: "", a: "d-sub-nueva", icono: "plus", k: "n" }]), "ap-sub", "ficha--g"),
+          }).concat([{ t: "Subcategoría", v: "", a: "d-sub-nueva", icono: "plus", k: "n" }]), "ap-sub", "ficha--g"),
             "subs-" + madre.id) + '</div>';
       }
 
@@ -279,7 +279,7 @@
       };
       return { lleno: true, d:
         '<div style="display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0">' +
-          P.seg([["out", "Gasto"], ["in", "Ingreso"], ["transfer", "Traspaso"]], d.kind, "ap-tipo", "tipo", "seg--0") +
+          P.seg([["out", "Gasto"], ["in", "Ingreso"], ["transfer", "Traspaso"]], d.kind, "ap-tipo", "tipo", "seg--x") +
           '</div>' + P.red("close", "Cerrar", "volver") + '</div>' +
         '<div class="lleno__m">' + P.tecleada(A.textoImporte(d.amount), "€", 84, !d.amount) +
           '<p class="bajo" data-c>' + esc(seQueda(d)) + '</p></div>' +

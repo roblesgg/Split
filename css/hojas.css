@@ -127,7 +127,7 @@
 }
 .app[data-barra="true"] .toast-stack { bottom: calc(var(--sab) + 102px); }
 .app[data-pie="true"] .toast-stack { bottom: calc(var(--sab) + 96px); }
-.app[data-hoja="true"] .toast-stack { bottom: auto; top: calc(var(--sat) + 14px); }
+.app[data-llena="true"] .toast-stack, .app[data-hoja="true"] .toast-stack { bottom: auto; top: calc(var(--sat) + 14px); }
 @media (min-width: 700px) {
   .toast-stack, .app[data-barra] .toast-stack { left: 156px; bottom: 32px; }
 }

@@ -29,7 +29,7 @@
     var varia = r.confirmar || S.esAbierto(r), v = S.importeEsperado(t || { rec: r.id, amount: r.amount, tarifa: r.tarifa });
     if (!(v > 0)) return "¿?";
     if (ui.oculto) return A.TAPA;
-    return (r.kind === "in" ? "+" : r.kind === "out" ? "−" : "") + (varia ? "~" : "") + A.justo(v);
+    return (varia && !ui.oculto ? "~" : "") + (ui.oculto ? "" : r.kind === "in" ? "+" : r.kind === "out" ? "−" : "") + A.justo(v);
   }
 
   function insigFecha(f) {
@@ -260,7 +260,7 @@
       var hoy = new Date();
       return { lleno: true, d:
         '<div style="display:flex;justify-content:flex-end">' + P.red("close", "Cerrar", "volver") + '</div>' +
-        '<h1 class="hoja__t" style="font-size:26px;line-height:1.2">' + esc(t.note) + " " + esc(cuando(t)) + '.<br>' +
+        '<h1 class="hoja__t" style="font-size:clamp(20px,3.5vh,26px);line-height:1.2">' + esc(t.note) + " " + esc(cuando(t)) + '.<br>' +
           pregunta(t) + '</h1>' +
         '<div class="lleno__m">' + P.tecleada(A.textoImporte(e.txt), t.tarifa ? "h" : "€", 84, !e.txt) +
           '<p class="bajo" data-c>' + esc(t.tarifa ? "A " + S.money(t.tarifa) + " la hora, " + S.money(total)

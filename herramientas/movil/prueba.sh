@@ -30,9 +30,6 @@ web "JSON.stringify({t:getComputedStyle(document.documentElement).getPropertyVal
 web "Capacitor.Plugins.Sistema.puede()"
 web "(async()=>{let c=Capacitor.Plugins.Copia;let g=await c.guardar({dia:'2026-12-23',fuera:true,texto:Store.exportJson()});let l=await c.listar();let t=await c.leer({id:l.copias[0].id});return [g,l,t.texto.length===Store.exportJson().length||t.texto.length]})()"
 web "Widgets.publicar()"; sleep 1
-# avisos: uno para dentro de un minuto
-web "Capacitor.Plugins.Recordatorio.programar({avisos:[{rec:Store.state.recurring[0].id,pendiente:'',cuando:Date.now()+70000,pregunta:true,titulo:'Luz, mañana',texto:'¿Cuánto es? Suele ser 43,00 €.'}]})"
-
 adb shell am start -n $P/.PruebaWidgets; sleep 4; foto 10-widgets
 toca $(dp 60) $(dp 170); sleep 0.15; foto 11-pulsando; sleep 1; foto 12-apuntado; sleep 7; foto 13-vuelve
 adb shell am start -n $P/.PruebaWidgets --es otros si --activity-clear-task; sleep 4; foto 14-otros
@@ -52,17 +49,19 @@ adb shell run-as $P cat shared_prefs/split.cola.xml
 adb shell am start -W -n $P/.MainActivity; sleep 4; conecta; foto 21-recogido
 web "JSON.stringify(Store.state.transactions.slice(0,3).map(t=>[t.id,t.amount,t.note,t.categoryId,t.accountId,t.date,t.time]))"
 adb shell run-as $P cat shared_prefs/split.cola.xml
+web "Capacitor.Plugins.Recordatorio.programar({avisos:[{rec:Store.state.recurring[0].id,pendiente:'',cuando:Date.now()+9000,pregunta:true,titulo:'Luz, mañana',texto:'¿Cuánto es? Suele ser 43,00 €.'}]})"
+adb shell input keyevent 3; sleep 14
 adb shell cmd statusbar expand-notifications; sleep 2; foto 22-aviso
-adb shell cmd statusbar collapse; sleep 1
-web "App.desdeFuera({abrir:'aviso',id:Store.state.recurring[0].id,posponer:'si'})"; sleep 2; foto 23-posponer
+adb shell cmd statusbar collapse; adb shell am start -W -n $P/.MainActivity; sleep 3
+web "App.desdeFuera({abrir:'aviso',id:Store.state.recurring[0].id,posponer:'si'});0"; sleep 2; foto 23-posponer
 adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
-web "App.abre('programado',{})"; sleep 1; web "document.querySelector('[data-i=pr-nombre]').focus()"; sleep 0.5
+web "App.abre('programado',{});0"; sleep 1; web "document.querySelector('[data-i=pr-nombre]').focus()"; sleep 0.5
 T=$(adb shell dumpsys input_method | grep -c "mInputShown=true"); toca $(dp 80) $(dp 215); sleep 2; foto 24-teclado; echo "teclado: $T"
 adb shell input keyevent 4; sleep 1
-web "Store.setTheme('dark');App.temaAlMovil();while(App.vuelve());App.ve('inicio');App.repinta()"; sleep 2; foto 25-oscuro
+web "Store.setTheme('dark');App.temaAlMovil();while(App.vuelve());App.ve('inicio');App.repinta();0"; sleep 5; foto 25-oscuro
 for i in 1 2 3 4; do adb shell input keyevent 4; sleep 0.8; done; foto 26-atras-sale
 adb shell am start -n $P/.PruebaWidgets --es vistas si --activity-clear-task; sleep 3
 adb pull /sdcard/Android/data/$P/files/ capturas/vistas || true
-adb logcat -d | grep -E "PRUEBA|AndroidRuntime|FATAL|RemoteViews|Capacitor/Console|chromium.*(Error|Uncaught)|split" | tail -120 > capturas/registro.txt
+adb logcat -d | grep -E "PRUEBA|AndroidRuntime: |FATAL|RemoteViews|Capacitor/Console| W Split|AppWidget" | tail -120 > capturas/registro.txt
 grep -E "FATAL|AndroidRuntime" capturas/registro.txt | head -40 || true
 exit 0

@@ -5,6 +5,7 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.ActionMode;
 import android.view.View;
 import android.webkit.WebView;
@@ -12,6 +13,7 @@ import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 
 import androidx.core.graphics.Insets;
+import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -58,6 +60,12 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetsPlugin.class);
         registerPlugin(CopiaPlugin.class);
         registerPlugin(SistemaPlugin.class);
+
+        /* La marca se queda hasta que la app está pintada, y no más de cuatro
+           segundos por si algo no cargara. */
+        final long tope = SystemClock.uptimeMillis() + 4000;
+        SplashScreen.installSplashScreen(this)
+                .setKeepOnScreenCondition(() -> !cargada && SystemClock.uptimeMillis() < tope);
 
         super.onCreate(savedInstanceState);
 
@@ -259,7 +267,7 @@ public class MainActivity extends BridgeActivity {
         if (web == null) return;
 
         final String js = "(function(s){s.setProperty('--safe-t-native','" + huecoArriba + "px');"
-                + "s.setProperty('--safe-b-native','" + huecoAbajo + "px')})(document.documentElement.style)";
+                + "s.setProperty('--safe-b-native','" + huecoAbajo + "px')})((document.documentElement||{style:{setProperty:function(){}}}).style)";
 
         /* evaluateJavascript exige el hilo de interfaz */
         web.post(new Runnable() {

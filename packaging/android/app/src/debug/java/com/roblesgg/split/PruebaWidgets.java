@@ -55,7 +55,7 @@ public class PruebaWidgets extends Activity {
             boolean ok = am.bindAppWidgetIdIfAllowed(id, new ComponentName(this, (Class<?>) o[0]), q);
             Log.i("PRUEBA", ((Class<?>) o[0]).getSimpleName() + " enlazado: " + ok);
             if (!ok) continue;
-            AppWidgetHostView v = host.createView(getApplicationContext(), id, am.getAppWidgetInfo(id));
+            AppWidgetHostView v = host.createView(this, id, am.getAppWidgetInfo(id));
             v.setPadding(0, 0, 0, 0);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w * d), Math.round(h * d));
             lp.leftMargin = Math.round((int) o[1] * d);

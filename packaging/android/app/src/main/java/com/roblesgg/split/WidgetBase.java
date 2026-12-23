@@ -81,6 +81,7 @@ abstract class WidgetBase extends AppWidgetProvider {
             am.updateAppWidget(id, vista(ctx, w, h, cara));
         } catch (RuntimeException e) {
             /* Un widget que no se puede pintar se queda como estaba. */
+            android.util.Log.w("Split", "widget", e);
         }
     }
 

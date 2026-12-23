@@ -24,10 +24,10 @@
   }
 
   A.pagina("ajustes", {
-    titulo: "Ajustes",
+    ancha: true, titulo: "Ajustes",
     pinta: function () {
       var viejas = S.cuentasArchivadas();
-      return P.cab("Ajustes") +
+      return P.cab("Ajustes") + '<div class="ajus"><div>' +
         P.h2("Cuentas") + P.panel(S.cuentasVivas().map(function (a) {
           return linea(a.icon || "wallet", a.name, A.dinero(S.accountBalance(a.id)), "cuenta-edita", a.id);
         }).join("") + linea("plus", "Nueva cuenta", "", "cuenta-nueva"), "panel--0") +
@@ -35,21 +35,24 @@
           return linea(a.icon || "wallet", a.name, A.dinero(S.accountBalance(a.id)), "cuenta-edita", a.id);
         }).join(""), "panel--0") : "") +
         (window.Comp.hay() ? P.panel(linea("gente", "Cuentas compartidas", A.comoVanCompartidas(), "ve", "compartidas")) : "") +
-        P.h2("A tu manera") + P.panel(
+        '</div><div>' + P.h2("A tu manera") + P.panel(
           linea("cuadros", "Categorías", String(S.categoriasMadre("out").length + S.categoriasMadre("in").length), "ve", "categorias") +
           linea("calendar", "Tu mes", "Empieza el " + S.diaDeCorte(), "ve", "tumes") +
           linea("target", "Metas", String(S.state.goals.length), "ve", "metas") +
           linea("bell", "Avisos", "A las " + S.ajuste("hora").replace(/^0/, ""), "ve", "avisos") +
           (window.Banco && window.Banco.hay() ? linea("wallet", "Avisos del banco", window.Banco.estado.permiso && Object.keys(window.Banco.estado.apps).length ? "Leyendo" : "Sin poner", "ve", "banco") : ""), "panel--0") +
-        P.seg([["light", "Claro"], ["dark", "Oscuro"], ["auto", "Como el móvil"]], S.getTheme(), "tema", "tema") +
-        P.h2("Seguridad") + P.panel(
+        P.seg([["light", "Claro"], ["dark", "Oscuro"], ["auto", window.Web.hay && !window.Web.ios ? "Automático" : "Como el móvil"]], S.getTheme(), "tema", "tema") +
+        '</div><div>' + P.h2("Seguridad") + P.panel(
           linea("lock", "Bloqueo", S.ajuste("bloqueo") ? (S.ajuste("huella") && A.hayHuella() ? "Huella y PIN" : "PIN") : "Sin bloqueo", "ve", "bloqueo") +
           linea("copia", "Copia de seguridad", haceCopia(), "ve", "copia"), "panel--0") +
         P.h2("Split") + P.panel(
-          linea("download", "Buscar actualizaciones", Up.VERSION, "busca-version") +
+          (window.Web.hay ? (window.Web.instalada() ? "" : linea("download", "Instalar Split", "", "ve", "instalar"))
+            : linea("download", "Buscar actualizaciones", Up.VERSION, "busca-version")) +
           linea("sparkle", "Volver a la guía", "", "guia"), "panel--0") +
-        P.nota("Todo se guarda en este móvil. " + (S.Compartir.compartidas().length ? "Solo sube lo de las cuentas que compartes, para que lo vea quien las lleva contigo."
-          : "No hay servidor y nada sale de aquí: Split solo se conecta a GitHub para mirar si hay una versión nueva."));
+        P.nota((window.Web.hay ? "Versión " + Up.VERSION + ". " : "") + "Todo se guarda en " + window.Web.aqui() + ". " + (S.Compartir.compartidas().length ? "Solo sube lo de las cuentas que compartes, para que lo vea quien las lleva contigo."
+          : window.Web.hay ? "Nada sale de aquí: lo que apuntes no pasa por ningún servidor."
+          : "No hay servidor y nada sale de aquí: Split solo se conecta a GitHub para mirar si hay una versión nueva.") +
+          (A.pc() ? " Con el teclado: N apunta, / busca, Escape cierra y los números van al menú." : "")) + '</div></div>';
     }
   });
 
@@ -192,7 +195,7 @@
           }).join("") +
           P.fila({ t: "Desde un archivo", s: "El que guardaste en Drive, el correo…", a: "import", chev: true, cls: "fila--baja", k: "archivo" }) +
           (S.hayRescate() ? P.fila({ t: "Copia de rescate", s: "Datos que un día no se pudieron leer", a: "rescate", chev: true, cls: "fila--baja", k: "rescate" }) : ""), "panel--0") +
-        P.nota("Las copias son tuyas y no pasan por ningún servidor. No llevan las fotos de los tickets. Guarda una fuera del móvil por si lo pierdes.") +
+        P.nota("Las copias son tuyas y no pasan por ningún servidor. No llevan las fotos de los tickets. Guarda una fuera de " + window.Web.aqui() + " por si acaso.") +
         '<div class="dos" style="margin-top:18px">' + P.boton("Datos de ejemplo", "reset", "", "cristal") + P.boton("Vaciar todo", "clear", "", "cristal boton--malo") + '</div>';
     }
   });

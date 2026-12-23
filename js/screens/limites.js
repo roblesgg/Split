@@ -35,11 +35,11 @@
   }
 
   A.pagina("limites", {
-    raiz: true, barra: true, titulo: "Límites",
+    raiz: true, barra: true, ancha: true, titulo: "Límites",
     pinta: function () {
       var l = S.estadoDeLimites(S.cicloEnCurso());
       return P.cabRaiz("Límites", P.red("plus", "Nuevo límite", "limite-nuevo")) +
-        (l.length ? l.map(tarjeta).join("")
+        (l.length ? '<div class="losas">' + l.map(tarjeta).join("") + '</div>'
           : '<div style="margin-top:12px">' + P.nada("lim", "Ponte un límite",
               "Cuánto y en qué. Te aviso al 85 % y si te pasas, pero nunca bloquea nada.",
               P.enlace("Crear el primero", "limite-nuevo")) + '</div>');

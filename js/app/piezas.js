@@ -88,6 +88,8 @@
         (o.s ? '<span class="fila__s' + (o.larga ? " fila__s--larga" : "") + '">' +
                esc(o.s) + '</span>' : "") +
       '</span>' +
+      /* Solo se ven en un ordenador, donde hay sitio para una tabla. */
+      (o.cols ? o.cols.map(function (c) { return '<span class="fila__col">' + esc(c || "") + '</span>'; }).join("") : "") +
       (o.v != null && o.v !== ""
         ? '<span class="fila__v' + (o.vcls ? " " + o.vcls : "") +
           '" data-c="' + (o.vc || "") + '">' + esc(o.v) + '</span>'
@@ -290,6 +292,8 @@
       icono: tras || t.tras ? "swap" : S.catIcon(cat),
       t: t.note || cat.name, s: A.mayus(sub.join(", ")),
       v: A.importeDe(t), vc: t.kind === "in" ? "entra" : "",
+      cols: opts.columnas ? [t.tras || tras ? "Traspaso" : S.nombreLargo(t.categoryId),
+        tras ? S.nombreCuenta(t.accountId) + " a " + S.nombreCuenta(t.toAccountId) : S.nombreCuenta(t.accountId), t.quien || ""] : null,
       a: "mov", dv: t.id, k: t.id
     });
   }

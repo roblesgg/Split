@@ -60,7 +60,7 @@
   }
 
   A.pagina("programados", {
-    raiz: true, barra: true, titulo: "Programados",
+    raiz: true, barra: true, ancha: true, titulo: "Programados",
     pinta: function () {
       var cola = S.pendientesDeHoy(), ids = cola.map(function (p) { return p.id; });
       var luego = S.pendientes().filter(function (p) { return ids.indexOf(p.id) < 0; });

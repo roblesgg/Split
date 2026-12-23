@@ -217,7 +217,7 @@
 
   /* Al abrir la app. Quien no comparte nada no se conecta a nada. */
   function arranca() {
-    if (!hay() || (!C.compartidas().length && !libro().yo)) { estado.mirando = false; return; }
+    if (!hay() || (!C.compartidas().length && !libro().yo && !N.vuelta())) { estado.mirando = false; return; }
     escucharUsuario().catch(function () { estado.mirando = false; avisa(); });
   }
 

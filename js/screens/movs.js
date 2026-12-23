@@ -51,8 +51,28 @@
     });
   }
 
+  /* En un ordenador, al lado de la lista: en qué se ha ido lo que se está
+     viendo. Tocar una deja solo esa. */
+  function enQueSeVa(l) {
+    var por = {}, total = 0;
+    l.forEach(function (x) {
+      if (x.espera || x.t.kind !== "out" || x.t.tras) return;
+      var r = S.raizDe(x.t.categoryId) || S.catById(x.t.categoryId);
+      if (r.sistema) return;
+      por[r.id] = (por[r.id] || 0) + x.t.amount;
+      total += x.t.amount;
+    });
+    var ids = Object.keys(por).sort(function (a, b) { return por[b] - por[a]; }).slice(0, 7);
+    if (ids.length < 2) return "";
+    return '<div data-k="reparto">' + P.h2("En qué se va") + P.panel(ids.map(function (id) {
+      return '<button type="button" class="ancho reparto" data-k="' + esc(id) + '"' + P.a("movs-cat", id) + '>' +
+        '<span class="reparto__t"><span>' + esc(S.catById(id).name) + '</span><b data-c>' + esc(A.dinero(por[id])) + '</b></span>' +
+        P.raya(por[id] / total * 100) + '</button>';
+    }).join(""), "panel--0 panel--aire") + '</div>';
+  }
+
   A.pagina("movs", {
-    barra: true, titulo: "Movimientos",
+    barra: true, ancha: true, titulo: "Movimientos",
     nace: function (p) {
       return { q: "", tipo: null, cuenta: p.cuenta || null, cat: p.cat || null,
                key: p.key || S.cicloEnCurso(), tope: 120 };
@@ -76,7 +96,7 @@
               return { t: a.name, v: a.id, on: e.cuenta === a.id, k: a.id };
             }), "movs-cta") : "");
 
-      return P.cab("Movimientos") +
+      return P.cab("Movimientos") + '<div class="movs"><div class="movs__lado">' +
         '<label class="buscar cristal">' + P.ico("search", 21) +
           '<input type="search" data-i="movs-q" id="movsQ" placeholder="Buscar" autocomplete="off" ' +
             'aria-label="Buscar movimientos" value="' + esc(e.q) + '">' +
@@ -92,21 +112,21 @@
             '<button type="button" data-a="movs-mes" data-v="-1" aria-label="' + A.Periodo() + ' anterior">' +
               P.ico("back", 20, 2.2) + '</button>' +
             '<button type="button" data-a="movs-mes" data-v="1" aria-label="' + A.Periodo() + ' siguiente">' +
-              P.ico("chevron", 20, 2.2) + '</button>') + '</div>' +
-        '<div data-k="' + (q ? "busca" : e.key) + '">' +
+              P.ico("chevron", 20, 2.2) + '</button>') + '</div>' + (A.pc() ? enQueSeVa(l) : "") + '</div>' +
+        '<div class="movs__lista" data-k="' + (q ? "busca" : e.key) + '">' +
           dias.map(function (d) {
             var neto = S.totals(por[d].map(function (x) { return x.t; })).net;
             return '<div data-k="' + d + '"><div class="dia-t"><h2>' + esc(A.diaDicho(d)) + '</h2>' +
               '<span data-c>' + (neto ? esc(A.signo(neto)) : "") + '</span></div>' +
               P.panel(por[d].map(function (x) {
-                return x.espera ? P.pendiente(x.t) : P.movimiento(x.t, { cuenta: !e.cuenta });
+                return x.espera ? P.pendiente(x.t) : P.movimiento(x.t, { cuenta: !e.cuenta, columnas: true });
               }).join(""), "panel--0") + '</div>';
           }).join("") +
           (l.length > e.tope ? P.enlace("Ver más", "movs-mas", "", "enlace--ancho") : "") +
           (l.length ? "" : '<div style="margin-top:16px">' +
             P.nada("search", q || e.tipo || e.cuenta || e.cat ? "Nada con ese filtro" : "Nada este " + A.periodo(), "",
               q || e.tipo || e.cuenta || e.cat ? P.enlace("Quitar filtros", "movs-todo") : "") + '</div>') +
-        '</div>';
+        '</div></div>';
     }
   });
 
@@ -166,6 +186,7 @@
     var e = function () { return A.actual().e; };
     A.accion("movs-tipo", function (v) { U.haptic("light"); A.cambia({ tipo: e().tipo === v ? null : v }); });
     A.accion("movs-cta", function (v) { U.haptic("light"); A.cambia({ cuenta: e().cuenta === v ? null : v }); });
+    A.accion("movs-cat", function (v) { A.cambia({ cat: v }); });
     A.accion("movs-sincat", function () { A.cambia({ cat: null }); });
     A.accion("movs-todo", function () { A.cambia({ q: "", tipo: null, cuenta: null, cat: null }); $("#movsQ").value = ""; });
     A.accion("movs-limpia", function () { $("#movsQ").value = ""; A.cambia({ q: "" }); });

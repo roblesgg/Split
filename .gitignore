@@ -18,3 +18,4 @@ tests/nube/node_modules/
 tests/nube/package-lock.json
 tests/nube/capturas/
 *-debug.log
+sitio/

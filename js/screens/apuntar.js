@@ -283,7 +283,7 @@
           P.seg([["out", "Gasto"], ["in", "Ingreso"], ["transfer", "Traspaso"]], d.kind, "ap-tipo", "tipo", "seg--x") +
           '</div>' + P.red("close", "Cerrar", "volver") + '</div>' +
         '<div class="lleno__m">' + P.tecleada(A.textoImporte(d.amount), "€", 84, !d.amount) +
-          '<p class="bajo" data-c>' + esc((p.banco && d.note ? d.note + ", " + A.diaEnFrase(d.date) + ". " : "") + seQueda(d)) + '</p></div>' +
+          '<p class="bajo" data-c>' + esc((p.banco && d.note ? d.note + ", " + A.diaEnFrase(d.date) + ". " : "") + (A.pc() && !d.amount ? "Escribe el importe con el teclado" : seQueda(d))) + '</p></div>' +
         '<div class="apunta__zona">' + zona + '</div>' +
         '<div class="apunta__datos">' + P.fichas([
           linea("cta", S.nombreCuenta(d.accountId)),

@@ -46,7 +46,7 @@
   function renglon(icono, t, s) { return P.fila({ icono: icono, t: t, s: s, larga: true }); }
 
   function datos() {
-    return ["Tu dinero, en tu móvil", "Todo lo que apuntes se queda aquí dentro. No hay cuenta que crear ni nube.",
+    return ["Tu dinero, en " + (window.Web.hay ? window.Web.aqui() : "tu móvil"), "Todo lo que apuntes se queda aquí dentro. No hay cuenta que crear ni nube.",
       P.panel(renglon("lock", "Sin registro", "Ni correo ni contraseña") + renglon("avion", "Sin conexión", "Funciona entera en modo avión") +
         renglon("copia", "La copia la guardas tú", "Desde Ajustes, donde quieras"))];
   }
@@ -109,7 +109,7 @@
 
   function listo() {
     return ["Todo listo", "Lo demás se pone sobre la marcha, y todo se puede cambiar.",
-      P.panel(renglon("plus", "Apunta un gasto", "Con el botón + o desde el widget del móvil") +
+      P.panel(renglon("plus", "Apunta un gasto", window.Web.hay ? (A.pc() ? "Con el botón Apuntar o la tecla N" : "Con el botón +") : "Con el botón + o desde el widget del móvil") +
         renglon("lim", "Ponte un límite", "Te aviso al 85 % y si te pasas") +
         renglon("rep", "Programa tus recibos", "Se apuntan solos el día que toca") +
         renglon("eye", "Oculta tus cifras", "Toca el ojo y se quedan tapadas"))];

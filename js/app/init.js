@@ -97,13 +97,17 @@
 
     A.ponLente();
     window.Comp.arranca();
+    window.Web.arranca();
     asegurarHuecos();
     A.vigilarCopias();
 
     /* La guía manda: la primera vez, el aviso de versión espera. */
-    if (primera) setTimeout(A.abrirGuia, 500);
+    if (primera) setTimeout(function () {
+      if (window.Web.hay && window.Web.ios && !window.Web.instalada()) A.abre("instalar", { primera: true });
+      else A.abrirGuia();
+    }, 500);
     else {
-      buscarVersion();
+      if (!window.Web.hay) buscarVersion();      /* la web se pone al día sola */
       setTimeout(avisarDeCopia, 3000);
     }
 

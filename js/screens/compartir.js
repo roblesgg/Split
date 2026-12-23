@@ -76,7 +76,7 @@
         var n = S.accountUsage(a.id).transactions;
         return P.cab("Compartir " + a.name) +
           P.panel('<div class="fila__t">Una cuenta, varias personas</div><p class="novedad__p">Los que estén dentro apuntan y corrigen, y lo ven al momento. Solo se comparte ' +
-            esc(a.name) + ': el resto de tus cuentas no sale de tu móvil.</p>', "panel--aire") +
+            esc(a.name) + ': el resto de tus cuentas no sale de ' + window.Web.aqui() + '.</p>', "panel--aire") +
           (X.yo()
             ? (n ? P.h2("Qué verán") + P.seg([["si", "Todo lo apuntado"], ["no", "Desde hoy"]], e.todo, "co-todo", "todo", "seg--0") +
                 P.nota(e.todo === "si" ? "Verán " + (n === 1 ? "el movimiento que ya hay" : "los " + n + " movimientos que ya hay") + " y los que vengan." : "Verán el saldo de ahora y lo que se apunte a partir de hoy. Lo de antes lo sigues viendo tú.") : "") +
@@ -88,7 +88,7 @@
 
       var f = C.ficha(cid), fuera = X.estado.fuera[cid], gente = Object.keys(f.gente);
       return P.cab(a.name) +
-        P.panel(P.fila({ icono: fuera ? "warning" : "gente", t: X.comoVa(a), s: fuera ? "Lo que hay en este móvil se queda contigo" : "Compartida" + (C.conQuien(a, yoUid()) ? " con " + C.conQuien(a, yoUid()) : ""), larga: true }), "", "va") +
+        P.panel(P.fila({ icono: fuera ? "warning" : "gente", t: X.comoVa(a), s: fuera ? "Lo que hay aquí se queda contigo" : "Compartida" + (C.conQuien(a, yoUid()) ? " con " + C.conQuien(a, yoUid()) : ""), larga: true }), "", "va") +
         (fuera ? '<div style="margin-top:14px">' + P.boton("Dejarla solo para mí", "co-sola", cid, "boton--cta boton--b") + '</div>'
         : !X.yo() && !X.estado.mirando ? puerta(e)
         : P.h2("Quién está") + P.panel(gente.map(function (u) { return filaPersona(u, f, cid); }).join("") +
@@ -122,7 +122,7 @@
         (l.length ? P.panel(l.map(function (a) {
           return P.fila({ icono: a.icon || "wallet", t: a.name, s: X.comoVa(a), a: "ve-compartir", dv: a.id, k: a.id, chev: true, cls: "fila--baja" });
         }).join("")) : '<div style="margin-top:12px">' + P.nada("gente", "Llevad una cuenta a medias", "El piso, el viaje o la compra: los dos apuntáis y los dos lo veis al momento.") + '</div>') +
-        (fuera.length ? P.h2("No están en este móvil") + P.panel(fuera.map(function (x) {
+        (fuera.length ? P.h2("No están en " + window.Web.aqui()) + P.panel(fuera.map(function (x) {
           return P.fila({ icono: "download", t: x.c.nombre, s: "Traerla aquí", a: "co-trae", dv: x.cid, k: x.cid, cls: "fila--baja" });
         }).join(""), "panel--0") : "") +
         (y ? P.panel(
@@ -159,7 +159,7 @@
     var dia = S.fechaLarga(S.ymd(new Date(i.caduca)));
     A.hoja({
       etiqueta: "Código para invitar",
-      e: { txt: "Te invito a llevar «" + a.name + "» conmigo en Split. En la app, entra en Ajustes, Cuentas compartidas, Unirme con un código, y pon: " + i.codigo, codigo: i.codigo },
+      e: { txt: "Te invito a llevar «" + a.name + "» conmigo en Split. En Split, entra en Ajustes, Cuentas compartidas, Unirme con un código, y pon: " + i.codigo, codigo: i.codigo },
       pinta: function () {
         return '<div class="codigo cristal"><p class="azulejo__l">Código para entrar en ' + esc(a.name) + '</p>' +
           '<p class="codigo__n">' + enTrozos(i.codigo) + '</p>' +
@@ -250,7 +250,7 @@
       if (!x) return;
       X.trae(cid, x.c);
       U.haptic("success");
-      U.toast(x.c.nombre + ", en este móvil");
+      U.toast(x.c.nombre + ", en " + window.Web.aqui());
     });
 
     A.accion("co-persona", function (v) {
@@ -263,7 +263,7 @@
     A.accion("co-deja", function (cid) {
       var a = C.local(cid), solo = Object.keys(C.ficha(cid).gente).length < 2;
       A.pregunta({ titulo: "¿Dejar de compartir " + a.name + "?", malo: true, si: "Dejar",
-        texto: solo ? "Se borra de la nube y se queda en tu móvil, con todos sus movimientos."
+        texto: solo ? "Se borra de la nube y se queda aquí, contigo, con todos sus movimientos."
           : "Te quedas con la cuenta y con todo lo apuntado hasta ahora. Los demás siguen con ella, pero ya no os llega lo que apunte cada uno." }, function () {
         espera(X.deja(cid), "deja").then(function () { U.haptic("success"); U.toast(a.name + " es solo tuya otra vez"); }, nada);
       });
@@ -274,11 +274,11 @@
       A.pideTexto({ titulo: "Cómo te ven los demás", valor: X.yo().nombre, max: 30 }, function (n) { espera(X.llamarse(n)).then(nada, nada); });
     });
     A.accion("co-salir", function () {
-      A.pregunta({ titulo: "¿Salir?", si: "Salir", texto: C.compartidas().length ? "Tus cuentas se quedan en el móvil. Lo que cambie cada uno no os llegará hasta que vuelvas a entrar." : "Puedes volver a entrar cuando quieras." },
+      A.pregunta({ titulo: "¿Salir?", si: "Salir", texto: C.compartidas().length ? "Tus cuentas se quedan aquí. Lo que cambie cada uno no os llegará hasta que vuelvas a entrar." : "Puedes volver a entrar cuando quieras." },
         function () { espera(X.salir()).then(nada, nada); });
     });
     A.accion("co-borrarme", function () {
-      A.pregunta({ titulo: "¿Borrar tu usuario?", malo: true, si: "Borrar", texto: "Sales de todas las cuentas compartidas y se borra de la nube lo que solo era tuyo. Lo de tu móvil no se toca." },
+      A.pregunta({ titulo: "¿Borrar tu usuario?", malo: true, si: "Borrar", texto: "Sales de todas las cuentas compartidas y se borra de la nube lo que solo era tuyo. Lo que tienes aquí no se toca." },
         function () { espera(X.borrarme()).then(function () { U.toast("Borrado"); }, nada); });
     });
   }

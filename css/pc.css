@@ -1,0 +1,224 @@
+/* ============================================================
+   split — en un ordenador
+
+   Desde 1100 px deja de ser un móvil ancho. Tres cambios y nada más:
+
+   - El menú lleva nombres y está siempre, con Movimientos y Ajustes a un
+     clic.
+   - Lo que en el móvil tapa la pantalla —un movimiento, un formulario—
+     aquí se abre en un panel a la derecha, sin perder de vista la lista.
+   - Los tamaños son de ratón, no de dedo: filas más bajas y letra de
+     escritorio.
+
+   Los colores, el cristal y las esquinas son los de siempre.
+   ============================================================ */
+
+.solo-pc { display: none !important; }
+.fila__col { display: none; }
+.solo-oscuro, :root[data-tema="oscuro"] .solo-claro { display: none; }
+:root[data-tema="oscuro"] .solo-oscuro { display: block; }
+
+/* Un ratón encima de algo que se pulsa: se nota, sin moverse. */
+@media (hover: hover) and (pointer: fine) {
+  .fila[data-a], .ficha, .barra__boton, .reparto, .dia { transition: background 0.16s; }
+  .panel > .fila[data-a]:hover, .con-linea .fila[data-a]:hover { background: linear-gradient(90deg, transparent, var(--insignia) 12%, var(--insignia) 88%, transparent); }
+  .barra__boton:not([aria-current="page"]):hover, .dia:not([aria-pressed="true"]):hover { background: var(--insignia); }
+  .red:hover, .boton:not(.boton--cta):hover { filter: brightness(1.06); }
+  .cta:not(:disabled):hover, .boton--cta:hover, .barra__mas:hover { filter: brightness(1.25); }
+  :root[data-tema="oscuro"] .cta:not(:disabled):hover, :root[data-tema="oscuro"] .barra__mas:hover { filter: brightness(0.9); }
+  .enlace:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+@media (min-width: 1100px) {
+  :root { --lado: 40px; --menu: 252px; }
+  .solo-pc { display: flex !important; }
+
+  /* ---------- el menú ---------- */
+
+  .marco { left: calc(var(--menu) + 24px); }
+  .pant::before { left: calc(-1 * var(--menu) - 24px); }
+
+  .barra {
+    left: 24px; top: 24px; bottom: 24px;
+    width: var(--menu);
+    padding: 20px 14px 14px;
+    gap: 0;
+    border-radius: 36px;
+    background: var(--cristal-barra);
+    border: 1px solid var(--borde);
+    box-shadow: inset 0 1.5px 1px var(--brillo), inset 0 -1px 1px var(--borde), 0 14px 34px var(--sombra);
+  }
+  .barra__casa { order: -2; align-items: center; gap: 11px; padding: 0 10px 20px; font-size: 21px; letter-spacing: -0.035em; }
+  .barra__casa img { width: 34px; height: 34px; border-radius: 10px; }
+  .barra__mas {
+    align-self: stretch;
+    width: auto; height: 50px;
+    margin-bottom: 16px;
+    border-radius: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow: none;
+  }
+  .barra__mas svg { width: 21px; height: 21px; }
+  .barra__nav, .app[data-lente="true"] .barra__nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .barra__boton {
+    flex: none;
+    width: 100%; height: 46px;
+    padding: 0 15px;
+    border-radius: 23px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 13px;
+    font-size: 15.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .barra__boton svg { width: 21px; height: 21px; }
+  .barra__boton--fin { margin-top: auto; }
+  .barra__marca { height: 46px; border-radius: 23px; }
+
+  /* ---------- la pantalla del centro ---------- */
+
+  .pant[data-ancha="true"] .pant__d { max-width: 1320px; padding: 34px var(--lado) 56px; }
+  .pant__corre { scrollbar-width: thin; scrollbar-color: var(--pista) transparent; }
+  .pant__techo { display: none; }
+
+  /* Abierto desde el menú, no hay a dónde volver. */
+  .pant[data-pag="movs"] .cab > [data-a="volver"], .pant[data-pag="ajustes"] .cab > [data-a="volver"] { display: none; }
+  .pant[data-ancha="true"] .cab { padding-left: 6px; }
+  .pant[data-ancha="true"] .cab__t { font-size: 27px; letter-spacing: -0.035em; }
+  .pant[data-ancha="true"] .cab--casa .cab__t { font-size: 16px; letter-spacing: -0.01em; }
+
+  /* ---------- tamaños de ratón ---------- */
+
+  .fila { min-height: 54px; padding: 6px 0; gap: 12px; }
+  .fila--baja { min-height: 48px; }
+  .fila__t { font-size: 15px; }
+  .fila__s { font-size: 13px; margin-top: 1px; }
+  .fila__v { font-size: 15.5px; }
+  .fila__v--g { font-size: 17px; }
+  .fila__v--s { font-size: 14px; }
+  .insig { width: 38px; height: 38px; border-radius: 19px; }
+  .insig svg { width: 19px; height: 19px; }
+  .panel { border-radius: 26px; }
+  .h2 { min-height: 42px; }
+  .h2 h2 { font-size: 16px; }
+  .enlace { font-size: 14px; }
+  .nota { font-size: 14px; }
+  .red { width: 42px; height: 42px; border-radius: 21px; }
+  .red svg { width: 20px; height: 20px; }
+  .ficha { min-height: 38px; padding: 0 14px; font-size: 14px; }
+  .gorda { font-size: min(62px, calc((100vw - 460px) / (var(--n, 10) * 0.545) / var(--zoom, 1))); }
+  .azulejo__n { font-size: 25px; }
+  .sw__t { font-size: 15px; }
+  .cta { min-height: 52px; font-size: 16px; }
+  .boton { min-height: 46px; font-size: 15px; }
+  .buscar { min-height: 46px; }
+  .buscar input { height: 42px; font-size: 15px; }
+
+  /* ---------- el panel de la derecha ---------- */
+
+  .pant[data-ancha="false"] { background: var(--velo); }
+  .pant[data-ancha="false"]::before { background: var(--velo); right: 100%; }
+  .pant[data-ancha="false"] .pant__corre,
+  .pant[data-ancha="false"] .pie {
+    left: auto; right: 24px;
+    width: min(480px, 100% - 48px);
+  }
+  .pant[data-ancha="false"] .pant__corre {
+    top: 24px; bottom: 24px;
+    border-radius: 36px;
+    border: 1px solid var(--borde);
+    background: var(--pared);
+    box-shadow: inset 0 1.5px 1px var(--brillo), 0 24px 70px rgba(0, 0, 0, 0.28);
+    scrollbar-width: none;
+  }
+  .pant[data-ancha="false"] .pie {
+    bottom: 24px;
+    padding: 26px 24px 22px;
+    border-radius: 0 0 36px 36px;
+    background: linear-gradient(var(--pared-lisa-0) 0%, var(--pared-lisa) 46%);
+  }
+  .pant[data-ancha="false"] .pant__d { padding: 20px 24px 30px; }
+  .pant[data-ancha="false"][data-pie="true"] .pant__d { padding-bottom: 116px; }
+  .pant[data-ancha="false"] .lleno { padding: 20px 24px 22px; }
+  .pant[data-ancha="false"] { --lado: 24px; }
+
+  /* Lo que en el móvil sube desde abajo, aquí sale en medio. */
+  .hoja { inset: 0; margin: auto; height: fit-content; max-width: 440px; max-height: calc(100% - 60px); padding-top: 14px; border-radius: 38px; }
+  .hoja__asa { display: none; }
+  .toast-stack { left: calc(var(--menu) + 24px); }
+
+  /* ---------- movimientos ---------- */
+
+  .movs { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 34px; align-items: start; }
+  .movs__lado { grid-column: 2; grid-row: 1; position: sticky; top: 34px; }
+  .movs__lista { grid-column: 1; grid-row: 1; }
+  .movs__lista > div:first-child .dia-t { padding-top: 0; }
+  .movs__lado .tira { flex-wrap: wrap; margin: 12px 0 0; padding: 0; }
+  .movs__lado .buscar { margin-top: 0; }
+  .dia-t { font-size: 14px; padding: 16px 8px 6px; }
+  .dia-t span { font-size: 13.5px; }
+
+  .movs__lista .fila__s { display: none; }
+  .movs__lista .fila__x { flex: 1.5; }
+  .movs__lista .fila__col { display: block; flex: 1.15; min-width: 0; font-size: 14px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .movs__lista .fila__col:nth-last-child(2) { flex: 0.55; }
+  .movs__lista .fila__v { min-width: 104px; text-align: right; }
+
+  /* ---------- ajustes, límites y programados ---------- */
+
+  .ajus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; align-items: start; margin-top: 6px; }
+  .ajus > div > .h2:first-child { margin-top: 0; }
+  .losas { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; align-items: start; margin-top: 14px; }
+  .losas > * { margin-top: 0; }
+}
+
+/* Un portátil pequeño: el menú se estrecha y Movimientos también. */
+@media (min-width: 1100px) and (max-width: 1279px) {
+  :root { --menu: 216px; --lado: 28px; }
+  .movs { grid-template-columns: minmax(0, 1fr) 270px; gap: 24px; }
+  .movs__lista .fila__col:nth-last-child(2) { display: none; }
+  .ajus { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.reparto { display: block; padding: 7px 0; text-align: left; }
+.reparto__t { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 14px; }
+.reparto__t b { font-weight: 600; }
+
+.reparto { width: 100%; }
+
+@media (min-width: 1100px) {
+  /* Programados: cada pago en una línea, con su «Ya está» al final. */
+  .pant[data-pag="programados"] .con-linea > div { display: flex; align-items: center; gap: 22px; }
+  .pant[data-pag="programados"] .con-linea > div > .fila { flex: 1; min-width: 0; }
+  .pant[data-pag="programados"] .con-linea .fila__pie { flex: none; width: 116px; margin: 0 !important; justify-content: flex-end; }
+  .pant[data-pag="programados"] .pant__d { max-width: 1000px; margin-left: 0; }
+
+  /* Con un teclado delante, las teclas dibujadas sobran. */
+  .pant[data-pag="apuntar"] .teclas { display: none; }
+  .pant[data-pag="apuntar"] .tira { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding: 0; }
+  .pant[data-pag="apuntar"] .apunta__datos { flex-wrap: wrap; margin: 16px -8px 0; padding: 0; }
+  .pant[data-pag="apuntar"] .lleno__m { flex: 0 0 auto; padding: 34px 0 26px; }
+  .pant[data-pag="apuntar"] .lleno { height: auto; min-height: 100%; }
+  .pant[data-pag="apuntar"] .lleno > :last-child { margin-top: auto !important; padding-top: 18px; }
+
+  .guia__d { max-width: 520px; justify-content: center; }
+}
+

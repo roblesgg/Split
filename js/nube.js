@@ -28,6 +28,8 @@
   /* A quién va dirigido el permiso que da Google en el móvil. */
   var CLIENTE_GOOGLE = "217348067079-grfjfi74f9tsreirfcco6mn3531mk1n4.apps.googleusercontent.com";
 
+  var VUELTA = "split.entrando";
+
   var F = null, au = null, bd = null, cargando = null;
 
   function hay() { return /^https?:$/.test(location.protocol); }
@@ -65,12 +67,26 @@
       if (E) return E.google({ cliente: CLIENTE_GOOGLE }).then(function (r) {
         return F.signInWithCredential(au, F.GoogleAuthProvider.credential(r.token));
       });
+      /* Instalada en un iPhone, la ventana de Google no sabe volver a la app:
+         se va y se vuelve en la misma. Solo funciona si la web vive en la
+         dirección que Google conoce. */
+      if (window.Web.ios && window.Web.instalada() && location.hostname === CONFIG.authDomain) {
+        try { localStorage.setItem(VUELTA, "1"); } catch (e) { /* sin sitio, no hay vuelta que recordar */ }
+        return F.signInWithRedirect(au, new F.GoogleAuthProvider(), F.browserPopupRedirectResolver).then(function () { return new Promise(function () {}); });
+      }
       return F.signInWithPopup(au, new F.GoogleAuthProvider(), F.browserPopupRedirectResolver);
     }).then(function (r) { return persona(r.user); });
   }
+  /* De vuelta de Google. */
+  function vuelta() { try { return localStorage.getItem(VUELTA) === "1"; } catch (e) { return false; } }
+  function recogeVuelta() {
+    if (!vuelta()) return Promise.resolve();
+    localStorage.removeItem(VUELTA);
+    return F.getRedirectResult(au, F.browserPopupRedirectResolver).then(function () {}, function () {});
+  }
   function persona(u) { return u ? { uid: u.uid, nombre: u.displayName || "", correo: u.email || "" } : null; }
 
-  function alCambiar(fn) { return cargar().then(function () { return F.onAuthStateChanged(au, function (u) { fn(persona(u)); }); }); }
+  function alCambiar(fn) { return cargar().then(recogeVuelta).then(function () { return F.onAuthStateChanged(au, function (u) { fn(persona(u)); }); }); }
   function entrar(correo, clave) {
     return cargar().then(function () { return F.signInWithEmailAndPassword(au, correo, clave); }).then(function (r) { return persona(r.user); });
   }
@@ -198,7 +214,7 @@
   function despierta() { return bd ? F.disableNetwork(bd).then(function () { return F.enableNetwork(bd); }) : Promise.resolve(); }
 
   window.Nube = {
-    hay: hay, cargar: cargar, hayGoogle: hayGoogle, entrarGoogle: entrarGoogle, alCambiar: alCambiar, entrar: entrar, crear: crear,
+    hay: hay, vuelta: vuelta, cargar: cargar, hayGoogle: hayGoogle, entrarGoogle: entrarGoogle, alCambiar: alCambiar, entrar: entrar, crear: crear,
     llamarse: llamarse, olvidada: olvidada, salir: salir, borrarme: borrarme, azar: azar,
     creaCuenta: creaCuenta, lee: lee, mias: mias, sube: sube, oye: oye, invita: invita, mira: mira, une: une, nombre: nombre,
     echa: echa, deja: deja, despierta: despierta

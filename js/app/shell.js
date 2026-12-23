@@ -14,6 +14,10 @@
      raiz, barra, ancha   si es una de las cuatro, si enseña la barra de
                           abajo y si aprovecha el ancho en una tablet
 
+   En un ordenador hay sitio para dos cosas a la vez: las pantallas anchas
+   ocupan el centro y las demás se abren en un panel a la derecha, con lo de
+   debajo a la vista y al día. El dibujo está en css/pc.css.
+
    Los botones no llevan manejador: llevan data-a="acción" y, si hace
    falta, data-v="valor". Un solo oyente en el documento reparte.
    ============================================================ */
@@ -32,6 +36,21 @@
   var pila = [];          /* lo que hay abierto, de abajo arriba */
   var RAIZ = "inicio";
   var ORDEN = ["inicio", "programados", "limites", "analisis"];
+
+  /* Desde aquí hay menú con nombres y panel a la derecha. */
+  function pc() { return window.innerWidth >= 1100; }
+
+  /* Lo que se ve de la pila: lo de arriba y, si es un panel, también la
+     pantalla sobre la que se ha abierto. */
+  function tapas() {
+    var n = pila.length - 1, base = n;
+    if (pc()) while (base > 0 && !pila[base].def.ancha) base--;
+    pila.forEach(function (h, i) {
+      if (i === n || i === base) h.sec.removeAttribute("data-tapada");
+      else h.sec.setAttribute("data-tapada", "true");
+    });
+    return pila[base];
+  }
 
   function pagina(id, def) { paginas[id] = def; }
   function accion(id, fn) { acciones[id] = fn; }
@@ -58,6 +77,12 @@
     corre.addEventListener("scroll", function () {
       s.setAttribute("data-bajada", String(corre.scrollTop > 4));
     }, { passive: true });
+    /* Tocar fuera del panel lo cierra entero. */
+    s.addEventListener("click", function (e) {
+      if (e.target !== s || !pc() || def.ancha) return;
+      var b = tapas();
+      if (b && b !== actual()) vuelve(b.id);
+    });
     $("#marco").appendChild(s);
     return { id: id, def: def, p: p || {}, e: def.nace ? def.nace(p || {}) : {},
              sec: s, corre: corre, dentro: corre.firstChild, pie: s.lastChild };
@@ -81,6 +106,8 @@
   function repinta() {
     var h = actual();
     if (h && !pintaHoja(h)) { vuelve(); return; }
+    var b = h && tapas();
+    if (b && b !== h) pintaHoja(b);
     estadoMarco();
     A.hojasRepinta();
     if (window.Widgets) window.Widgets.publicarLuego();
@@ -114,7 +141,9 @@
     app.setAttribute("data-pie", String(!h.pie.hidden));
     app.setAttribute("data-llena", String(h.dentro.classList.contains("lleno")));
 
+    /* En el menú de ordenador, Movimientos y Ajustes cuentan como sitios. */
     var cur = pila[0].id, en = pila.length === 1 ? cur : null;
+    if (pc()) en = pila[1] && $('[data-a="lado"][data-raiz="' + pila[1].id + '"]') ? pila[1].id : cur;
     var marca = $("#barraMarca"), puesto = null;
     A.$$("[data-raiz]").forEach(function (b) {
       var es = b.getAttribute("data-raiz") === en;
@@ -142,6 +171,7 @@
 
     while (pila.length > 1) tira(pila.pop());
     var antes = pila[0];
+    if (antes) antes.sec.removeAttribute("data-tapada");
     if (antes && antes.id !== id) {
       antes.sec.setAttribute("data-tapada", "true");
       if (antes.def.sale) antes.def.sale(antes.p, antes.e);
@@ -183,6 +213,16 @@
     if (!pintaHoja(h)) { pila.pop(); tira(h); return null; }
     conEntrada(h);
 
+    if (pc() && !h.def.ancha) {
+      var ya = debajo && !debajo.def.ancha;
+      if (!ya) A.anima(h.sec, [{ opacity: 0 }, { opacity: 1 }], 240);
+      hijos(h).forEach(function (n) {
+        A.anima(n, [{ transform: "translateX(" + (ya ? 28 : 90) + "px)", opacity: ya ? 0 : 1 }, { transform: "none", opacity: 1 }], ya ? 260 : 380);
+      });
+      tapas();
+      estadoMarco();
+      return h;
+    }
     var r = recorte(desde);
     var a = r
       ? A.anima(h.sec, [{ clipPath: r, opacity: 0.55 }, { clipPath: ENTERA, opacity: 1 }], 400)
@@ -192,14 +232,16 @@
       if (a) {
         A.anima(debajo.sec, [{ transform: "none" }, { transform: "scale(.965)" }], 400);
         a.onfinish = a.oncancel = function () {
-          if (actual() !== debajo) debajo.sec.setAttribute("data-tapada", "true");
+          tapas();
         };
-      } else debajo.sec.setAttribute("data-tapada", "true");
+      } else tapas();
     }
     estadoMarco();
     U.haptic("light");
     return h;
   }
+
+  function hijos(h) { return [h.corre, h.pie, h.sec.querySelector(".pant__techo")]; }
 
   function tira(h) {
     clearTimeout(h.reloj);
@@ -215,12 +257,23 @@
     while (hasta && pila.length > 1 && actual().id !== hasta) tira(pila.pop());
 
     var b = actual();
-    b.sec.removeAttribute("data-tapada");
+    var base = tapas();
     pintaHoja(b);
+    if (base !== b) pintaHoja(base);
     estadoMarco();
     if (window.Widgets) window.Widgets.publicarLuego();
 
     h.sec.style.pointerEvents = "none";
+    if (pc() && !h.def.ancha) {
+      var otro = !b.def.ancha;
+      var s = otro ? null : A.anima(h.sec, [{ opacity: 1 }, { opacity: 0 }], 220);
+      if (s) {
+        hijos(h).forEach(function (n) { A.anima(n, [{ transform: "none" }, { transform: "translateX(70px)" }], 220); });
+        s.onfinish = s.oncancel = function () { tira(h); };
+        h.sec.style.opacity = "0";
+      } else tira(h);
+      return true;
+    }
     var r = recorte(h.desde);
     var a = r
       ? A.anima(h.sec, [{ clipPath: ENTERA, opacity: 1 }, { clipPath: r, opacity: 0 }], 340)
@@ -308,6 +361,13 @@
     accion("raiz", function (v) { U.haptic("light"); ve(v); });
     accion("volver", function () { atras(); });
     accion("ve", function (v, n) { abre(v, {}, n); });
+    /* Los sitios que en el móvil cuelgan de otra pantalla y en el menú de
+       ordenador van por su cuenta. */
+    accion("lado", function (v) {
+      if (pila.length === 2 && pila[1].id === v) { actual().corre.scrollTo({ top: 0, behavior: A.quieto() ? "auto" : "smooth" }); return; }
+      if (pila[0].id !== RAIZ || pila.length > 1) ve(RAIZ);
+      abre(v, {});
+    });
 
     /* Un campo con opciones se abre y se cierra en el sitio. */
     accion("desplegar", function (v) {
@@ -321,6 +381,7 @@
       if (window.innerWidth === lastW) { estadoMarco(); return; }
       lastW = window.innerWidth;
       repinta();
+      tapas();
     });
 
     if (window.matchMedia) {
@@ -340,6 +401,22 @@
       if (e.key !== "Escape") return;
       if (atras()) e.preventDefault();
     });
+
+    /* Atajos de teclado: N apunta, / busca y los números van al menú. Solo
+       si no se está escribiendo ni hay nada abierto por encima. */
+    document.addEventListener("keydown", function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) return;
+      if (A.hayHoja() || (A.cerrojoPuesto && A.cerrojoPuesto()) || actual().id === "apuntar") return;
+      var k = e.key.toLowerCase(), menu = A.$$(".barra__nav [data-raiz]");
+      if (k === "n") acciones.apuntar(null, null, e);
+      else if (k === "/") {
+        if (actual().id !== "movs") acciones.lado("movs");
+        var q = $("#movsQ"); if (q) q.focus();
+      } else if (/^[1-9]$/.test(k) && pc() && menu[k - 1]) menu[k - 1].click();
+      else return;
+      e.preventDefault();
+    });
   }
 
   /* Los iconos de la hora y la batería tienen que leerse sobre el tema de
@@ -357,6 +434,7 @@
   A.accion = accion;
   A.entrada = entrada;
   A.actual = actual;
+  A.pc = pc;
   A.abre = abre;
   A.vuelve = vuelve;
   A.ve = ve;

@@ -100,6 +100,27 @@ await no("ni enormes", setDoc(doc(bea, "cuentas/c1/cosas/lim-3"), cosa("bea", { 
 await no("ni quitarlas del todo", deleteDoc(doc(bea, "cuentas/c1/cosas/lim-1")));
 await si("un gasto con su apartado, su mes y su programado", setDoc(doc(bea, "cuentas/c1/movs/t7"), mov("bea", { a: "ap-1~abc", z: "2026-12", r: "rec-1~abc" })));
 
+console.log("\n  hasta cuándo");
+const en = (ms) => Timestamp.fromMillis(Date.now() + ms);
+await no("solo lo dice quien manda", updateDoc(doc(bea, "cuentas/c1"), { hasta: en(864e5) }));
+await si("quien manda, sí", updateDoc(doc(ana, "cuentas/c1"), { hasta: en(864e5) }));
+await no("no vale un día pasado", updateDoc(doc(ana, "cuentas/c1"), { hasta: en(-1000) }));
+await no("ni algo que no es un día", updateDoc(doc(ana, "cuentas/c1"), { hasta: "mañana" }));
+await si("dentro del plazo todo sigue igual", setDoc(doc(bea, "cuentas/c1/movs/t8"), mov("bea")));
+const fuerza = (v) => env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), "cuentas/c1"), { hasta: v }));
+await fuerza(en(-1000));
+await no("acabado el plazo no se ven los movimientos", getDocs(collection(bea, "cuentas/c1/movs")));
+await no("ni los límites", getDocs(collection(bea, "cuentas/c1/cosas")));
+await no("ni se apunta", setDoc(doc(bea, "cuentas/c1/movs/t9"), mov("bea")));
+await no("ni se cambia la cuenta", updateDoc(doc(bea, "cuentas/c1"), { ini: 5 }));
+await no("ni se invita", setDoc(doc(bea, "invitaciones", "ABCDEFGH27"), inv()));
+await si("pero se ve que se acabó", getDoc(doc(bea, "cuentas/c1")));
+await si("quien manda sigue viéndolo", getDocs(collection(ana, "cuentas/c1/movs")));
+await si("invita", setDoc(doc(ana, "invitaciones", "ABCDEFGH28"), inv()));
+await no("pero nadie entra", entra(eva, "eva", "ABCDEFGH28"));
+await si("y puede quitar el límite", updateDoc(doc(ana, "cuentas/c1"), { hasta: deleteField() }));
+await si("y entonces vuelve a verse", getDocs(collection(bea, "cuentas/c1/movs")));
+
 console.log("\n  irse");
 await si("el dueño saca a alguien", updateDoc(doc(ana, "cuentas/c1"), { uids: arrayRemove("bea"), "gente.bea": deleteField() }));
 await no("y deja de ver", getDoc(doc(bea, "cuentas/c1")));

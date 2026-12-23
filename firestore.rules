@@ -16,13 +16,18 @@ service cloud.firestore {
 
     function yo() { return request.auth.uid; }
     function dentro(c) { return request.auth != null && yo() in c.uids; }
+    /* Compartida hasta un día: pasado ese momento solo la ve quien manda en
+       ella, que es quien puede alargarlo. */
+    function viva(c) { return c.get('hasta', null) == null || c.hasta > request.time; }
+    function dentroHoy(c) { return dentro(c) && (viva(c) || c.dueno == yo()); }
     function texto(v, n) { return v is string && v.size() <= n; }
 
     function cuentaBien(c) {
-      return c.keys().hasOnly(['nombre', 'icono', 'color', 'tipo', 'ini', 'dueno', 'uids', 'gente', 'inv', 'creada'])
+      return c.keys().hasOnly(['nombre', 'icono', 'color', 'tipo', 'ini', 'dueno', 'uids', 'gente', 'inv', 'creada', 'hasta'])
         && c.keys().hasAll(['nombre', 'ini', 'dueno', 'uids', 'gente'])
         && texto(c.nombre, 40) && texto(c.get('icono', ''), 60) && texto(c.get('tipo', ''), 40) && texto(c.get('inv', ''), 20)
         && c.get('color', 0) is int && c.ini is int
+        && (c.get('hasta', null) == null || c.hasta is timestamp)
         && c.uids is list && c.uids.size() >= 1 && c.uids.size() <= 10
         && c.dueno in c.uids
         && c.gente is map && c.gente.keys().hasOnly(c.uids);
@@ -35,10 +40,11 @@ service cloud.firestore {
         && cuentaBien(request.resource.data)
         && request.resource.data.uids == [yo()]
         && request.resource.data.dueno == yo()
+        && viva(request.resource.data)
         && texto(request.resource.data.gente[yo()], 40);
 
       allow update: if request.auth != null && cuentaBien(request.resource.data)
-        && (cambiaDatos() || seUne(cid) || seVa() || echa());
+        && (cambiaDatos() || seUne(cid) || seVa() || echa() || plazo());
 
       /* El último apaga la luz. */
       allow delete: if dentro(resource.data) && resource.data.uids.size() == 1;
@@ -49,16 +55,22 @@ service cloud.firestore {
       function son() { return request.resource.data.uids.toSet(); }
 
       function cambiaDatos() {
-        return dentro(resource.data)
+        return dentroHoy(resource.data)
           && toca().hasOnly(['nombre', 'icono', 'color', 'tipo', 'ini', 'gente'])
           && gente().hasOnly([yo()])
           && texto(request.resource.data.gente[yo()], 40);
       }
 
+      /* Hasta cuándo se comparte lo dice quien manda en ella. */
+      function plazo() {
+        return dentro(resource.data) && resource.data.dueno == yo()
+          && toca().hasOnly(['hasta']) && viva(request.resource.data);
+      }
+
       function seUne(c) {
         let codigo = request.resource.data.inv;
         let inv = /databases/$(database)/documents/invitaciones/$(codigo);
-        return !(yo() in resource.data.uids)
+        return !(yo() in resource.data.uids) && viva(resource.data)
           && toca().hasOnly(['uids', 'gente', 'inv'])
           && son() == eran().union([yo()].toSet())
           && request.resource.data.uids.size() == resource.data.uids.size() + 1
@@ -102,11 +114,11 @@ service cloud.firestore {
             && texto(m().por, 128) && m().ts == request.time;
         }
 
-        allow read: if dentro(cuenta());
-        allow create: if dentro(cuenta()) && movBien() && m().por == yo();
+        allow read: if dentroHoy(cuenta());
+        allow create: if dentroHoy(cuenta()) && movBien() && m().por == yo();
         /* Cualquiera de los dos corrige lo del otro, menos los traspasos:
            esos tocan otra cuenta que solo ve quien los hizo. */
-        allow update: if dentro(cuenta()) && movBien()
+        allow update: if dentroHoy(cuenta()) && movBien()
           && m().por == resource.data.por
           && ((!resource.data.t && !m().t) || resource.data.por == yo());
         allow delete: if dentro(cuenta()) && cuenta().uids.size() == 1;
@@ -124,9 +136,9 @@ service cloud.firestore {
             && texto(c().j, 60000) && c().borrado is bool
             && c().por == yo() && c().ts == request.time;
         }
-        allow read: if dentro(suya());
-        allow create: if dentro(suya()) && cosaBien();
-        allow update: if dentro(suya()) && cosaBien() && c().q == resource.data.q;
+        allow read: if dentroHoy(suya());
+        allow create: if dentroHoy(suya()) && cosaBien();
+        allow update: if dentroHoy(suya()) && cosaBien() && c().q == resource.data.q;
         allow delete: if dentro(suya()) && suya().uids.size() == 1;
       }
     }
@@ -141,7 +153,7 @@ service cloud.firestore {
         && request.resource.data.caduca is timestamp
         && request.resource.data.caduca > request.time
         && request.resource.data.caduca < request.time + duration.value(8, 'd')
-        && dentro(get(/databases/$(database)/documents/cuentas/$(request.resource.data.cuenta)).data);
+        && dentroHoy(get(/databases/$(database)/documents/cuentas/$(request.resource.data.cuenta)).data);
       /* La borra quien está en la cuenta, o quien entra con ella. */
       allow delete: if request.auth != null
         && yo() in getAfter(/databases/$(database)/documents/cuentas/$(resource.data.cuenta)).data.uids;

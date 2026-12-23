@@ -18,7 +18,7 @@
   /* fuera: cuentas a las que ya no te dejan entrar.
      atasco: hay algo que la nube no ha querido coger. */
   var estado = { yo: null, mirando: true, fuera: {}, subiendo: {}, atasco: {} };
-  var ganchos = {}, malos = {}, creando = {}, reloj = null, enganchado = null;
+  var ganchos = {}, malos = {}, creando = {}, acabando = {}, reloj = null, enganchado = null;
 
   function libro() { return C.libro(); }
   function yo() { return estado.yo; }
@@ -79,7 +79,7 @@
     g.corta = N.oye(cid, { movs: primera ? 0 : f.ultimo - 120000, cosas: f.cosasListo ? (f.ultimoCosas || 0) - 120000 : 0 }, function (c) {
       if (ganchos[cid] !== g) return;
       delete estado.fuera[cid];
-      if (C.bajarCuenta(cid, c)) avisa();
+      if (C.bajarCuenta(cid, c)) { avisa(); if (vencida(cid)) luego(); }
     }, function (lista, alDia) {
       if (ganchos[cid] !== g) return;
       var r = C.bajarCosas(cid, lista);
@@ -102,6 +102,7 @@
     }, function (e) {
       if (ganchos[cid] !== g) return;
       suelta(cid);
+      if (vencida(cid)) { acaba(cid); return; }
       /* No dejarte entrar puede ser que te hayan sacado, o que la cuenta ya
          no exista. Lo tuyo se queda como está hasta que digas qué hacer. */
       if (/permission-denied|not-found/.test(e && e.code)) estado.fuera[cid] = true;
@@ -115,6 +116,8 @@
     C.compartidas().forEach(function (a) {
       var cid = a.compartida, g = ganchos[cid];
       vivas[cid] = 1;
+      /* Quien manda en ella se pone antes al día: es quien cierra. */
+      if (vencida(cid) && !creando[cid] && (C.ficha(cid).dueno !== yo().uid || estado.fuera[cid] || (g && g.alDia))) { acaba(cid); return; }
       if (creando[cid] || estado.fuera[cid]) return;
       if (g && g.alDia && !C.ficha(cid).listo) { suelta(cid); g = null; }   /* los datos han cambiado enteros */
       if (!g) engancha(cid);
@@ -138,7 +141,7 @@
 
   function subeUna(cid) {
     var g = ganchos[cid];
-    if (creando[cid] || estado.fuera[cid] || estado.subiendo[cid] || !g || !g.alDia) return;
+    if (creando[cid] || estado.fuera[cid] || estado.subiendo[cid] || vencida(cid) || !g || !g.alDia) return;
     var r = C.porSubir(cid), k = C.porSubirCosas(cid) || { pon: [], quita: [] };
     if (!r) return;
     var f = C.ficha(cid), m = malos[cid] || {}, todos = cuantos(r, k);
@@ -269,16 +272,16 @@
      Compartir, invitar, unirse y dejarlo
      ============================================================ */
 
-  function comparte(id, desdeHoy) {
+  function comparte(id, desdeHoy, hasta) {
     if (sinRed()) return falla("sin-red");
     var cid = N.azar(20), a = S.cuentaPorId(id), g = {};
     g[yo().uid] = yo().nombre;
     creando[cid] = true;
     if (!C.empezar(id, cid, desdeHoy)) { delete creando[cid]; return falla("sitio"); }
     var f = C.ficha(cid);
-    f.gente = g; f.dueno = yo().uid;
+    f.gente = g; f.dueno = yo().uid; f.hasta = hasta || 0;
     return conPrisa(N.creaCuenta(cid, { nombre: a.name, icono: a.icon || "wallet", color: a.color || 1, tipo: a.type || "Banco",
-                                        ini: f.ini, dueno: yo().uid, uids: [yo().uid], gente: g })).then(function () {
+                                        ini: f.ini, dueno: yo().uid, uids: [yo().uid], gente: g, hasta: hasta || 0 })).then(function () {
       delete creando[cid];
       luego();
       return cid;
@@ -322,7 +325,7 @@
 
   /* Las que son tuyas en la nube y no están en este móvil. */
   function otras() {
-    return conPrisa(N.mias()).then(function (l) { return l.filter(function (x) { return !C.local(x.cid); }); });
+    return conPrisa(N.mias()).then(function (l) { return l.filter(function (x) { return !C.local(x.cid) && !(x.c.hasta && x.c.hasta <= Date.now()); }); });
   }
 
   function dejaEn(cid) {
@@ -347,6 +350,37 @@
       mirar();
     }).then(function () { return dejaEn(cid); });
   }
+  /* ---------- hasta cuándo ---------- */
+
+  function vencida(cid) { var h = C.ficha(cid).hasta; return !!h && Date.now() >= h; }
+
+  function plazo(cid, hasta) {
+    return conPrisa(N.plazo(cid, hasta)).then(function () { C.ficha(cid).hasta = hasta || 0; C.guardaLibro(); avisa(); });
+  }
+
+  /* Se ha acabado el plazo. Antes de hacer nada se pregunta a la nube, que
+     puede que lo hayan alargado. Después cada uno se queda con la cuenta y
+     con todo lo que había, y quien mandaba en ella la quita de la nube. */
+  function acaba(cid) {
+    if (acabando[cid] || sinRed()) return;
+    acabando[cid] = true;
+    var a = C.local(cid), n = a ? a.name : "", fin = function () { delete acabando[cid]; };
+    var listo = function () { fin(); if (!C.local(cid)) avisa({ alDia: true, acabada: n }); };
+    conPrisa(N.lee(cid)).then(function (c) {
+      if (!c) { soloMia(cid); return; }
+      C.bajarCuenta(cid, c);
+      if (!vencida(cid)) { luego(); avisa(); return; }
+      var otros = c.dueno === yo().uid ? c.uids.filter(function (u) { return u !== yo().uid; }) : [];
+      return otros.reduce(function (va, u) { return va.then(function () { return conPrisa(N.echa(cid, u)); }); }, Promise.resolve())
+        .then(function () { return dejaEn(cid); });
+    }).then(listo, function (e) {
+      if (/permission-denied|not-found/.test(e && e.code)) { soloMia(cid); listo(); } else fin();
+    });
+  }
+  setInterval(function () {
+    if (yo() && C.compartidas().some(function (a) { return vencida(a.compartida); })) revisa();
+  }, 20000);
+
   /* Sin pasar por la nube: para cuando ya no estás en ella. */
   function soloMia(cid) { suelta(cid); delete estado.fuera[cid]; return C.soltar(cid); }
 
@@ -359,6 +393,7 @@
     if (estado.fuera[cid]) return "Ya no tienes acceso";
     if (!yo()) return estado.mirando ? "Conectando" : "Entra para seguir al día";
     var g = ganchos[cid];
+    if (vencida(cid)) return "Se ha acabado el plazo";
     if (sinRed()) return "Sin conexión. Lo que apuntes subirá luego";
     if (estado.subiendo[cid]) return "Subiendo";
     if (!g || !g.alDia) return "Poniéndose al día";
@@ -395,7 +430,7 @@
     crear: function (n, c, p) { return queEntre(N.crear(n, c, p)).then(function (u) { u.nombre = n; return u; }); },
     olvidada: function (c) { return conPrisa(N.olvidada(c)); },
     salir: salir, llamarse: llamarse, borrarme: borrarme,
-    comparte: comparte, invita: invita, limpio: limpio, mira: mira, une: une, otras: otras, trae: trae, deja: deja, soloMia: soloMia, echa: echa,
+    comparte: comparte, invita: invita, limpio: limpio, mira: mira, une: une, otras: otras, trae: trae, deja: deja, soloMia: soloMia, echa: echa, plazo: plazo,
     alCambiar: null
   };
 })();

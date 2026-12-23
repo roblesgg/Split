@@ -55,6 +55,31 @@
   });
 
   /* ============================================================
+     Hasta cuándo
+     ============================================================ */
+
+  /* Vale el día entero: se acaba al empezar el siguiente. */
+  function finDe(f) { var d = S.parseYmd(f); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
+  function diaDe(ms) { return S.ymd(new Date(ms - 1)); }
+  function dentroDe(dias, meses) {
+    var d = new Date(), n = new Date(d.getFullYear(), d.getMonth() + (meses || 0), 1);
+    return S.ymd(new Date(n.getFullYear(), n.getMonth(), Math.min(d.getDate(), S.daysInMonth(S.ymd(n).slice(0, 7))) + (dias || 0)));
+  }
+  function plazos() { return [["", "Sin límite"], [dentroDe(7), "1 semana"], [dentroDe(0, 1), "1 mes"], [dentroDe(0, 3), "3 meses"]]; }
+  /* Con el año cuando no es evidente. */
+  function dia(f) { return S.fechaLarga(f) + (f > dentroDe(0, 11) ? " de " + f.slice(0, 4) : ""); }
+  function hastaTxt(ms) { return ms ? "Hasta el " + dia(diaDe(ms)) : "Sin límite"; }
+  function pideFin(valor, fn) { A.pideDia({ titulo: "¿Hasta qué día?", valor: valor || dentroDe(7), min: S.ymd(new Date()) }, fn); }
+
+  function cuantoTiempo(hasta) {
+    var l = plazos(), otro = !!hasta && !l.some(function (x) { return x[0] === hasta; });
+    return P.h2("Cuánto tiempo") + '<div class="varias">' + P.fichas(l.map(function (x) { return { t: x[1], v: x[0] || "no", on: (hasta || "") === x[0], k: "h" + x[1] }; })
+      .concat([{ t: otro ? dia(hasta) : "Otro día", v: "otro", on: otro, k: "hotro" }]), "co-hasta") + '</div>' +
+      P.nota(hasta ? "Se comparte hasta el " + esc(dia(hasta)) + ". Después cada uno se queda con su copia y deja de ver lo que apunten los demás. Lo puedes cambiar cuando quieras."
+                   : "Hasta que alguno lo deje. Lo puedes cambiar cuando quieras.");
+  }
+
+  /* ============================================================
      Una cuenta: compartirla, quién está y cómo va
      ============================================================ */
 
@@ -66,7 +91,7 @@
 
   A.pagina("compartir", {
     titulo: "Compartir",
-    nace: function () { return { todo: "si", espera: null }; },
+    nace: function () { return { todo: "si", hasta: "", espera: null }; },
     pinta: function (p, e) {
       var a = S.cuentaPorId(p.id);
       if (!a) return null;
@@ -80,6 +105,7 @@
           (X.yo()
             ? (n ? P.h2("Qué verán") + P.seg([["si", "Todo lo apuntado"], ["no", "Desde hoy"]], e.todo, "co-todo", "todo", "seg--0") +
                 P.nota(e.todo === "si" ? "Verán " + (n === 1 ? "el movimiento que ya hay" : "los " + n + " movimientos que ya hay") + " y los que vengan." : "Verán el saldo de ahora y lo que se apunte a partir de hoy. Lo de antes lo sigues viendo tú.") : "") +
+              cuantoTiempo(e.hasta) +
               '<div style="margin-top:14px">' + P.cta(e.espera ? "Preparando" : "Compartir e invitar", "co-ya", a.id, { apagado: !!e.espera, icono: "gente" }) + '</div>' +
               P.nota("Entras como " + esc(X.yo().nombre) + ".")
             : X.estado.mirando ? P.nota("Conectando…")
@@ -93,6 +119,9 @@
         : !X.yo() && !X.estado.mirando ? puerta(e)
         : P.h2("Quién está") + P.panel(gente.map(function (u) { return filaPersona(u, f, cid); }).join("") +
             P.fila({ icono: "plus", t: e.espera === "invita" ? "Preparando el código" : "Invitar a alguien", a: "co-invita", dv: cid, k: "mas", cls: "fila--baja" }), "panel--0") +
+          P.h2("Cuánto tiempo") + P.panel(P.fila({ icono: "calendar", t: hastaTxt(f.hasta), k: "hasta", larga: true, cls: "fila--baja",
+            s: f.dueno === yoUid() ? "" : "Lo decide " + (f.gente[f.dueno] || "quien la creó"),
+            a: f.dueno === yoUid() ? "co-plazo" : "", dv: cid, chev: f.dueno === yoUid() }), "panel--0") +
           P.nota("Todos podéis apuntar, corregir y borrar, y compartís las categorías que uséis aquí, los programados, los límites y los apartados de esta cuenta. Las etiquetas y las fotos son de cada uno, y los traspasos se ven sin decir de qué cuenta vienen.") +
           '<div style="margin-top:14px">' + P.boton(e.espera === "deja" ? "Un momento" : "Dejar de compartir", "co-deja", cid, "cristal boton--malo boton--b") + '</div>');
     }
@@ -156,14 +185,14 @@
   }
 
   function muestra(a, i) {
-    var dia = S.fechaLarga(S.ymd(new Date(i.caduca)));
+    var tope = S.fechaLarga(S.ymd(new Date(i.caduca)));
     A.hoja({
       etiqueta: "Código para invitar",
       e: { txt: "Te invito a llevar «" + a.name + "» conmigo en Split. En Split, entra en Ajustes, Cuentas compartidas, Unirme con un código, y pon: " + i.codigo, codigo: i.codigo },
       pinta: function () {
         return '<div class="codigo cristal"><p class="azulejo__l">Código para entrar en ' + esc(a.name) + '</p>' +
           '<p class="codigo__n">' + enTrozos(i.codigo) + '</p>' +
-          '<p class="sw__s">Sirve para una persona, hasta el ' + esc(dia) + '.</p>' +
+          '<p class="sw__s">Sirve para una persona, hasta el ' + esc(tope) + '.</p>' +
           '<div class="dos" style="margin-top:16px">' + P.boton("Copiar", "co-copia") + P.boton("Enviar", "co-manda", "", "boton--cta") + '</div></div>';
       }
     });
@@ -182,7 +211,7 @@
             U.haptic("success");
             A.ve("inicio");
             A.abre("cuenta", { id: a.id });
-            U.toast("Ya estás en " + a.name);
+            U.toast("Ya estás en " + a.name + (C.ficha(x.cid).hasta ? ", hasta el " + dia(diaDe(C.ficha(x.cid).hasta)) : ""));
           }, nada);
         });
       }, nada);
@@ -198,6 +227,9 @@
     if (q.alDia) A.ponerseAlDia(); else if (q.cosas) A.sincronizarAvisos();
     var aviso = l.length ? A.vigilarLimites() : null;
     A.repinta();
+    if (q.acabada && document.visibilityState === "visible") A.alDesbloquear(function () {
+      U.toast(q.acabada + " ya no se comparte: se ha acabado el plazo. Te la quedas con todo lo apuntado", { duration: 7000 });
+    });
     if (!l.length || document.visibilityState !== "visible") return;
     var t = l[0], quien = t.quien || "Alguien";
     A.alDesbloquear(function () {
@@ -231,8 +263,19 @@
     });
 
     A.accion("co-todo", function (v) { U.haptic("light"); A.cambia({ todo: v }); });
+    A.accion("co-hasta", function (v) {
+      U.haptic("light");
+      if (v === "otro") pideFin(e().hasta, function (d) { A.cambia({ hasta: d }); });
+      else A.cambia({ hasta: v === "no" ? "" : v });
+    });
+    A.accion("co-plazo", function (cid) {
+      var h = C.ficha(cid).hasta, ahora = h ? diaDe(h) : "";
+      var pon = function (d) { espera(X.plazo(cid, d ? finDe(d) : 0)).then(function () { U.haptic("success"); U.toast(d ? "Se comparte hasta el " + dia(d) : "Se comparte sin límite de tiempo"); }, nada); };
+      A.elige({ titulo: "¿Cuánto tiempo?", valor: ahora || "no", opciones: plazos().map(function (x) { return { v: x[0] || "no", t: x[1] }; }).concat([{ v: "otro", t: "Otro día" }]) },
+        function (v) { if (v === "otro") pideFin(ahora, pon); else pon(v === "no" ? "" : v); });
+    });
     A.accion("co-ya", function (id) {
-      espera(X.comparte(id, e().todo === "no")).then(function (cid) { U.haptic("success"); invita(cid); }, nada);
+      espera(X.comparte(id, e().todo === "no", e().hasta ? finDe(e().hasta) : 0)).then(function (cid) { U.haptic("success"); invita(cid); }, nada);
     });
     A.accion("co-invita", invita);
     A.accion("co-copia", function () { U.toast(copia(A.hojaDeArriba().e.codigo) ? "Copiado" : "No he podido copiarlo"); });

@@ -283,10 +283,11 @@
 
   /* La ficha de la cuenta: quién está y con cuánto empezó. */
   function bajarCuenta(cid, c) {
-    var a = local(cid), f = ficha(cid), antes = JSON.stringify([f.gente, f.dueno, f.ini]);
+    var a = local(cid), f = ficha(cid), antes = JSON.stringify([f.gente, f.dueno, f.ini, f.hasta || 0]);
     f.gente = {};
     (c.uids || []).forEach(function (u) { f.gente[u] = String((c.gente || {})[u] || "Alguien").slice(0, 40); });
     f.dueno = c.dueno || "";
+    f.hasta = c.hasta || 0;
     if (a && typeof c.ini === "number" && c.ini !== f.ini) {
       /* Si aquí se ha tocado y no ha subido todavía, manda lo de aquí. */
       if (f.ini == null || saldoInicial(a) === f.ini) {
@@ -296,7 +297,7 @@
       f.ini = c.ini;
     }
     guardaLibro();
-    return JSON.stringify([f.gente, f.dueno, f.ini]) !== antes;
+    return JSON.stringify([f.gente, f.dueno, f.ini, f.hasta]) !== antes;
   }
 
   /* ============================================================

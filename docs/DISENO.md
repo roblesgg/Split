@@ -862,6 +862,11 @@ no ven.
 **Las categorías** son de todos desde que se usan en esa cuenta: nombre, icono y color
 son los mismos. Las que no se usan en ella no las ve nadie más.
 
+**Se comparte hasta que se quiera**: sin límite, que es lo normal, o hasta un día. Lo
+elige quien creó la cuenta y lo puede cambiar después. Al acabar el plazo la cuenta se
+suelta sola: cada uno se queda con su copia y con todo lo apuntado, y de la nube se
+borra. No depende del reloj de cada móvil: lo cumple la nube, que deja de enseñarla.
+
 **Un programado se apunta una vez**, aunque lo hagan tres móviles: el nombre del
 movimiento sale del programado y de la fecha, así que es el mismo. Al abrir la app
 esperan a saber qué han hecho los demás antes de apuntar nada.

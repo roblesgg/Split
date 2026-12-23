@@ -116,11 +116,18 @@
     return s;
   }
 
-  function creaCuenta(cid, c) { return F.setDoc(cu(cid), Object.assign({ creada: F.serverTimestamp() }, c)); }
-  function lee(cid) { return F.getDocFromServer(cu(cid)).then(function (d) { return d.exists() ? d.data() : null; }); }
+  /* `hasta` es un momento en milisegundos, o nada si es para siempre. */
+  function deCuenta(d) { var c = d.data(); c.hasta = c.hasta ? c.hasta.toMillis() : null; return c; }
+  function creaCuenta(cid, c) {
+    c = Object.assign({ creada: F.serverTimestamp() }, c);
+    if (c.hasta) c.hasta = F.Timestamp.fromMillis(c.hasta); else delete c.hasta;
+    return F.setDoc(cu(cid), c);
+  }
+  function plazo(cid, hasta) { return F.updateDoc(cu(cid), { hasta: hasta ? F.Timestamp.fromMillis(hasta) : F.deleteField() }); }
+  function lee(cid) { return F.getDocFromServer(cu(cid)).then(function (d) { return d.exists() ? deCuenta(d) : null; }); }
   function mias() {
     return F.getDocsFromServer(F.query(F.collection(bd, "cuentas"), F.where("uids", "array-contains", uid()))).then(function (s) {
-      return s.docs.map(function (d) { return { cid: d.id, c: d.data() }; });
+      return s.docs.map(function (d) { return { cid: d.id, c: deCuenta(d) }; });
     });
   }
 
@@ -185,7 +192,7 @@
       movs = true;
       cortes.push(trasDe(cid, "movs", desde.movs, alMov, alFallo));
     };
-    cortes.push(F.onSnapshot(cu(cid), function (d) { if (d.exists() && !d.metadata.hasPendingWrites) alCuenta(d.data()); }, alFallo));
+    cortes.push(F.onSnapshot(cu(cid), function (d) { if (d.exists() && !d.metadata.hasPendingWrites) alCuenta(deCuenta(d)); }, alFallo));
     cortes.push(trasDe(cid, "cosas", desde.cosas, function (l, alDia) { alCosas(l, alDia); if (alDia) losMovs(); },
       function (e) { if (/permission-denied/.test(e && e.code)) losMovs(); else alFallo(e); }));
     return function () { cortado = true; cortes.forEach(function (c) { c(); }); };
@@ -250,7 +257,7 @@
   window.Nube = {
     hay: hay, vuelta: vuelta, cargar: cargar, hayGoogle: hayGoogle, entrarGoogle: entrarGoogle, alCambiar: alCambiar, entrar: entrar, crear: crear,
     llamarse: llamarse, olvidada: olvidada, salir: salir, borrarme: borrarme, azar: azar,
-    creaCuenta: creaCuenta, lee: lee, mias: mias, sube: sube, subeCosa: subeCosa, oye: oye, invita: invita, mira: mira, une: une, nombre: nombre,
+    creaCuenta: creaCuenta, plazo: plazo, lee: lee, mias: mias, sube: sube, subeCosa: subeCosa, oye: oye, invita: invita, mira: mira, une: une, nombre: nombre,
     echa: echa, deja: deja, despierta: despierta
   };
 })();

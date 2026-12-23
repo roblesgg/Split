@@ -524,3 +524,6 @@ textarea.campo__e { line-height: 1.4; padding: 7px 0; resize: none; font-size: 1
 .codigo { padding: 22px 20px 18px; border-radius: 34px; text-align: center; }
 .codigo .azulejo__l { display: block; white-space: normal; }
 .codigo__n { font-size: clamp(27px, 9vw, 38px); font-weight: 700; letter-spacing: .06em; margin: 10px 0 8px; white-space: nowrap; user-select: all; -webkit-user-select: all; }
+
+/* Fichas en varias filas, cuando se ven todas y no se arrastran. */
+.varias { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -177,6 +177,25 @@ await a(C, "co-trae");
 const objetivo = await s(A);
 es("con todo", await espera(C, (v) => { const c = Store.Compartir.compartidas()[0]; return c && Math.abs(Store.accountBalance(c.id) - v) < 0.001; }, objetivo, 30000), true);
 
+grupo("compartir hasta un día");
+const cidA = await A.evaluate(() => Store.Compartir.compartidas()[0].compartida);
+const cod = await A.evaluate((c) => Comp.invita(c).then((i) => i.codigo), cidA);
+await B.evaluate((c) => Comp.mira(c).then((x) => Comp.une(x)).then(() => 1), cod);
+es("Bea vuelve a entrar", await espera(B, () => Store.Compartir.compartidas().length === 1 && Comp.comoVa(Store.Compartir.compartidas()[0]) === "Al día", null, 30000), true);
+es("Bea no puede cambiar el plazo", await B.evaluate((c) => Comp.plazo(c, Date.now() + 9e7).then(() => "sí", (e) => String(e.code).replace("firestore/", "")), cidA), "permission-denied");
+await A.evaluate((c) => Comp.plazo(c, Date.now() + 9e7), cidA);
+es("Ana sí, y a Bea le llega", await espera(B, () => !!Store.Compartir.ficha(Store.Compartir.compartidas()[0].compartida).hasta), true);
+await B.evaluate(() => { App.ve("inicio"); App.abre("compartir", { id: Store.Compartir.compartidas()[0].id }); }); await B.waitForTimeout(700); await foto(B, "plazo-bea");
+await apunta(A, "Antes de acabar", 6, CTA);
+es("sigue llegando todo", await espera(B, () => Store.state.transactions.some((x) => x.note === "Antes de acabar")), true);
+const total = await s(A), idCta = await B.evaluate(() => Store.Compartir.compartidas()[0].id);
+await A.evaluate((c) => Comp.plazo(c, Date.now() + 5000), cidA);
+const acabado = (p) => espera(p, () => !Store.Compartir.compartidas().length, null, 70000);
+es("al acabar se suelta sola en los tres", [await acabado(A), await acabado(B), await acabado(C)], [true, true, true]);
+es("y cada uno se queda con todo", [await saldo(A, CTA), await B.evaluate((i) => Store.accountBalance(i), idCta)], [total, total]);
+es("en la nube no queda nada", await A.evaluate(() => Comp.otras().then((l) => l.length)), 0);
+await A.waitForTimeout(400); await foto(A, "acabada");
+
 grupo("sin errores");
 es("Ana", A.fallos, []); es("Bea", B.fallos, []); es("móvil nuevo", C.fallos, []);
 

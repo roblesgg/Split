@@ -3,6 +3,7 @@ package com.roblesgg.split;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -93,6 +94,26 @@ final class Lienzo {
         pincel.setShader(new LinearGradient(x, y, x + ancho * 0.6f, y + alto,
                 noche ? 0xE034393F : 0xE0FFFFFF, noche ? 0xD0121518 : 0xBEECF1F5, Shader.TileMode.CLAMP));
         c.drawRoundRect(f, r, r, pincel);
+
+        /* El canto de una lente: la luz se junta por dentro del borde y se
+           apaga abajo. Es lo que da grosor, ya que Android no deja ver el
+           fondo de pantalla para doblarlo de verdad. */
+        c.save();
+        Path forma = new Path();
+        forma.addRoundRect(f, r, r, Path.Direction.CW);
+        c.clipPath(forma);
+        pincel.setStyle(Paint.Style.STROKE);
+        pincel.setShader(null);
+        float canto = Math.min(9, Math.min(ancho, alto) * 0.1f);
+        pincel.setMaskFilter(new BlurMaskFilter(canto * 0.7f, BlurMaskFilter.Blur.NORMAL));
+        pincel.setStrokeWidth(canto);
+        pincel.setColor(noche ? 0x2EFFFFFF : 0xB3FFFFFF);
+        c.drawRoundRect(new RectF(f.left + 2, f.top + 2, f.right - 2, f.bottom - 2), r - 2, r - 2, pincel);
+        pincel.setColor(noche ? 0x66000000 : 0x2E28363F);
+        c.drawRoundRect(new RectF(f.left - 4, f.top - alto, f.right + 4, f.bottom + canto * 0.4f), r, r, pincel);
+        pincel.setMaskFilter(null);
+        c.restore();
+
         pincel.setStyle(Paint.Style.STROKE);
         pincel.setStrokeWidth(1.2f);
         pincel.setShader(new LinearGradient(0, y, 0, y + alto,
@@ -150,6 +171,14 @@ final class Lienzo {
     void textoCentro(String t, float cx, float y, float tam, boolean gorda, int color, float cabe) {
         float a = Math.min(cabe, ancho(t, tam, gorda));
         texto(t, cx - a / 2, y, tam, gorda, color, cabe);
+    }
+
+    /** El nombre de debajo de un botón redondo: todos del mismo tamaño, y el
+        que no cabe se recorta. */
+    void rotulo(String t, float cx, float y, float cabe) {
+        letra(13, false, tinta);
+        t = TextUtils.ellipsize(t, letra, cabe, TextUtils.TruncateAt.END).toString();
+        c.drawText(t, cx - letra.measureText(t) / 2, y - (letra.ascent() + letra.descent()) / 2, letra);
     }
 
     /** Un nombre que se recorta y, pegado, lo que no se puede perder. */

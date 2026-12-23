@@ -511,9 +511,5 @@ textarea.campo__e { line-height: 1.4; padding: 7px 0; resize: none; font-size: 1
 
 /* ---------- la marca ---------- */
 
-.marca { display: grid; place-items: center; border-radius: 31%; flex: none; }
-.marca svg { width: 64%; }
-.marca__b { fill: none; stroke: #697778; stroke-width: 48; stroke-linecap: round; }
-.marca__n { fill: #2d3536; }
-:root[data-tema="oscuro"] .marca__b { stroke: #a9b5b6; }
-:root[data-tema="oscuro"] .marca__n { fill: #eaf0ee; }
+/* El dibujo trae un 7 % de aire alrededor, para su sombra. */
+.marca { display: block; flex: none; margin: -6px; filter: drop-shadow(0 12px 18px var(--sombra)); }

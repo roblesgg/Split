@@ -80,10 +80,16 @@ public class LimiteWidget extends WidgetBase {
         }
 
         float cy = l.h / 2;
-        l.textoDos(x.optString("nombre"), mal ? ", de más" : ", quedan", 20, cy - 45, 14, l.suave, an);
+        /* «Gasolina, quedan» si cabe; si no, el nombre arriba y «quedan» abajo:
+           un nombre cortado no dice de qué es la cifra. */
+        String nombre = x.optString("nombre"), cola = mal ? ", de más" : ", quedan";
+        boolean cabe = l.h < 112 || l.ancho(nombre + cola, 14, false) <= an;
+        if (cabe) l.textoDos(nombre, cola, 20, cy - 45, 14, l.suave, an);
+        else l.texto(nombre, 20, cy - 45, 14, false, l.suave, an);
         l.texto(cifra, 20, cy - 15, l.h < 130 ? 30 : 37, true, mal ? l.rojo : l.tinta, an);
         l.raya(20, cy + 14, an, p, color(l, p));
         if (l.h >= 112) l.texto(tapado ? Math.round(p * 100) + " % gastado"
+                : !cabe ? (mal ? "de más, el tope es " : "quedan de ") + Dinero.justo(x.optLong("tope"))
                 : Dinero.justo(x.optLong("gastado")) + " de " + Dinero.justo(x.optLong("tope")), 20, cy + 40, 14, false, l.suave, an);
     }
 }

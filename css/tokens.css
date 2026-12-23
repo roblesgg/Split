@@ -41,6 +41,9 @@
 
   --cristal: rgba(255, 255, 255, 0.46);
   --cristal-barra: rgba(250, 251, 252, 0.68);
+  --cristal-lente: rgba(247, 249, 251, 0.62);
+  --canto: rgba(255, 255, 255, 0.55);
+  --canto-s: rgba(40, 54, 66, 0.20);
   --borde: rgba(255, 255, 255, 0.62);
   --brillo: rgba(255, 255, 255, 0.90);
   --sombra: rgba(28, 38, 48, 0.12);
@@ -176,6 +179,9 @@
 
   --cristal: rgba(255, 255, 255, 0.07);
   --cristal-barra: rgba(40, 44, 49, 0.72);
+  --cristal-lente: rgba(30, 35, 40, 0.62);
+  --canto: rgba(255, 255, 255, 0.10);
+  --canto-s: rgba(0, 0, 0, 0.44);
   --borde: rgba(255, 255, 255, 0.12);
   --brillo: rgba(255, 255, 255, 0.30);
   --sombra: rgba(0, 0, 0, 0.36);

@@ -88,6 +88,7 @@
       window.Attach.sweep(vivos);
     }
 
+    A.ponLente();
     asegurarHuecos();
     A.vigilarCopias();
 

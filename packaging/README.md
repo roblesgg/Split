@@ -89,11 +89,10 @@ instalarlo tú y usarlo, pero:
 
 ## Iconos
 
-Salen de `docs/marca/icon.svg`, que es la fuente: `python3 herramientas/marca.py`
-(necesita Playwright) los vuelve a sacar todos, los de `assets/` y los que usa
-Android.
+Los dibuja `python3 herramientas/marca.py` (necesita Playwright): los de `assets/`,
+los que usa Android y los de `img/`.
 
-El icono adaptable no mete la pieza entera dentro de otra forma: la cerámica es el
+El icono adaptable no mete la pieza entera dentro de otra forma: el cristal es el
 fondo, a sangre, y delante van la barra y las dos monedas. Así cada móvil lo
 recorta a su manera —círculo, cuadrado redondo— sin cortar nada ni quedar un icono
 dentro de otro.

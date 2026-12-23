@@ -253,15 +253,10 @@
       '<b data-c>' + esc(texto) + '</b></span>';
   }
 
-  /* La marca: dos monedas y lo que las separa. La cerámica del icono es aquí
-     el cristal de la app. */
+  /* La marca, en el cristal del tema que haya puesto. */
   function marca(lado) {
-    return '<span class="marca cristal" aria-hidden="true" style="width:' + lado + 'px;height:' + lado + 'px">' +
-      '<svg viewBox="86 88 340 336"><defs><linearGradient id="m-coin" x1="0" y1="0" x2=".8" y2="1">' +
-      '<stop stop-color="#f5bd94"/><stop offset="1" stop-color="#dc8758"/></linearGradient></defs>' +
-      '<path class="marca__b" d="M340 132 166 382"/><circle class="marca__n" cx="146" cy="148" r="47"/>' +
-      '<circle cx="366" cy="364" r="47" fill="url(#m-coin)"/><circle cx="130" cy="132" r="13" fill="#fff" opacity=".2"/>' +
-      '<circle cx="350" cy="348" r="12" fill="#fff" opacity=".42"/></svg></span>';
+    return '<img class="marca" alt="" width="' + lado + '" height="' + lado + '" src="img/marca-' +
+      (S.temaOscuro() ? "oscuro" : "claro") + '.svg">';
   }
 
   /* ---------- cuando no hay nada ---------- */

@@ -24,7 +24,7 @@ public class AccionesWidget extends WidgetBase {
         for (int i = 0; i < 4; i++) {
             float cx = 8 + paso * (i + 0.5f), cy = nombre ? (l.h - 22) / 2 : l.h / 2;
             l.redondo(cx, cy, r, i == 0 ? l.cta : l.puesto, ic[i], r * 0.88f, 2.1f, i == 0 ? l.ctaT : l.tinta);
-            if (nombre) l.textoCentro(n[i], cx, cy + r + 13, 13.5f, false, l.tinta, paso - 4);
+            if (nombre) l.rotulo(n[i], cx, cy + r + 13, paso - 2);
             l.zona(cx - paso / 2, 0, paso, l.h, n[i], i == 0 && rapido
                     ? WidgetDatos.abrirRapido(l.ctx, null) : app(l, "abrir", q[i]));
         }

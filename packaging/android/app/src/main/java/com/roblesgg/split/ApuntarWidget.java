@@ -93,7 +93,7 @@ public class ApuntarWidget extends WidgetBase {
             if (k == null) continue;
             float cx = 8 + paso * (i + 0.5f), cy = conNombre ? y + (h - 22) / 2 : y + h / 2;
             l.redondo(cx, cy, r, l.puesto, trazos(k), r * 0.9f, 2f, l.tinta);
-            if (conNombre) l.textoCentro(k.optString("nombre"), cx, cy + r + 13, 13.5f, false, l.tinta, paso - 4);
+            if (conNombre) l.rotulo(k.optString("nombre"), cx, cy + r + 13, paso - 2);
             abrir(l, cx - paso / 2, y, paso, h, false, k.optString("id"), "Gasto en " + k.optString("nombre"));
         }
     }

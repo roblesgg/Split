@@ -1231,10 +1231,13 @@ Todo sale de `css/tokens.css`. Si un color o una medida no está ahí, no se usa
 
 ### La marca
 
-Dos monedas y lo que las separa, sobre cerámica. La fuente es `docs/marca/icon.svg`
-y de ahí sale todo. Dentro de la app la dibuja `P.marca(lado)`, con el cristal de la
-app en vez de la cerámica, y solo aparece al abrir con bloqueo y en la guía del
-primer día.
+Dos monedas y lo que las separa, en el cristal de la app: la pieza, la barra ahumada
+y las monedas, una de tinta y otra de cobre. La dibuja `herramientas/marca.py`, en
+claro y en oscuro, y de ahí salen también los iconos de Android. El original, en
+cerámica, está en `docs/marca/original`.
+
+Dentro de la app la pone `P.marca(lado)` y solo aparece al abrir con bloqueo y en la
+guía del primer día.
 
 ### Tamaños
 

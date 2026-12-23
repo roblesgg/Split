@@ -28,6 +28,7 @@ public class WidgetAcciones extends BroadcastReceiver {
     private static long ultimo = 0;
 
     private static PendingIntent manda(Context ctx, Intent i) {
+        i.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);      /* un toque no espera cola */
         return PendingIntent.getBroadcast(ctx, 0, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }

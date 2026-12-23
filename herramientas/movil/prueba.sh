@@ -31,15 +31,15 @@ web "Capacitor.Plugins.Sistema.puede()"
 web "(async()=>{let c=Capacitor.Plugins.Copia;let g=await c.guardar({dia:'2026-12-23',fuera:true,texto:Store.exportJson()});let l=await c.listar();let t=await c.leer({id:l.copias[0].id});return [g,l,t.texto.length===Store.exportJson().length||t.texto.length]})()"
 web "Widgets.publicar()"; sleep 1
 adb shell am start -n $P/.PruebaWidgets; sleep 4; foto 10-widgets
-toca $(dp 60) $(dp 170); sleep 0.15; foto 11-pulsando; sleep 1; foto 12-apuntado; sleep 7; foto 13-vuelve
-adb shell am start -n $P/.PruebaWidgets --es otros si --activity-clear-task; sleep 4; foto 14-otros
-toca $(dp 246) $(dp 190); sleep 1.5; foto 15-ojo; toca $(dp 246) $(dp 190); sleep 1
+toca $(dp 72) $(dp 212); sleep 0.15; foto 11-pulsando; sleep 1.5; foto 12-apuntado; sleep 9; foto 13-vuelve
+adb shell am start -n $P/.PruebaWidgets --es otros si --activity-clear-task; sleep 12; foto 14-otros
+toca $(dp 232) $(dp 240); sleep 1.5; foto 15-ojo; toca $(dp 232) $(dp 240); sleep 1
 adb shell cmd uimode night yes; sleep 3
-adb shell am start -n $P/.PruebaWidgets --activity-clear-task; sleep 4; foto 16-noche
-toca $(dp 170) $(dp 90); sleep 2; foto 17-rapido-noche
+adb shell am start -n $P/.PruebaWidgets --activity-clear-task; sleep 12; foto 16-noche
+toca $(dp 170) $(dp 135); sleep 2; foto 17-rapido-noche
 adb shell cmd uimode night no; sleep 3
-adb shell am start -n $P/.PruebaWidgets --activity-clear-task; sleep 4
-toca $(dp 170) $(dp 90); sleep 2; foto 18-rapido
+adb shell am start -n $P/.PruebaWidgets --activity-clear-task; sleep 8
+toca $(dp 170) $(dp 135); sleep 2; foto 18-rapido
 W=$(adb shell wm size | grep -oE '[0-9]+x' | tr -d x | tail -1)
 adb shell uiautomator dump /sdcard/u.xml >/dev/null
 pulsa() { local b; b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' '); set -- $b; [ $# -ge 4 ] && toca $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || echo "no veo eso"; }

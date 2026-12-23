@@ -15,6 +15,10 @@
   min-height: 52px;
 }
 .cab__t { flex: 1; min-width: 0; font-size: 23px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+/* Con tres botones al lado y una pantalla estrecha, el nombre cede sitio. */
+@media (max-width: 359px) {
+  .cab__t:has(+ .red + .red + .red) { font-size: 17px; overflow: hidden; text-overflow: ellipsis; }
+}
 .cab--raiz { padding: 0 2px 0 6px; }
 .cab--raiz .cab__t { font-size: 30px; letter-spacing: -0.035em; }
 .cab--casa { padding: 0 2px 0 8px; }
@@ -518,4 +522,5 @@ textarea.campo__e { line-height: 1.4; padding: 7px 0; resize: none; font-size: 1
 /* El código para entrar en una cuenta compartida: se lee en voz alta por
    teléfono, así que va grande y partido en dos. */
 .codigo { padding: 22px 20px 18px; border-radius: 34px; text-align: center; }
+.codigo .azulejo__l { display: block; white-space: normal; }
 .codigo__n { font-size: clamp(27px, 9vw, 38px); font-weight: 700; letter-spacing: .06em; margin: 10px 0 8px; white-space: nowrap; user-select: all; -webkit-user-select: all; }

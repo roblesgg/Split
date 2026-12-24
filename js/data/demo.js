@@ -261,7 +261,7 @@
          añaden los que a cada uno le interesen. */
       recurring: [],
       accounts: [
-        { id: "banco", name: "Banco", type: "Banco", slot: 1, color: 1, icon: "wallet", opening: 0 }
+        { id: "banco", name: "Principal", type: "Banco", slot: 1, color: 1, icon: "wallet", opening: 0 }
       ],
       goals: [],
       transactions: [],

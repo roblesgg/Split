@@ -33,7 +33,7 @@ cada respuesta.
 | Pantalla | Qué pregunta |
 |---|---|
 | **Hola** | Nada. Dice que lo que apuntes se queda en el móvil, y ofrece «Ya usaba Split» |
-| **Dónde tienes el dinero** | El nombre de la cuenta: cuatro ya hechos o el tuyo, y su color |
+| **Dónde tienes el dinero** | El nombre de la cuenta: viene puesta «Principal», y vale cualquier otro. Y su color |
 | **Cuánto hay ahora** | El saldo, con el teclado propio. Vale «Ahora no lo sé» |
 | **Cuándo empieza tu mes** | El día 1 o el día que cobras; los días solo salen si hacen falta |
 | **Cómo te gusta más** | Clara, oscura o automática. Se cambia al tocarla |

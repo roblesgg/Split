@@ -19,7 +19,7 @@
   var A = window.App;
   var S = A.S, U = A.U, P = A.P, $ = A.$, esc = A.esc;
 
-  var NOMBRES = [["Banco", "banco", "Banco"], ["Nómina", "tarjeta", "Banco"], ["Ahorros", "piggy", "Ahorro"], ["Efectivo", "cash", "Efectivo"]];
+  var NOMBRES = [["Principal", "banco", "Banco"], ["Ahorros", "piggy", "Ahorro"], ["Efectivo", "cash", "Efectivo"]];
   var TONOS = [1, 5, 4, 9, 7, 11, 14, 16];
   var g = null;   /* { nodo, i, pasos, id, nombre, tono, icono, tipo, saldo, corte, cobro, copia, tema } */
 
@@ -29,7 +29,7 @@
     if (g) return;
     A.cierraHojas();
     var c = S.cuentasVivas()[0] || S.state.accounts[0], usada = S.state.transactions.length > 0, dia = S.diaDeCorte();
-    g = { i: 0, usada: usada, id: c.id, antes: c.name, nombre: usada ? c.name : "", tono: c.color || 1, icono: c.icon || "wallet", tipo: null,
+    g = { i: 0, usada: usada, id: c.id, antes: c.name, nombre: c.name, tono: c.color || 1, icono: !usada && c.name === "Principal" ? "banco" : c.icon || "wallet", tipo: null,
       saldo: usada ? "" : A.importeDesde(c.opening), corte: dia, cobro: dia > 1, copia: "", carpeta: "", tema: S.getTheme(), visto: false,
       pasos: ["hola", "nombre"].concat(usada ? [] : ["saldo"], ["mes", "tema", "copia", "listo"]) };
     g.nodo = U.el("div", { "class": "guia", role: "dialog", "aria-modal": "true", "aria-label": "Bienvenida" }, '<div class="guia__d"></div>');
@@ -58,7 +58,7 @@
   function naipe() {
     var n = g.usada ? S.accountBalance(g.id) : A.valorImporte(g.saldo), t = S.money(n), id = paso();
     return '<div class="naipe tarjeta guia__naipe tono-' + g.tono + '" data-k="naipe" data-paso="' + id + '">' +
-      '<span class="naipe__a"><span>' + P.ico(g.icono, 23) + '<b>' + esc(g.nombre.trim() || (g.usada ? g.antes : "Tu cuenta")) + '</b></span></span>' +
+      '<span class="naipe__a"><span>' + P.ico(g.icono, 23) + '<b>' + esc(g.nombre.trim() || g.antes) + '</b></span></span>' +
       '<span><span class="naipe__n" data-c style="--n:' + t.length + ';display:block">' + esc(t) + '</span>' +
       (id === "nombre" || id === "saldo" ? "" : '<span class="naipe__p" data-c style="display:block">' + esc(delMes()) + '</span>') + '</span></div>';
   }
@@ -81,7 +81,7 @@
     nombre: function () {
       return { t: "¿Dónde tienes el dinero?", s: "Ponle nombre a tu cuenta principal. Luego puedes añadir más.",
         h: '<div class="fichas guia__c">' + P.fichas(NOMBRES.map(function (n) { return { t: n[0], v: n[0], icono: n[1], on: g.nombre.trim() === n[0] }; }), "gu-ficha", "ficha--g") + '</div>' +
-          P.panel(P.campo({ l: "O escribe el tuyo", v: g.nombre, i: "gu-nombre", marca: "Ej. la de casa", max: 28 }), "panel--campo") +
+          P.panel(P.campo({ l: "O escribe el tuyo", v: NOMBRES.some(function (n) { return n[0] === g.nombre.trim(); }) ? "" : g.nombre, i: "gu-nombre", marca: "Ej. la de casa", max: 28 }), "panel--campo") +
           '<div class="guia__tonos" role="group" aria-label="Color de la tarjeta">' + TONOS.map(function (n) {
             return '<button type="button" class="tono-' + n + '" data-a="gu-tono" data-v="' + n + '" aria-pressed="' + (n === g.tono) + '" aria-label="Color ' + n + '"></button>';
           }).join("") + '</div>' };
@@ -223,7 +223,8 @@
       U.haptic("light");
       pinta();
     });
-    A.entrada("gu-nombre", function (v) { g.nombre = v; pinta(); });
+    /* Si se borra entero, vuelve la que tenía. */
+    A.entrada("gu-nombre", function (v) { g.nombre = v.trim() ? v : g.antes; pinta(); });
     A.accion("gu-tono", function (v) { g.tono = +v; U.haptic("light"); pinta(); });
     A.accion("gu-tecla", tecla);
     A.accion("gu-mes", function (v) { g.cobro = v === "cobro"; if (g.cobro && g.corte < 2) g.corte = 25; U.haptic("light"); pinta();

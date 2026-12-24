@@ -32,7 +32,7 @@ async function aparato(nombre, conDatos, ancho = 390) {
   await p.route("**/api.github.com/**", (r) => r.abort());
   await p.goto("http://127.0.0.1:8124/index.html");
   await p.waitForTimeout(400);
-  await p.evaluate((d) => { if (d) Store.reset(); Store.setAjuste("avisoCopia", false); }, conDatos);
+  await p.evaluate((d) => { if (d) Store.reset(); Store.setAjuste("avisoCopia", false); Store.setAjuste("guiaAMedias", false); }, conDatos);
   await p.reload();
   await p.waitForTimeout(1500);
   return p;

@@ -191,6 +191,7 @@
 .guia .guia__naipe[data-paso="saldo"] { min-height: 132px; }
 .guia__cu { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
 .guia__c { justify-content: center; }
+.guia__c .ficha { padding: 0 15px; font-size: 15.5px; }
 /* El botón, siempre a la vista aunque la pregunta no quepa entera. */
 .guia__pie { margin: auto -16px calc(-18px - var(--sab)); padding: 22px 16px calc(var(--sab) + 18px); position: sticky; bottom: 0; background: linear-gradient(var(--pared-lisa-0), var(--pared-lisa) 34px); }
 

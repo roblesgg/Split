@@ -101,7 +101,7 @@ for (const motor of cual) {
   await p.locator('[data-a="in-sigue"]').tap(); await p.waitForTimeout(900);
   es("o seguir en Safari, con la guía", await p.locator(".guia").count(), 1);
   await p.locator('[data-a="gu-salta"]').tap(); await p.waitForTimeout(600);
-  es("saltarla no cambia nada", await p.evaluate(() => [Store.state.accounts[0].name, Store.diaDeCorte(), Store.ajuste("guiaAMedias")]), ["Banco", 1, false]);
+  es("saltarla no cambia nada", await p.evaluate(() => [Store.state.accounts[0].name, Store.diaDeCorte(), Store.ajuste("guiaAMedias")]), ["Principal", 1, false]);
   await p.ctx.close();
 
   grupo(motor + ": la bienvenida");
@@ -109,15 +109,16 @@ for (const motor of cual) {
   const gu = async (a, v) => { await p.locator('.guia [data-a="gu-' + a + '"]' + (v ? '[data-v="' + v + '"]' : "")).tap(); await p.waitForTimeout(450); };
   const titulo = () => p.locator(".guia h1").innerText();
   es("sale sola la primera vez", await p.locator(".guia").count(), 1);
-  await gu("sigue"); await gu("ficha", "Ahorros"); await gu("tono", "4");
+  await gu("sigue"); es("viene puesta «Principal»", await p.locator('.guia .ficha[aria-pressed="true"]').innerText(), "Principal");
+  await gu("ficha", "Ahorros"); await gu("tono", "4");
   es("la tarjeta se rellena al contestar", (await p.locator(".guia__naipe").innerText()).split("\n")[0], "Ahorros");
-  es("y aún no se ha guardado nada", await p.evaluate(() => Store.state.accounts[0].name), "Banco");
+  es("y aún no se ha guardado nada", await p.evaluate(() => Store.state.accounts[0].name), "Principal");
   await p.reload(); await p.waitForTimeout(1600);
   es("si se cierra a medias, vuelve a salir", await p.locator(".guia").count(), 1);
   await gu("sigue"); await p.locator('[data-i="gu-nombre"]').fill("La de casa"); await gu("sigue");
   es("sin saldo, el botón lo dice", await p.locator(".guia .cta").innerText(), "Ahora no lo sé");
   for (const t of ["8", "0", ",", "5"]) await gu("tecla", t);
-  await gu("sigue"); await gu("mes", "cobro"); await gu("corte", "27"); await gu("sigue");
+  await gu("sigue"); await gu("mes", "cobro"); await p.waitForTimeout(900); await gu("corte", "27"); await gu("sigue");
   await gu("tema", "dark"); es("el tema se ve al tocarlo", await p.evaluate(() => document.documentElement.dataset.tema), "oscuro");
   await gu("sigue"); es("la copia no se pasa sin contestar", await p.locator(".guia .cta").isDisabled());
   await gu("copia", "no"); await gu("sigue"); es("y termina", await titulo(), "Todo tuyo");

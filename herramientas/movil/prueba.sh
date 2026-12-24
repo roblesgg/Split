@@ -40,9 +40,15 @@ adb shell am start -n $P/.PruebaWidgets --activity-clear-task; sleep 12; foto 16
 toca $(dp 170) $(dp 135); sleep 2; foto 17-rapido-noche
 adb shell cmd uimode night no; sleep 3
 adb shell am start -n $P/.PruebaWidgets --activity-clear-task; sleep 8
-toca $(dp 170) $(dp 135); sleep 2; foto 18-rapido
 W=$(adb shell wm size | grep -oE '[0-9]+x' | tr -d x | tail -1)
-adb shell uiautomator dump /sdcard/u.xml >/dev/null
+# En un emulador lento la ventana tarda: se toca otra vez solo si no está.
+for _ in 1 2 3 4; do
+  toca $(dp 170) $(dp 135); sleep 4
+  adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null
+  adb shell cat /sdcard/u.xml 2>/dev/null | grep -q "Guardar en" && break
+  echo "la ventana del widget aún no está"; sleep 6
+done
+foto 18-rapido
 pulsa() { local b; b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' '); set -- $b; [ $# -ge 4 ] && toca $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || echo "no veo eso"; }
 pulsa 1; pulsa 2; pulsa ,; pulsa 5; sleep 0.6; foto 19-rapido-125
 # Sin categoría no se guarda.

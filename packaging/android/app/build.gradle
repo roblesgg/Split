@@ -22,7 +22,8 @@ android {
 
     defaultConfig {
         applicationId "com.roblesgg.split"
-        minSdkVersion rootProject.ext.minSdkVersion
+        /* La protección de Google Play pide Android 7; la de la web sigue en Android 6. */
+        minSdkVersion System.getenv("SPLIT_TIENDA") ? 24 : rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         /* Los pone el workflow a partir de la versión que se publica. En un
            build local a mano se quedan como estaban. */

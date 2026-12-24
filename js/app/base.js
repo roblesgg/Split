@@ -24,7 +24,7 @@ window.App = (function () {
     anView: "ahorro",        /* qué muestra el gráfico de Historial */
     range: 12,               /* meses de histórico que se dibujan */
     update: null,            /* { version, name, url } si hay una nueva */
-    panelOrdenando: false,   /* el panel de la cuenta, en modo colocar */
+    vistaCuenta: "movs",     /* qué se mira de una cuenta: movs, lim o res */
     avisadoDeAlarmas: false  /* «las alarmas llegan tarde», una sola vez */
   };
 

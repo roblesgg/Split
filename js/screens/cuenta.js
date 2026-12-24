@@ -2,8 +2,13 @@
    split — pantalla: una cuenta por dentro
 
    Arriba las tarjetas, una por cuenta: deslizar cambia de cuenta. Debajo
-   los cuatro botones de siempre y, a partir de ahí, el panel: módulos que
-   cada cuenta tiene a su manera y en el orden que quieras.
+   los cuatro botones de siempre y tres vistas: qué ha pasado, cuánto
+   queda y cómo va. Ya viene ordenada: no hay nada que montar.
+
+   Antes era un panel de módulos que cada uno ponía y colocaba. Eran
+   quince, varios casi iguales, y dejaban el trabajo a quien la usa. Lo
+   que cada uno tuviera puesto sigue guardado (js/data/paneles.js), pero
+   ya no se mira.
    ============================================================ */
 
 (function () {
@@ -45,40 +50,23 @@
       '</span>' + texto + '</button>';
   }
 
-  /* ---------- el panel de módulos ---------- */
+  /* ---------- las tres vistas ---------- */
 
-  function modulos(id) {
-    var ctx = { accId: id, key: S.cicloEnCurso(), cuenta: S.cuentaPorId(id) };
-    return S.panelDe(id).map(function (m) {
-      var html = A.pintarModulo(m, ctx);
-      /* Lo que no tiene nada que enseñar no ocupa sitio: seis huecos
-         vacíos hacen que una app parezca rota. */
-      return html ? '<div class="modulo" data-k="m-' + esc(m) + '">' + html + '</div>' : "";
+  var VISTAS = [["movs", "Movimientos"], ["lim", "Límites"], ["res", "Resumen"]];
+  var PIEZAS = { movs: ["proximos", "recientes"], lim: ["objetivo", "limites", "apartados"], res: ["kpis", "categorias", "evolucion"] };
+
+  function vista(v, a) {
+    var ctx = { accId: a.id, key: S.cicloEnCurso(), cuenta: a };
+    var html = PIEZAS[v].map(function (m) {
+      var x = A.pintarModulo(m, ctx);
+      return x ? '<div class="modulo" data-k="m-' + m + '">' + x + '</div>' : "";
     }).join("");
-  }
-
-  /* Colocando se ven todos, también los vacíos: si no, no habría forma de
-     moverlos ni de quitarlos. */
-  function colocando(id) {
-    return P.nota("Arrastra por las tres rayas, o usa las flechas. Cada cuenta tiene los suyos.") +
-      '<div id="colocarLista" data-cuenta="' + esc(id) + '">' +
-      S.panelDe(id).filter(function (m) { return A.moduloSeColoca(m, id); }).map(function (m) {
-        return '<div class="colocar cristal" data-k="c-' + esc(m) + '" data-modulo="' + esc(m) +
-            '" data-pliega><div class="colocar__asa">' +
-          '<span class="colocar__grip" data-arrastrar aria-hidden="true"><i></i><i></i><i></i></span>' +
-          '<span class="colocar__n">' + esc(A.moduloNombre(m)) + '</span>' +
-          '<button type="button" class="red" data-a="modulo-sube" data-v="' + esc(m) +
-            '" aria-label="Subir">' + P.ico("chevUp", 19) + '</button>' +
-          '<button type="button" class="red" data-a="modulo-baja" data-v="' + esc(m) +
-            '" aria-label="Bajar">' + P.ico("chevDown", 19) + '</button>' +
-          '<button type="button" class="red" data-a="modulo-quita" data-v="' + esc(m) +
-            '" aria-label="Quitar">' + P.ico("close", 18) + '</button>' +
-        '</div></div>';
-      }).join("") + '</div>' +
-      '<div class="dos" style="margin-top:14px" data-k="pie">' +
-        P.boton("Añadir módulo", "modulos", "", "cristal", "plus") +
-        P.boton("Listo", "colocar", "", "boton--cta") + '</div>' +
-      (S.panelTocado(id) ? P.enlace("Volver a como estaba", "modulos-fabrica", "", "enlace--ancho") : "");
+    if (v === "lim") {
+      html = (html || '<div class="modulo" data-k="m-nada">' + P.nada("lim", "Sin límites en esta cuenta",
+                "Ponte un tope o separa dinero para algo. Avisa, nunca bloquea.") + '</div>') +
+        '<div class="modulos-pie" data-k="modpie">' + P.boton("Añadir", "cuenta-pon", a.id, "cristal boton--b", "plus") + '</div>';
+    }
+    return '<div class="modulos" data-k="v-' + v + '">' + html + '</div>';
   }
 
   A.pagina("cuenta", {
@@ -102,12 +90,11 @@
           accion("swap", "Traspaso", "apunta-transfer", a.id) +
           accion("bal", "Corregir", "corregir", a.id) +
         '</div>' +
-        (ui.panelOrdenando
-          ? '<div data-k="colocando">' + colocando(a.id) + '</div>'
-          : '<div class="modulos modulos--dos" data-k="panel">' + modulos(a.id) + '</div>' +
-            '<div class="modulos-pie" data-k="modpie">' +
-              P.boton("Añadir módulo", "modulos", "", "cristal boton--b", "plus") +
-              P.boton("Colocar", "colocar", "", "cristal boton--b", "ajustes") + '</div>');
+        /* En un ordenador caben las tres a la vez. */
+        (A.pc()
+          ? '<div class="cuenta__dos" data-k="todo"><div data-k="izq">' + vista("movs", a) + '</div>' +
+            '<div data-k="der">' + vista("lim", a) + vista("res", a) + '</div></div>'
+          : P.seg(VISTAS, ui.vistaCuenta, "cuenta-ve", "ve") + vista(ui.vistaCuenta, a));
     },
 
     tras: function (sec, p, e) {
@@ -142,16 +129,8 @@
           }, 130);
         }, { passive: true });
       }
-      if (ui.panelOrdenando) A.arrastrarModulos($("#colocarLista", sec), p.id);
     },
-
-    atras: function () {
-      if (!ui.panelOrdenando) return false;
-      ui.panelOrdenando = false;
-      A.repinta();
-      return true;
-    },
-    muere: function () { ui.panelOrdenando = false; }
+    muere: function () { ui.vistaCuenta = "movs"; }
   });
 
   function wire() {
@@ -170,21 +149,26 @@
     });
     A.accion("corregir", function (id, n) { A.abre("corregir", { id: id }, n); });
 
-    A.accion("colocar", function () {
-      ui.panelOrdenando = !ui.panelOrdenando;
-      U.haptic("light");
-      A.repinta();
+    A.accion("cuenta-ve", function (v) { ui.vistaCuenta = v; U.haptic("light"); A.repinta(); });
+    A.accion("cuenta-pon", function (id) {
+      var a = S.cuentaPorId(id);
+      A.elige({ titulo: "¿Qué quieres añadir?", opciones: [
+        { v: "limite", t: "Un límite", s: "Cuánto gastar en algo: comida, ocio, gasolina" },
+        { v: "apartado", t: "Un apartado", s: "Dinero reservado para algo, sin sacarlo de la cuenta" }
+      ].concat(a && a.limite ? [] : [{ v: "tope", t: "Un tope para la cuenta", s: "Cuánto puede salir de aquí al " + A.periodo() }]) }, function (v) {
+        if (v === "limite") A.abre("limite", { cuenta: id });
+        else if (v === "apartado") A.abre("apartado", { cuenta: id });
+        else {
+          var txt = "";
+          A.pideImporte({ titulo: "Tope de gasto al " + A.periodo(), pista: "Avisa, nunca bloquea", alCerrar: function () {
+            if (!A.valorImporte(txt)) return;
+            S.updateAccount(id, { limite: A.valorImporte(txt) });
+            U.haptic("success");
+            A.repinta();
+          } }, function (t) { txt = t; });
+        }
+      });
     });
-    A.accion("modulo-quita", function (m) { S.quitarBloque(deAqui(), m); U.haptic("light"); A.repinta(); });
-    A.accion("modulo-sube", function (m) { S.moverBloque(deAqui(), m, -1); U.haptic("light"); A.repinta(); });
-    A.accion("modulo-baja", function (m) { S.moverBloque(deAqui(), m, 1); U.haptic("light"); A.repinta(); });
-    A.accion("modulos-fabrica", function () {
-      var id = deAqui();
-      A.pregunta({ titulo: "¿Volver a como estaba?",
-                   texto: "Los módulos de esta cuenta vuelven a su orden de fábrica. No se borra ningún dato.",
-                   si: "Volver" }, function () { S.resetPanel(id); A.repinta(); });
-    });
-    A.accion("modulos", function () { A.elegirModulo(deAqui()); });
   }
 
   A.wire(wire);

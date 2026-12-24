@@ -223,3 +223,7 @@
   .guia__d { max-width: 520px; justify-content: center; }
 }
 
+
+/* Una cuenta: a la izquierda lo que ha pasado, a la derecha lo que queda y cómo va. */
+.cuenta__dos { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 28px; margin-top: 8px; }
+.cuenta__dos > * { min-width: 0; }

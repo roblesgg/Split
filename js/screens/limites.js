@@ -53,7 +53,7 @@
       return { abierto: null, d: l
         ? { name: l.name, importe: A.importeDesde(l.importe), ambito: l.ambito, categoryIds: l.categoryIds.slice(),
             unidad: e.unidad, cada: e.cada, accountIds: e.accountIds }
-        : { name: "", importe: "", ambito: "todas", categoryIds: [], unidad: "mes", cada: 1, accountIds: [] } };
+        : { name: "", importe: "", ambito: "todas", categoryIds: [], unidad: "mes", cada: 1, accountIds: p.cuenta ? [p.cuenta] : [] } };
     },
     pinta: function (p, e) {
       var d = e.d;

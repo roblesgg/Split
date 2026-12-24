@@ -391,77 +391,28 @@ cada vez que abres la app.
 Tocar hace dos cosas, en este orden: la tarjeta que no está centrada se centra,
 y la que ya lo está se abre. Deslizar elige, tocar la que miras entra.
 
-### Los módulos los eliges tú
+### La cuenta ya viene ordenada
 
-Al final del panel hay dos botones: **«+ Añadir módulo»**, que abre la lista de
-los que no tienes puestos, y **«Colocar»**, para moverlos y quitarlos.
+Debajo de los cuatro botones hay **tres pestañas**, una por pregunta:
 
-Añadir es lo que más se hace, así que es un botón y no algo escondido detrás de
-un modo: antes había que entrar en «personalizar», buscar la sección y darle a
-añadir. Ahora es un toque, la hoja se queda abierta —quien pone uno suele poner
-dos— y el panel de debajo se repinta a la vez, así que se ve lo que se está
-eligiendo mientras se elige.
-
-Colocar y quitar sí siguen en el propio panel, que es donde se ven: convierte el
-panel en algo que se recoloca, con los módulos de verdad y no una lista de
-nombres.
-
-Cada bloque saca su **asa**: se arrastra por ella, nunca por el cuerpo — si el
-bloque entero fuera arrastrable no se podría hacer scroll, que es lo primero que
-uno intenta. Los demás se apartan a la vista en vez de aparecer ya movidos: se
-mide dónde estaban, se cambia el orden y se anima desde la diferencia.
-
-Al lado del asa van **las flechas y la equis**. Las flechas hacen exactamente lo
-mismo con la misma animación: hay quien no puede arrastrar, y en una lista larga
-dos toques son mejores que un arrastre. Y **+ Añadir** abre la única lista que sí
-hace falta: la de los bloques que *no* están puestos, que por definición no se
-ven.
-
-Cada cuenta tiene los suyos, así que la del día a día puede llevar límites y
-gasto por categoría mientras la hucha lleva la evolución del saldo.
-
-| Módulo | Qué enseña | |
+| Pestaña | Contesta a | Qué enseña |
 |---|---|---|
-| **Botones rápidos** | Apuntar un gasto o un ingreso, y el atajo a Análisis | |
-| **Ingresos, gastos y ahorro** | Las tres cifras del periodo, con su tendencia | |
-| **El límite más apurado** | El anillo del que está por reventar | |
-| **Un límite del mes** | El que elijas, en grande | uno por límite |
-| **Límites del mes** | Todos, con una barra cada uno | |
-| **Objetivo de gasto** | El tope de esa cuenta | solo en una cuenta |
-| **Apartados** | El dinero reservado dentro de esa cuenta | solo en una cuenta |
-| **En qué se te va** | Las cuatro categorías con más gasto | |
-| **Gasto por categoría** | El anillo con el reparto, y debajo qué es cada color | |
-| **Mes a mes** | Ingresos contra gastos de los últimos seis ciclos | |
-| **Día a día** | Un cuadradito por día: cuanto más oscuro, más gastaste | |
-| **Dónde más gastas** | Los conceptos que más se repiten | |
-| **Últimos movimientos** | Lo último apuntado | |
-| **Lo que viene** | Los próximos pagos y cobros programados | |
+| **Movimientos** | ¿Qué ha pasado? | Los dos próximos programados y los últimos doce apuntes |
+| **Límites** | ¿Cuánto me queda? | El tope de la cuenta, los límites que la miran, los apartados y **«Añadir»** |
+| **Resumen** | ¿Cómo voy? | Entra, sale y ahorras; en qué se va y mes a mes |
 
-### Un módulo por límite, o todos juntos
+No hay nada que poner, quitar ni colocar. Hubo un panel de quince módulos que
+cada cuenta montaba a su manera, y era trabajo para quien la usa: varios decían
+casi lo mismo («Límites», «El límite más apurado», un módulo por límite; «En qué
+se te va» y «Gasto por categoría») y había que entenderlos todos para elegir. Si
+algo falta en la cuenta, se arregla para todas, no se da a elegir.
 
-**«Un límite del mes»** se ofrece una vez por cada límite que tengas, con su
-nombre: pones el de Gasolina, y si además quieres el de Gastos lo añades otra
-vez. Cada uno es un módulo distinto y se coloca donde quieras.
-
-Esa tarjeta enseña lo que te **queda** —«me quedan 170 €» es la frase con la que
-uno decide si sale a cenar—, la barra con una **marca de por dónde va el mes** y
-el ritmo que te queda por día. Gastar el 70 % del tope no es lo mismo el día 3
-que el día 28, y sin la marca esa mitad de la historia no se ve.
-
-Y si los quieres todos juntos, **«Límites del mes»** los pone en una lista, y
-desde dentro se crea uno nuevo sin salir del Resumen. Ese módulo no desaparece
-cuando no tienes ninguno: es justo desde donde se crea el primero.
-
-Por dentro, un módulo puede llevar un **argumento** detrás de dos puntos
-—`limite:lim-gasolina`— y entonces se puede poner varias veces, una por
-argumento. `bloques.js` es quien sabe desplegarlos en opciones; el panel y la
-hoja de añadir solo pintan lo que les da.
-
-Los apartados y el objetivo de gasto solo se ofrecen dentro de una cuenta: son
-suyos. Los límites del mes sí valen en los dos, pero miran categorías y no
-cuentas, así que dentro de una cuenta el bloque lo dice —«De todas tus
-cuentas»— en vez de esconderse: media verdad en una cifra es peor que no
-enseñarla.
+- **Lo demás está en Análisis**: el día a día, los sitios donde más gastas y el
+  anillo por categoría.
+- **«Añadir»** es uno solo y pregunta qué: un límite (nace mirando esta cuenta),
+  un apartado o el tope, si no lo tiene.
+- Siempre se entra por **Movimientos**. En un ordenador no hay pestañas: caben
+  las tres a la vez.
 
 ### La tendencia compara el mismo tramo, no el mes entero
 
@@ -485,22 +436,13 @@ vacíos da la impresión de que la app está rota.
 
 ### Por dentro
 
-Tres piezas que no se conocen entre ellas:
-
-- `js/data/paneles.js` guarda **qué bloques y en qué orden**, por cuenta, y
-  **con cuál se abre el Resumen**. No sabe qué bloques existen: guarda nombres.
-  Un panel que nombre uno que ya se quitó del código se ignora al pintar, así
-  que quitar un bloque nunca deja el Resumen de nadie roto. La cuenta activa se
-  valida al leerla, no al guardarla: una que ya no exista devuelve la primera
-  que haya, y sin ninguna cuenta devuelve el panel de todas.
-- `js/screens/bloques.js` es **el catálogo**: qué existe y qué pinta cada uno.
-  Todos reciben el mismo contexto —la cuenta, el ciclo— y ninguno sabe de los
-  demás. **Añadir un bloque es escribir una función ahí y nada más:** ni el
-  Resumen ni la pantalla de personalizar hay que tocarlos, porque las dos leen
-  del catálogo.
-- `js/screens/inicio.js` solo elige la cuenta, monta el contexto y pinta la lista.
-- `js/screens/arrastrar.js` es el arrastre, con punteros y no con la API de
-  arrastrar del navegador: esa no funciona con el dedo, que es donde se usa.
+- `js/screens/cuenta.js` dice **qué piezas salen en cada pestaña y en qué orden**.
+- `js/screens/bloques.js` **pinta cada pieza**. Todas reciben el mismo contexto
+  —la cuenta, el ciclo— y ninguna sabe de las demás. La que no tiene nada que
+  enseñar devuelve vacío y no ocupa sitio.
+- `js/data/paneles.js` guarda la última cuenta que se ha mirado. También conserva
+  los paneles que cada uno se montó cuando se podía: ya no se usan, pero no se
+  borran.
 
 ## Qué hay en cada pantalla
 
@@ -510,7 +452,7 @@ Tres piezas que no se conocen entre ellas:
 | **Programados** | Lo que se repite, por orden de cuándo toca, con «Ya lo he pagado» en cada uno |
 | **Límites** | Un aro por límite |
 | **Análisis** | Historial, ahorro por mes, en qué se va, dónde más gastas, día a día y lecturas automáticas |
-| **Una cuenta** | Su tarjeta, los cuatro botones y los módulos que le hayas puesto |
+| **Una cuenta** | Su tarjeta, los cuatro botones y tres pestañas: movimientos, límites y resumen |
 | **Movimientos** | Por días y por meses, con búsqueda y filtros. Tocar uno lo abre para cambiarlo |
 | **Ajustes** | Cuentas, categorías, tu mes, metas, avisos, tema, bloqueo y copias |
 

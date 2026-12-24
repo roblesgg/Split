@@ -96,6 +96,9 @@
 
 .modulos { display: flex; flex-direction: column; }
 .modulo > .h2:first-child { margin-top: 12px; }
+.seg + .modulos > .modulo:first-child > :first-child:not(.h2) { margin-top: 14px; }
+.ancha-solo { font-style: normal; }
+@media (max-width: 359px) { .ancha-solo { display: none; } }
 .grafico { padding: 14px 18px 18px; }
 .modulos-pie { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
 
@@ -108,15 +111,6 @@
 .trio__d[data-d="bien"] { color: var(--entra); }
 .trio__d[data-d="mal"] { color: var(--rojo); }
 .trio__c { height: 24px; margin-top: 6px; }
-
-/* Colocar los módulos: el asa es lo único que arrastra. */
-.colocar { border-radius: 30px; margin-top: 10px; overflow: hidden; touch-action: pan-y; }
-.colocar__asa { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 0 6px 0 4px; }
-.colocar__grip { width: 46px; height: 50px; display: grid; place-content: center; gap: 4px; touch-action: none; cursor: grab; }
-.colocar__grip i { width: 20px; height: 2.5px; border-radius: 2px; background: var(--suave); }
-.colocar__n { flex: 1; min-width: 0; font-size: 16.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.colocar__asa .red { width: 42px; height: 46px; }
-.colocar--vuela { position: relative; z-index: 3; box-shadow: 0 22px 44px var(--sombra); }
 
 /* ---------- apuntar ---------- */
 
@@ -179,8 +173,6 @@
   .pie > * { max-width: 564px; }
   .pant[data-ancha="true"] .rejilla > * > .h2:first-child { margin-top: 0; }
   .naipes { padding-bottom: 14px; }
-  .modulos--dos { display: block; columns: 2; column-gap: 20px; }
-  .modulos--dos .modulo { break-inside: avoid; padding-bottom: 2px; }
   .lleno { padding-top: calc(var(--sat) + 28px); }
 }
 

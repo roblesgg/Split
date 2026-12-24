@@ -2,6 +2,7 @@
 #
 #   tienda/vX.Y.Z   compila la versión de la tienda y la sube a la prueba interna
 #   tienda/ficha    sube los textos y las imágenes de la ficha
+#   tienda/activa   pone en marcha lo que esté en borrador en la prueba interna
 #
 # Entra en Google Play con un permiso temporal que solo vale para este repositorio y
 # estas ramas (herramientas/google-play.sh). No hay ninguna clave guardada para eso.
@@ -96,3 +97,22 @@ jobs:
         env:
           TOKEN: ${{ steps.g.outputs.access_token }}
         run: python3 herramientas/tienda/sube.py --ficha herramientas/tienda/ficha
+
+  activa:
+    if: github.ref_name == 'tienda/activa'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Entrar en Google Play
+        id: g
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.POR }}
+          service_account: ${{ env.QUIEN }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Activar la prueba interna
+        env:
+          TOKEN: ${{ steps.g.outputs.access_token }}
+        run: python3 herramientas/tienda/sube.py --activa

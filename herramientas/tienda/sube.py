@@ -2,7 +2,7 @@
 """Sube a Google Play: la versión, la ficha y las imágenes. Sin dependencias.
 
    TOKEN  permiso temporal que da Google a este repositorio (no hay claves guardadas)
-   uso    sube.py [--aab f.aab --pista internal --estado draft --notas notas.txt] [--ficha carpeta]
+   uso    sube.py [--aab f.aab --pista internal --estado draft --notas notas.txt] [--ficha carpeta] [--activa]
 
 Todo va en una sola «edición»: o entra entero o no entra nada."""
 import argparse, json, os, sys, urllib.request, urllib.error, glob
@@ -25,6 +25,7 @@ def pide(metodo, ruta, datos=None, tipo="application/json", sube=False):
 a = argparse.ArgumentParser()
 a.add_argument("--aab"); a.add_argument("--pista", default="internal"); a.add_argument("--estado", default="draft")
 a.add_argument("--notas"); a.add_argument("--nombre", default=""); a.add_argument("--ficha")
+a.add_argument("--activa", action="store_true", help="pone en marcha la versión que esté en borrador en la prueba interna")
 o = a.parse_args()
 
 e = "/" + pide("POST", "", {})["id"]
@@ -48,5 +49,12 @@ if o.ficha:
         for x in l:
             pide("POST", e + "/listings/es-ES/" + clase + "?uploadType=media", open(x, "rb").read(), "image/png" if x.endswith("png") else "image/jpeg", True)
         print(clase, len(l))
+if o.activa:
+    t = pide("GET", e + "/tracks/internal")
+    print("como está:", json.dumps(t, ensure_ascii=False))
+    l = [r for r in t.get("releases", []) if r.get("status") == "draft"]
+    if not l: print("NADA EN BORRADOR"); sys.exit(0)
+    l[0]["status"] = "completed"
+    pide("PUT", e + "/tracks/internal", {"track": "internal", "releases": [l[0]]})
 pide("POST", e + ":commit")
 print("GUARDADO EN GOOGLE PLAY")

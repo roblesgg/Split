@@ -62,6 +62,8 @@ public class PruebaWidgets extends Activity {
             lp.topMargin = Math.round((int) o[2] * d);
             raiz.addView(v, lp);
         }
+        /* Desde Android 15 se dibuja también bajo las barras: se baja lo mismo. */
+        raiz.setOnApplyWindowInsetsListener((v, i) -> { v.setPadding(0, i.getSystemWindowInsetTop(), 0, 0); return i; });
         setContentView(raiz);
         host.startListening();
     }

@@ -266,6 +266,14 @@ public class GastoActivity extends Activity {
 
         int ancho = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(440));
         raiz.addView(p, new FrameLayout.LayoutParams(ancho, -2, Gravity.CENTER));
+        /* Desde Android 15 la ventana llega bajo las barras: el velo sí, el panel no. */
+        raiz.setOnApplyWindowInsetsListener((v, i) -> {
+            FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) p.getLayoutParams();
+            l.topMargin = i.getSystemWindowInsetTop();
+            l.bottomMargin = i.getSystemWindowInsetBottom();
+            p.setLayoutParams(l);
+            return i;
+        });
         return raiz;
     }
 

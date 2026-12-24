@@ -46,7 +46,11 @@ for _ in 1 2 3 4; do
   toca $(dp 170) $(dp 135); sleep 4
   adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null
   adb shell cat /sdcard/u.xml 2>/dev/null | grep -q "Guardar en" && break
-  echo "la ventana del widget aún no está"; sleep 6
+  echo "la ventana del widget aún no está. Se ve:"
+  adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -3
+  adb shell cat /sdcard/u.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | head -12
+  adb logcat -d -t 400 | grep -E "ActivityTaskManager|AndroidRuntime|ANR" | tail -8
+  sleep 6
 done
 foto 18-rapido
 pulsa() { local b; b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' '); set -- $b; [ $# -ge 4 ] && toca $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || echo "no veo eso"; }

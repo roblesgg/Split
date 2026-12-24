@@ -104,7 +104,9 @@
     A.vigilarCopias();
 
     /* La guía manda: la primera vez, el aviso de versión espera. */
-    if (primera) setTimeout(function () {
+    /* Si faltan los datos pero están en la nube, no es la primera vez. */
+    if (primera && window.Sitios.encendida()) { /* vuelven solos */ }
+    else if (primera) setTimeout(function () {
       if (window.Web.hay && window.Web.ios && !window.Web.instalada()) A.abre("instalar", { primera: true });
       else A.abrirGuia();
     }, 500);

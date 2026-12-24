@@ -35,7 +35,7 @@
           return linea(a.icon || "wallet", a.name, A.dinero(S.accountBalance(a.id)), "cuenta-edita", a.id);
         }).join(""), "panel--0") : "") +
         (window.Comp.hay() ? P.panel(linea("gente", "Cuentas compartidas", A.comoVanCompartidas(), "ve", "compartidas") +
-          linea("nube", "En todos tus dispositivos", A.comoVaLaNube(), "ve", "sitios")) : "") +
+          linea("nube", "Tus dispositivos", A.comoVaLaNube(), "ve", "sitios")) : "") +
         '</div><div>' + P.h2("A tu manera") + P.panel(
           linea("cuadros", "Categorías", String(S.categoriasMadre("out").length + S.categoriasMadre("in").length), "ve", "categorias") +
           linea("calendar", "Tu mes", "Empieza el " + S.diaDeCorte(), "ve", "tumes") +

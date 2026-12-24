@@ -263,10 +263,16 @@
   function pas() { return F.collection(bd, "nubes", uid(), "partes"); }
   function deParte(d) { var x = d.data(); return { p: d.id, j: x.j, v: x.v, ts: x.ts ? x.ts.toMillis() : 0 }; }
   function partes() { return F.getDocsFromServer(pas()).then(function (s) { return s.docs.map(deParte); }); }
+  /* Lo primero puede salir de lo que ya se había leído. Se guarda, y no se
+     da por bueno hasta que la nube confirma que no hay más. */
   function oyePartes(desde, al, fallo) {
-    return F.onSnapshot(F.query(pas(), F.where("ts", ">", F.Timestamp.fromMillis(desde))), function (s) {
-      if (s.metadata.fromCache) return;
-      al(s.docChanges().filter(function (c) { return c.type !== "removed"; }).map(function (c) { return deParte(c.doc); }));
+    var va = [], primera = true;
+    return F.onSnapshot(F.query(pas(), F.where("ts", ">", F.Timestamp.fromMillis(desde))), { includeMetadataChanges: true }, function (s) {
+      s.docChanges().forEach(function (c) { if (c.type !== "removed") va.push(deParte(c.doc)); });
+      if (s.metadata.fromCache || (!va.length && !primera)) return;
+      var l = va;
+      va = []; primera = false;
+      al(l);
     }, fallo);
   }
   /* Lee unos trozos y escribe otros de una vez: o entra todo o no entra

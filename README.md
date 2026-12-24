@@ -12,7 +12,7 @@
 
 **Split** te dice en diez segundos cómo vas: todo tu dinero en una cifra, cuánto te queda de cada límite y qué falta por pagar.
 
-**Tus cuentas viven en tu móvil.** Sin registro y sin anuncios. Solo sube lo que decidas compartir.
+**Tus cuentas viven en tu móvil.** Sin registro y sin anuncios. Solo sube algo si compartes una cuenta o si activas tenerlas en varios dispositivos.
 
 <p align="center">
   <img src="docs/readme/capturas.png" alt="Inicio, límites, apuntar un gasto y una cuenta de noche" width="100%">
@@ -29,6 +29,8 @@
 **Tu banco avisa y Split lo deja listo.** Lee los avisos de las apps que elijas, entiende cuánto y dónde, y te pregunta si lo apunta. Todo pasa en tu móvil. Va en una descarga aparte.
 
 **Una cuenta entre varios.** Mandas un código y apuntáis juntos, en tiempo real y sabiendo quién puso cada cosa. Compartís todo lo de esa cuenta: categorías, recibos, límites y apartados. De las demás no se ve nada, y sin conexión también se puede apuntar.
+
+**En todos tus dispositivos, si quieres.** Lo activas y tus cuentas salen iguales en el móvil, el ordenador y el iPhone. Sin conexión se apunta igual.
 
 **Tu mes empieza cuando cobras.** Si cobras el 25, la app entera cuenta del 25 al 24.
 

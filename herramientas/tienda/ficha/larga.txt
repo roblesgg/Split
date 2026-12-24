@@ -1,6 +1,6 @@
 Split te dice en diez segundos cómo vas: todo tu dinero en una cifra, cuánto te queda de cada límite y qué falta por pagar.
 
-Tus cuentas viven en tu móvil. Sin registro y sin anuncios. Solo sube lo que decidas compartir.
+Tus cuentas viven en tu móvil. Sin registro y sin anuncios. Solo sube algo si compartes una cuenta o si activas tenerlas en varios dispositivos.
 
 APUNTAR ES LO PRIMERO
 Gasto, ingreso o traspaso, desde la app o desde el widget. Con tus categorías y subcategorías, y la foto del ticket si quieres.
@@ -16,6 +16,9 @@ O te preguntan antes el importe, si cambia cada mes. Puedes posponerlos, saltarl
 
 UNA CUENTA ENTRE VARIOS
 El piso, el viaje o la compra: mandas un código y apuntáis juntos, sabiendo quién puso cada cosa. De tus demás cuentas no se ve nada. Para compartir hace falta crear un usuario.
+
+EN TODOS TUS DISPOSITIVOS, SI QUIERES
+Lo activas y tus cuentas salen iguales en el móvil, el ordenador y el iPhone. Es opcional y hace falta crear un usuario.
 
 Y ADEMÁS
 • Tu mes empieza el día que cobras

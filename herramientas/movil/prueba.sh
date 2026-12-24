@@ -48,9 +48,11 @@ for _ in 1 2 3 4; do
   adb shell cat /sdcard/u.xml 2>/dev/null | grep -q "Guardar en" && break
   echo "la ventana del widget aún no está. Se ve:"
   adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -3
-  adb shell cat /sdcard/u.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | head -12
-  adb logcat -d -t 400 | grep -E "ActivityTaskManager|AndroidRuntime|ANR" | tail -8
-  sleep 6
+  adb shell cat /sdcard/u.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | head -6
+  adb logcat -d | grep -E "START u0|ANR in|Reason:|Displayed com.robles|Force removing|has died|FATAL" | tail -14
+  # Lo que haya tapado el escritorio de mentira se quita y se vuelve a abrir.
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+  adb shell am start -n $P/.PruebaWidgets --activity-clear-task >/dev/null; sleep 10
 done
 foto 18-rapido
 pulsa() { local b; b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' '); set -- $b; [ $# -ge 4 ] && toca $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || echo "no veo eso"; }

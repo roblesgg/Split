@@ -108,8 +108,9 @@ await no("no vale un día pasado", updateDoc(doc(ana, "cuentas/c1"), { hasta: en
 await no("ni algo que no es un día", updateDoc(doc(ana, "cuentas/c1"), { hasta: "mañana" }));
 await si("dentro del plazo todo sigue igual", setDoc(doc(bea, "cuentas/c1/movs/t8"), mov("bea")));
 const fuerza = (v) => env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), "cuentas/c1"), { hasta: v }));
-await fuerza(en(-1000));
-await no("acabado el plazo no se ven los movimientos", getDocs(collection(bea, "cuentas/c1/movs")));
+/* Un minuto y no un segundo: el reloj del emulador puede ir algo por detrás. */
+await fuerza(en(-60000));
+for (let i = 1; i <= 10; i++) await no("acabado el plazo no se ven los movimientos, vez " + i, getDocs(collection(bea, "cuentas/c1/movs")));
 await no("ni los límites", getDocs(collection(bea, "cuentas/c1/cosas")));
 await no("ni se apunta", setDoc(doc(bea, "cuentas/c1/movs/t9"), mov("bea")));
 await no("ni se cambia la cuenta", updateDoc(doc(bea, "cuentas/c1"), { ini: 5 }));

@@ -22,5 +22,9 @@ ANTES="$(web "$FOTO")"; echo "antes:   $ANTES"
 adb install -r "$NUEVA"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 10; conecta
 echo "versión: $(web 'Updater.VERSION')"
 LUEGO="$(web "$FOTO")"; echo "después: $LUEGO"
+if [ "${3:-}" = sin-avisos ]; then
+  B="$(web '[Banco.hay(),(App.ve("ajustes"),document.body.innerText.includes("Avisos del banco")),Updater.apkFrom({assets:[{name:"avisos-split.apk",browser_download_url:"a"},{name:"split.apk",browser_download_url:"n"}]})].join(" ")')"
+  echo "banco: $B"; [ "$B" = "false false n" ] || { echo "::error::La versión normal enseña cosas del banco"; exit 1; }
+fi
 adb uninstall $P >/dev/null 2>&1
 [ -n "$ANTES" ] && [ "$ANTES" = "$LUEGO" ] && echo "LOS DATOS SON LOS MISMOS" || { echo "::error::Los datos han cambiado al actualizar"; exit 1; }

@@ -119,17 +119,21 @@ jobs:
           SPLIT_VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
+          # Dos: la normal y la que además lee los avisos del banco, que Google
+          # Play Protect no deja instalar desde el navegador.
+          SALE=app/build/outputs/apk/release/app-release.apk
           ./gradlew --no-daemon assembleRelease
+          cp "$SALE" "$GITHUB_WORKSPACE/avisos-split.apk"
+          SPLIT_SIN_AVISOS=1 ./gradlew --no-daemon assembleRelease
+          cp "$SALE" "$GITHUB_WORKSPACE/split.apk"
 
-      - name: Preparar el APK
+      - name: Comprobar que cada APK es el que dice
         run: |
-          APK=$(find packaging/android/app/build/outputs/apk/release -name "*.apk" | head -1)
-          if [ -z "$APK" ]; then
-            echo "::error::No se ha generado ningún APK."
-            exit 1
-          fi
-          cp "$APK" split.apk
-          ls -lh split.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          lee() { "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$1" | grep -c NOTIFICATION_LISTENER || true; }
+          [ "$(lee split.apk)" = 0 ] || { echo "::error::split.apk lee notificaciones: Play Protect lo bloquearía."; exit 1; }
+          [ "$(lee avisos-split.apk)" != 0 ] || { echo "::error::avisos-split.apk no lee notificaciones."; exit 1; }
+          for A in split.apk avisos-split.apk; do "$BT/apksigner" verify "$A"; ls -lh "$A"; done
 
       - name: Publicar la release
         env:
@@ -149,13 +153,15 @@ jobs:
           fi
 
           if [ -f NOTAS.md ]; then
-            gh release create "$TAG" split.apk \
+            gh release create "$TAG" avisos-split.apk \
               --title "split $VERSION" \
               --target "$GITHUB_SHA" \
               --notes-file NOTAS.md
           else
-            gh release create "$TAG" split.apk \
+            gh release create "$TAG" avisos-split.apk \
               --title "split $VERSION" \
               --target "$GITHUB_SHA" \
               --generate-notes
           fi
+          # El de los avisos, primero: ver apkFrom en js/update.js.
+          gh release upload "$TAG" split.apk

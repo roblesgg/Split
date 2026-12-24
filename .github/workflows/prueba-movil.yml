@@ -51,6 +51,8 @@ jobs:
         working-directory: packaging/android
         run: |
           chmod +x gradlew
+          SPLIT_SIN_AVISOS=1 ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/normal.apk"
           ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
@@ -94,6 +96,13 @@ jobs:
       - name: Los avisos del banco
         timeout-minutes: 6
         run: bash herramientas/movil/banco.sh
+      - name: La versión normal, sin avisos del banco
+        timeout-minutes: 6
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          [ "$("$BT/aapt2" dump xmltree --file AndroidManifest.xml "$RUNNER_TEMP/normal.apk" | grep -c NOTIFICATION_LISTENER)" = 0 ] || { echo "::error::La normal lee notificaciones"; exit 1; }
+          bash herramientas/movil/actualiza.sh packaging/android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/normal.apk" sin-avisos
+          adb install -r packaging/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Las cuentas compartidas
         timeout-minutes: 4
         run: bash herramientas/movil/compartir.sh

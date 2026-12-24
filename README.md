@@ -26,7 +26,7 @@
 
 **Los recibos se apuntan solos.** O te preguntan antes el importe, si cambia cada mes. Los puedes posponer, saltar o marcar como hechos antes de que toque.
 
-**Tu banco avisa y Split lo deja listo.** Lee los avisos de las apps que elijas, entiende cuánto y dónde, y te pregunta si lo apunta. Todo pasa en tu móvil.
+**Tu banco avisa y Split lo deja listo.** Lee los avisos de las apps que elijas, entiende cuánto y dónde, y te pregunta si lo apunta. Todo pasa en tu móvil. Va en una descarga aparte.
 
 **Una cuenta entre varios.** Mandas un código y apuntáis juntos, en tiempo real y sabiendo quién puso cada cosa. Compartís todo lo de esa cuenta: categorías, recibos, límites y apartados. De las demás no se ve nada, y sin conexión también se puede apuntar.
 
@@ -46,7 +46,7 @@ Cinco widgets de cristal que se estiran, se encogen y se dan la vuelta al tocarl
 
 ## Descárgala
 
-- **Android:** baja `split.apk` de la [última versión](https://github.com/roblesgg/split/releases/latest) y ábrelo. A partir de ahí, la app te avisa cuando hay otra nueva y se actualiza sin perder nada.
+- **Android:** baja `split.apk` de la [última versión](https://github.com/roblesgg/split/releases/latest) y ábrelo. Para que lea los avisos del banco hace falta `avisos-split.apk`, que Google Play Protect suele bloquear al bajarlo con el navegador: su sistema antifraude no deja instalar así ninguna app que lea notificaciones. A partir de ahí, la app te avisa cuando hay otra nueva y se actualiza sin perder nada.
 - **iPhone:** abre [split.dripdev.dev](https://split.dripdev.dev) en Safari, toca Compartir y «Añadir a pantalla de inicio». Hazlo antes de apuntar nada.
 - **Ordenador:** abre [split.dripdev.dev](https://split.dripdev.dev). Puedes instalarla desde el propio navegador, y funciona sin conexión.
 

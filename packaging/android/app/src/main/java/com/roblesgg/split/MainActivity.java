@@ -1,6 +1,8 @@
 package com.roblesgg.split;
 
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
@@ -51,6 +53,15 @@ public class MainActivity extends BridgeActivity {
     /** Si la página ya está cargada y por tanto hay App a la que llamar. */
     private boolean cargada = false;
 
+    private boolean leeAvisos() {
+        try {
+            getPackageManager().getServiceInfo(new ComponentName(this, BancoServicio.class), 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         /* Antes de super.onCreate, que es cuando Capacitor carga la página:
@@ -60,7 +71,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetsPlugin.class);
         registerPlugin(CopiaPlugin.class);
         registerPlugin(SistemaPlugin.class);
-        registerPlugin(BancoPlugin.class);
+        /* La versión normal no lleva el servicio que lee los avisos: sin él,
+           la app no enseña nada del banco. */
+        if (leeAvisos()) registerPlugin(BancoPlugin.class);
         registerPlugin(EntrarPlugin.class);
 
         /* La marca se queda hasta que la app está pintada, y no más de cuatro

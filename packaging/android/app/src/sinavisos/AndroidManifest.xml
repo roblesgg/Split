@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- La versión normal de Split (split.apk): igual que la otra, pero sin leer los
+     avisos del banco. Google Play Protect no deja instalar desde el navegador
+     ninguna app que pueda leer notificaciones. Se quita el servicio entero:
+     desactivarlo no basta, lo que mira es que esté declarado. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service android:name="com.roblesgg.split.BancoServicio" tools:node="remove" />
+        <receiver android:name="com.roblesgg.split.BancoAcciones" tools:node="remove" />
+    </application>
+</manifest>

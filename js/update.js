@@ -14,7 +14,7 @@
   /* Versión de ESTA copia de la app. Al publicar una release nueva hay
      que subirla aquí y etiquetar la release igual (vX.Y.Z), porque la
      comparación es entre este número y el tag de la última release. */
-  var VERSION = "2.4.0";
+  var VERSION = "2.4.1";
 
   var REPO = "roblesgg/split";
   var API = "https://api.github.com/repos/" + REPO + "/releases/latest";
@@ -139,12 +139,15 @@
     return /Android/i.test(navigator.userAgent || "");
   }
 
+  /* Hay dos: split.apk, la normal, y avisos-split.apk, que además lee los
+     avisos del banco. Cada uno sigue con la que tiene. Las versiones de antes
+     de la 2.4.1 cogían el primero de la lista y todas leían avisos: por eso el
+     suyo va delante, por orden de subida y por orden alfabético. */
   function apkFrom(release) {
-    var assets = (release && release.assets) || [];
-    for (var i = 0; i < assets.length; i++) {
-      if (/\.apk$/i.test(assets[i].name || "")) return assets[i].browser_download_url;
-    }
-    return null;
+    var lista = ((release && release.assets) || []).filter(function (a) { return /\.apk$/i.test(a.name || ""); });
+    var P = window.Capacitor && window.Capacitor.Plugins, mio = P && P.Banco ? "avisos-split.apk" : "split.apk";
+    var a = lista.filter(function (x) { return x.name === mio; })[0] || lista[0];
+    return a ? a.browser_download_url : null;
   }
 
   /* Resuelve a uno de:
@@ -281,6 +284,7 @@
     dismiss: dismiss,
     isDismissed: isDismissed,
     isNewer: isNewer,
+    apkFrom: apkFrom,
     parse: parse
   };
 })();

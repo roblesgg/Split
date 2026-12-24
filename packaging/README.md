@@ -13,7 +13,7 @@ el almacenamiento local del móvil.
 No hace falta compilar nada a mano. En GitHub, pestaña **Actions** →
 **Publicar release** → *Run workflow*, poniendo la versión sin la «v»
 (`1.1.0`). El workflow copia la app, compila el APK **firmado**, crea la
-etiqueta y publica la release con `split.apk` adjunto.
+etiqueta y publica la release con `split.apk` y `avisos-split.apk` adjuntos.
 
 Antes de lanzarlo hay que subir `VERSION` en `js/update.js`: el workflow
 compara ambos y se planta si no coinciden, porque una app que se anuncia

@@ -1149,7 +1149,12 @@ La app avisa sola cuando hay una versión nueva. Al abrirla mira la **última
 release de GitHub**; si su etiqueta es posterior a la versión que llevas
 dentro, sale una tarjeta arriba del Resumen con **Actualizar** y **Ahora no**.
 
-- En el móvil, **Actualizar** descarga el `split.apk` de esa release y Android
+- Hay **dos APK**: `split.apk`, la normal, y `avisos-split.apk`, que además lee
+  los avisos del banco. Play Protect bloquea al instalar desde el navegador
+  cualquier app que declare un lector de notificaciones, así que la normal no lo
+  lleva. Son la misma app con la misma firma: se instala una encima de la otra, y
+  al actualizar cada uno sigue con la suya (`apkFrom` en `js/update.js`).
+- En el móvil, **Actualizar** descarga el APK de esa release y Android
   lo instala encima del que ya tienes. Al estar firmado con la misma clave, **no
   se pierden los datos**.
 - En escritorio abre la página de la release, que es donde están los archivos.
@@ -1169,7 +1174,7 @@ Los dos números tienen que coincidir, porque la comparación es entre ellos:
    que se ve al actualizar).
 3. **Actions → Publicar release → Run workflow**, con la versión sin la «v».
    El workflow corre las pruebas, compila el APK firmado, crea la etiqueta y
-   publica la release con `split.apk` adjunto.
+   publica la release con los dos APK adjuntos.
 
 El workflow compara la versión que le pides con la de `js/update.js` y se
 planta si no coinciden: una app que se anuncia como 1.1.0 mientras la última

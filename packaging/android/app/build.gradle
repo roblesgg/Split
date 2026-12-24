@@ -36,6 +36,13 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    /* Con SPLIT_SIN_AVISOS sale la versión que no lee los avisos del banco. */
+    if (System.getenv("SPLIT_SIN_AVISOS")) {
+        sourceSets {
+            release { manifest.srcFile 'src/sinavisos/AndroidManifest.xml' }
+            debug { manifest.srcFile 'src/sinavisos/AndroidManifest.xml' }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false

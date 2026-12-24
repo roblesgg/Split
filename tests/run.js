@@ -28,6 +28,7 @@ console.log("\nsplit — pruebas");
  ["Lo que dice el banco", "./banco"],
  ["Leer el aviso de un banco", "./lector"],
  ["Cuentas compartidas", "./compartir"],
+ ["Actualizar", "./actualizar"],
  ["La migración", "./migracion"],
  ["Que no se pierda nada", "./respaldo"]].forEach(function (par) {
   console.log("\n" + par[0]);

@@ -85,6 +85,22 @@
   /* De un movimiento basta con saber si ha cambiado; de lo demás, en qué. */
   function apunte(p, j) { return esMov(p) ? D.Compartir.huella(j) : j; }
 
+  /* Una instalación nueva nace con la forma de una versión anterior y no se
+     pone al día hasta que se vuelve a abrir. Antes de comparar, se pone. */
+  var esquema = 0;
+  function version() {
+    if (!esquema) esquema = D.migrate(D.freshState()).version;
+    return esquema;
+  }
+  function alEsquema() {
+    if (D.state.version >= version()) return;
+    var antes = D.state;
+    D.state = D.migrate(D.state);
+    if (mio === antes) mio = D.state;
+    D.invalidateCats();
+    D.save();
+  }
+
   /* Todo lo de aquí: { parte: { id: { o, j } } } */
   function indice() {
     var r = {};
@@ -122,6 +138,7 @@
   /* remotos: { parte: { id: objeto, o null si se borró } }, solo las que se
      han mirado. Devuelve qué cambiar aquí, qué escribir allí y qué recordar. */
   function plan(remotos) {
+    alEsquema();
     var l = lee(), aqui = indice(), aplica = [], base = {}, pon = {}, queda = {};
 
     Object.keys(remotos).forEach(function (p) {
@@ -189,6 +206,7 @@
 
   /* Lo de aquí que la nube todavía no tiene. */
   function sucias() {
+    alEsquema();
     var l = lee(), aqui = indice();
     return Object.keys(aqui).filter(function (p) {
       var B = l.base[p] || {}, L = aqui[p];
@@ -280,6 +298,7 @@
   }
 
   function enciende(uid, nube) {
+    alEsquema();
     libro = nuevoLibro();
     libro.activa = true; libro.uid = uid; libro.nube = nube;
     vistos = ids(); mio = D.state;
@@ -288,6 +307,7 @@
   /* Todo lo de aquí, para subirlo entero. Lo que hubiera allí y aquí no, se
      da por borrado: es lo que se ha elegido. */
   function entero(remotos) {
+    alEsquema();
     var aqui = indice(), r = {};
     todas().forEach(function (p) {
       var o = {};
@@ -308,8 +328,8 @@
   }
 
   /* Los trozos de la nube, montados como si fueran los datos de aquí. */
-  function monta(partes, version) {
-    var fotos = {}, s = { version: version || D.state.version, createdAt: D.state.createdAt, panelActivo: null };
+  function monta(partes, v) {
+    var fotos = {}, s = { version: v || version(), createdAt: D.state.createdAt, panelActivo: null };
     D.state.transactions.forEach(function (t) { if ((t.attachments || []).length) fotos[t.id] = t.attachments; });
     LISTAS.forEach(function (n) { s[n] = []; });
     Object.keys(partes).forEach(function (p) {
@@ -359,6 +379,7 @@
 
   /* ¿Es lo mismo aquí que allí? Entonces no hay nada que elegir. */
   function iguales(partes) {
+    alEsquema();
     var a = entero(null), limpia = function (o) {
       var r = {};
       Object.keys(o || {}).forEach(function (id) { if (o[id] !== null) r[id] = o[id]; });
@@ -437,7 +458,7 @@
 
   /* --- lo que se lleva el espacio común --- */
   D.Sitios = {
-    libro: lee, guardaLibro: guardaLibro, olvida: olvida, plan: plan, aplicar: aplicar, llega: llega, sucias: sucias, falta: falta,
+    version: version, libro: lee, guardaLibro: guardaLibro, olvida: olvida, plan: plan, aplicar: aplicar, llega: llega, sucias: sucias, falta: falta,
     vacio: vacio, enciende: enciende, entero: entero, recuerda: recuerda, toma: toma, aparta: aparta, cuenta: cuenta, iguales: iguales, partes: todas,
     suelta: function () { libro = null; }
   };

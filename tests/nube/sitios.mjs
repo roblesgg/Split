@@ -77,7 +77,8 @@ await foto(A, "3-al-dia");
 await B.evaluate(() => App.abre("sitios")); await foto(B, "pc-1");
 es("en el ordenador, el mismo correo", await entra(B, false), true);
 await a(B, "si-enciende");
-es("y sale todo", await alDia(B) && await huella(B) === await huella(A), true);
+const iguales = async (x, y) => { for (let i = 0; i < 40; i++) { if (await huella(x) === await huella(y)) return true; await x.waitForTimeout(250); } return false; };
+es("y sale todo", [await alDia(B), await iguales(A, B)], [true, true]);
 await B.evaluate(() => App.ve("inicio")); await foto(B, "pc-2");
 
 grupo("a la vez");
@@ -105,7 +106,7 @@ es("se junta lo de los dos", [await llega(A, "En el tren"), await llega(B, "En c
 await B.reload(); await B.waitForTimeout(1500);
 es("cerrar y abrir sigue al día", await alDia(B), true);
 await alDia(A);
-es("y los dos iguales", await huella(A) === await huella(B), true);
+es("y los dos iguales", await iguales(A, B), true);
 const n = await A.evaluate(() => Store.state.transactions.length);
 await B.evaluate(() => { localStorage.removeItem("split.state.v1"); });
 await B.goto("about:blank"); await B.goto("http://127.0.0.1:8124/index.html");
@@ -129,7 +130,7 @@ await a(C, "si-elige", "aqui"); await foto(C, "5-seguro"); await a(C, "hoja-si")
 es("los de aquí pasan a los demás", [await llega(A, "Solo en este"), await llega(B, "Solo en este")], [true, true]);
 es("con copia de lo que tenían", await A.evaluate(() => Store.hayCopiaAntes()), true);
 await alDia(A); await alDia(B); await alDia(C);
-es("y los tres iguales", [await huella(A) === await huella(C), await huella(B) === await huella(C)], [true, true]);
+es("y los tres iguales", [await iguales(A, C), await iguales(B, C)], [true, true]);
 
 grupo("quitarlo");
 await C.evaluate(() => { while (App.vuelve()); App.abre("sitios"); }); await C.waitForTimeout(500);
@@ -156,7 +157,7 @@ es("lo apuntado llega", [await llega(B, "Compra común"), await llega(A, "Pan co
 await A.waitForTimeout(3000);
 es("una sola vez", [await hay(A, "Compra común"), await hay(B, "Compra común"), await hay(A, "Pan común"), await hay(B, "Pan común")], [1, 1, 1, 1]);
 await alDia(A); await alDia(B);
-es("y los dos iguales", await huella(A) === await huella(B), true);
+es("y los dos iguales", await iguales(A, B), true);
 
 es("sin errores", [A.fallos, B.fallos, C.fallos], [[], [], []]);
 console.log("\n  " + bien + " bien" + (mal ? ", " + mal + " MAL" : ""));

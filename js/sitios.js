@@ -33,7 +33,7 @@
     return Promise.race([p, new Promise(function (r, no) { setTimeout(function () { var e = new Error("sin-red"); e.code = "sin-red"; no(e); }, 30000); })]);
   }
 
-  function version() { return S.state.version; }
+  function version() { return X.version(); }
   function abre(j) { var o = JSON.parse(j); if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("trozo"); return o; }
   function cierra(o) { return { j: JSON.stringify(o), v: version() }; }
   function cual(d) { try { return d ? String(abre(d.j).id || "") : ""; } catch (e) { return ""; } }

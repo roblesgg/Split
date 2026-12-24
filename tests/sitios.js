@@ -156,6 +156,7 @@ module.exports = function () {
   t.es("si se han ido del todo, se sabe que faltan", A.en(function (S, X) { return X.falta(); }), true);
   n.baja(A, true); n.va(A, B);
   t.es("y vuelven", [A.S.state.transactions.length, B.S.state.transactions.length], [total, total]);
+  t.es("aunque nazca con la forma de antes, se pone al día", A.en(function (S, X) { return S.state.version === X.version(); }), true);
   A.en(function (S) { S.clearAll(); });
   t.es("vaciar no decide solo por los demás", A.en(function (S, X) { return X.libro().elige; }), "vaciar");
   A.en(function (S) { S.restaurarCopiaAntes(); }); A.en(function (S, X) { X.libro().elige = ""; }); n.va(A, B);

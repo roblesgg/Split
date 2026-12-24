@@ -1,0 +1,31 @@
+# De una sola vez: deja una copia de la clave de firma cifrada para Google Play.
+# Se cifra con la clave pública de Google y, encima, con otra de un solo uso.
+name: Clave cifrada para Google Play
+on:
+  push:
+    branches: ["tienda/clave"]
+permissions:
+  contents: read
+jobs:
+  cifra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - name: Cifrar
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          trap 'rm -f split.keystore split.zip' EXIT
+          curl -fsSL -o pepk.jar https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar
+          printf '%s' "$KS_B64" | base64 -d > split.keystore
+          java -jar pepk.jar --keystore=split.keystore --alias=split --output=split.zip --include-cert \
+            --rsa-aes-encryption --encryption-key-path="$GITHUB_WORKSPACE/clave/google.pem" \
+            --keystore-pass="$KS_PASS" --key-pass="$KS_PASS" > /dev/null
+          openssl cms -encrypt -binary -aes256 -outform DER -in split.zip -out split.cms "$GITHUB_WORKSPACE/clave/mia.crt"
+          echo "INICIO"; base64 -w 120 split.cms; echo "FIN"

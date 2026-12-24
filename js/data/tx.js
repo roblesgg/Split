@@ -28,7 +28,7 @@
   /* ---------- mutaciones ---------- */
 
   function nextId() {
-    return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   }
 
   /* Un movimiento tiene dos textos: `note` es el título corto que se ve en

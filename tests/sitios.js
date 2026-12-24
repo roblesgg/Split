@@ -175,10 +175,10 @@ module.exports = function () {
   t.es("y sube después", B.S.state.transactions.find(function (x) { return x.note === "Antes"; }).amount, 9);
 
   t.grupo("fotos");
-  id = gasto(A, "Con foto", 4, null, { attachments: ["f1"] }); n.va(A, B);
-  t.es("la foto no sube", [JSON.stringify(n.p).indexOf("f1") < 0, mov(B, id).attachments], [true, []]);
+  id = gasto(A, "Con foto", 4, null, { attachments: ["foto-de-prueba"] }); n.va(A, B);
+  t.es("la foto no sube", [JSON.stringify(n.p).indexOf("foto-de-prueba") < 0, mov(B, id).attachments], [true, []]);
   B.en(function (S) { S.updateTx(id, { amount: 5 }); }); n.va(A, B);
-  t.es("y donde se hizo sigue estando", [mov(A, id).amount, mov(A, id).attachments], [5, ["f1"]]);
+  t.es("y donde se hizo sigue estando", [mov(A, id).amount, mov(A, id).attachments], [5, ["foto-de-prueba"]]);
 
   t.grupo("elegir");
   var C = aparato(); C.en(function (S) { S.reset(); }); C = aparato(C.g); gasto(C, "De C", 8);

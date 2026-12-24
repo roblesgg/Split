@@ -170,14 +170,67 @@
   .cerrojo__huella { margin-top: 22px; width: 84px; height: 84px; }
 }
 
-/* ---------- guía del primer día ---------- */
+/* ---------- la bienvenida ---------- */
 
-.guia { position: absolute; inset: 0; background: var(--pared); overflow-y: auto; scrollbar-width: none; }
-.guia__d { max-width: 560px; min-height: 100%; margin: 0 auto; padding: calc(var(--sat) + 14px) 16px calc(var(--sab) + 24px); display: flex; flex-direction: column; }
-.guia__puntos { display: flex; gap: 8px; flex: 1; padding-left: 8px; }
-.guia__puntos i { width: 8px; height: 8px; border-radius: 4px; background: var(--pista); transition: width 0.36s var(--suelta), background-color 0.3s; }
-.guia__puntos i[data-on="true"] { width: 26px; background: var(--cta); }
-.guia h1 { font-size: 32px; line-height: 1.12; letter-spacing: -0.04em; margin: 20px 6px 0; }
-.guia__p { font-size: 17px; line-height: 1.45; color: var(--suave); margin: 10px 6px 6px; }
-.guia__pie { margin-top: auto; padding-top: 24px; display: flex; gap: 8px; }
-.guia__pie .red { width: 62px; height: 62px; border-radius: 31px; }
+.guia { position: absolute; inset: 0; background: var(--pared); overflow: hidden auto; scrollbar-width: none; }
+.guia__d { max-width: 520px; min-height: 100%; margin: 0 auto; padding: calc(var(--sat) + 12px) 16px calc(var(--sab) + 18px); display: flex; flex-direction: column; }
+.guia__cab { display: flex; align-items: center; gap: 14px; min-height: 52px; }
+.guia__hueco { flex: none; width: 52px; }
+.guia__barra { flex: 1; height: 8px; border-radius: 4px; background: var(--pista); overflow: hidden; }
+.guia__barra i { display: block; height: 100%; min-width: 8px; border-radius: 4px; background: var(--cta); transition: width 0.6s var(--suelta); }
+.guia__tit { padding-top: 18px; }
+.guia h1 { font-size: 32px; line-height: 1.1; letter-spacing: -0.04em; margin: 0 6px; outline: none; text-wrap: balance; }
+.guia__p { font-size: 17px; line-height: 1.42; color: var(--suave); margin: 8px 6px 0; }
+.guia__marca { margin: 8vh 6px 26px; }
+.guia__marca svg, .guia__marca .marca { animation: guia-late 3.6s var(--suelta) infinite alternate; }
+@keyframes guia-late { from { transform: rotate(-4deg) scale(0.98); } to { transform: rotate(4deg) scale(1.03); } }
+.guia__fia { display: flex; align-items: center; gap: 10px; margin: 6px; font-size: 15.5px; line-height: 1.4; color: var(--suave); }
+.guia__fia svg { flex: none; }
+.guia .guia__naipe { width: 100%; min-height: 152px; margin-top: 18px; padding: 20px 24px; border-radius: 38px; transition: min-height 0.42s var(--suelta); }
+.guia__naipe .naipe__p { min-height: 1.4em; }
+.guia .guia__naipe[data-paso="saldo"] { min-height: 132px; }
+.guia__cu { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.guia__c { justify-content: center; }
+/* El botón, siempre a la vista aunque la pregunta no quepa entera. */
+.guia__pie { margin: auto -16px calc(-18px - var(--sab)); padding: 22px 16px calc(var(--sab) + 18px); position: sticky; bottom: 0; background: linear-gradient(var(--pared-lisa-0), var(--pared-lisa) 34px); }
+
+/* El color de la tarjeta, con el mismo degradado que va a llevar. */
+.guia__tonos { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; }
+.guia__tonos button { width: 40px; height: 44px; display: grid; place-items: center; }
+.guia__tonos button::before { content: ""; width: 28px; height: 28px; border-radius: 14px; background: linear-gradient(140deg, var(--t1), var(--t2)); transition: transform 0.3s var(--rebota), box-shadow 0.25s; }
+.guia__tonos button[aria-pressed="true"]::before { transform: scale(1.08); box-shadow: 0 0 0 3px var(--pared-lisa), 0 0 0 5px var(--tinta); }
+
+.guia__op { width: 100%; min-height: 76px; padding: 12px 16px 12px 14px; border-radius: 30px; display: flex; align-items: center; gap: 14px; text-align: left; transition: transform 0.3s var(--rebota), box-shadow 0.25s; }
+.guia__op:active { transform: scale(0.975); }
+.guia__op[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px var(--cta); }
+.guia__op .fila__t { white-space: normal; line-height: 1.25; }
+.guia__ok { flex: none; width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; background: var(--cta); color: var(--cta-t); transform: scale(0); transition: transform 0.34s var(--rebota); }
+.guia__op[aria-pressed="true"] .guia__ok { transform: none; }
+.guia__dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 6px 0; }
+.guia__dias .dia { height: 42px; }
+
+/* Tres móviles de mentira: el claro, el oscuro y mitad y mitad. */
+.guia__temas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.guia__tema { border-radius: 34px; padding: 6px 6px 12px; text-align: center; transition: transform 0.3s var(--rebota); }
+.guia__tema:active { transform: scale(0.96); }
+.guia__mini { --f: #dfe5e9; --p: #ffffff; --n: #3a4a58; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; height: min(212px, 27vh); padding: 14px 12px; border-radius: 28px; background: var(--f); box-shadow: inset 0 0 0 1px var(--canto-s); transition: box-shadow 0.25s; }
+.guia__mini i { display: block; height: 18px; border-radius: 9px; background: var(--p); }
+.guia__mini i:first-child { flex: 1; max-height: 84px; border-radius: 18px; background: linear-gradient(140deg, var(--n), #1c2832); }
+.guia__mini i:last-child { width: 62%; }
+.guia__mini[data-t="dark"] { --f: #14181c; --p: #2b3137; --n: #5a6b7a; }
+.guia__mini[data-t="auto"] { background: linear-gradient(115deg, #dfe5e9 50%, #14181c 50.3%); --p: rgba(140, 152, 163, 0.62); }
+.guia__tema[aria-pressed="true"] .guia__mini { box-shadow: 0 0 0 3px var(--pared-lisa), 0 0 0 6px var(--cta); }
+.guia__tl { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; font-size: 15.5px; font-weight: 600; white-space: nowrap; }
+
+@media (max-width: 380px) { .guia__tonos { gap: 0; } .guia__tl svg { display: none; } .guia h1 { font-size: 28px; } }
+@media (max-height: 700px) {
+  .guia h1 { font-size: 27px; }
+  .guia__tit { padding-top: 10px; }
+  .guia__p { font-size: 16px; }
+  .guia__marca { margin: 3vh 6px 18px; }
+  .guia .guia__naipe, .guia .guia__naipe[data-paso] { min-height: 104px; margin-top: 12px; padding: 16px 22px; border-radius: 32px; }
+  .guia__cu { margin-top: 12px; gap: 8px; }
+  .guia__dias .dia { height: 36px; }
+  .guia__op { min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+  .guia .ficha--g { min-height: 44px; }
+}

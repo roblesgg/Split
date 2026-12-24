@@ -33,6 +33,8 @@
     tapar: true,              /* no enseñar la app en las recientes */
     pin: null,                /* { sal, resumen }: el PIN no se guarda */
 
+    guiaAMedias: false,       /* se cerró la app sin acabar la bienvenida */
+
     bancoVale: false          /* ya ha dicho que sí a que se lean los avisos */
   };
 

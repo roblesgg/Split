@@ -49,7 +49,7 @@
         P.h2("Split") + P.panel(
           (window.Web.hay ? (window.Web.instalada() ? "" : linea("download", "Instalar Split", "", "ve", "instalar"))
             : Up.deTienda() ? "" : linea("download", "Buscar actualizaciones", Up.VERSION, "busca-version")) +
-          linea("sparkle", "Volver a la guía", "", "guia") +
+          linea("sparkle", "Volver a la bienvenida", "", "guia") +
           linea("info", "Privacidad", "", "privacidad"), "panel--0") +
         P.nota((window.Web.hay || Up.deTienda() ? "Versión " + Up.VERSION + ". " : "") + "Todo se guarda en " + window.Web.aqui() + ". " + (window.Sitios.encendida() ? "Y también en la nube, con tu usuario, para que lo tengas en tus otros dispositivos." : S.Compartir.compartidas().length ? "Solo sube lo de las cuentas que compartes, para que lo vea quien las lleva contigo."
           : window.Web.hay ? "Nada sale de aquí: lo que apuntes no pasa por ningún servidor."
@@ -283,7 +283,13 @@
     });
   }
 
+  function recuperaCopia(c) {
+    plugin().leer({ id: c.id }).then(function (r) { proponer(r.texto, "¿Volver al " + S.fechaLarga(c.dia) + "?"); },
+      function () { U.toast("No he podido leer esa copia"); });
+  }
+
   function trasCambiarTodo(dice) {
+    A.cierraGuia();                 /* si los ha recuperado desde la bienvenida */
     A.sincronizarAvisos();
     A.vigilarLimites();
     A.ve("inicio");
@@ -375,9 +381,7 @@
       }, function () {});
     });
     A.accion("copia-ve", function (id) {
-      var c = e().lista.find(function (x) { return x.id === id; });
-      plugin().leer({ id: id }).then(function (r) { proponer(r.texto, "¿Volver al " + S.fechaLarga(c.dia) + "?"); },
-        function () { U.toast("No he podido leer esa copia"); });
+      recuperaCopia(e().lista.find(function (x) { return x.id === id; }));
     });
     A.accion("import", function () { $("#importFile").click(); });
     $("#importFile").addEventListener("change", function (ev) {
@@ -407,6 +411,7 @@
   }
 
   A.guardarCopia = guardarCopia;
+  A.recuperaCopia = recuperaCopia;
   A.vigilarCopias = vigilarCopias;
   A.wire(wire);
 })();

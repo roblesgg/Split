@@ -56,6 +56,12 @@
   function init() {
     var primera = !S.hasSavedState();
     S.load();
+    /* A medias, y sin nada apuntado: sigue siendo la primera vez. */
+    if (primera) S.setAjuste("guiaAMedias", true);
+    else if (S.ajuste("guiaAMedias")) {
+      primera = !S.state.transactions.length;
+      if (!primera) S.setAjuste("guiaAMedias", false);
+    }
     S.applyTheme(S.getTheme());
     ui.oculto = S.ajuste("abrirOculto") || S.ajuste("oculto");
     medirLetra();
@@ -105,7 +111,7 @@
 
     /* La guía manda: la primera vez, el aviso de versión espera. */
     /* Si faltan los datos pero están en la nube, no es la primera vez. */
-    if (primera && window.Sitios.encendida()) { /* vuelven solos */ }
+    if (primera && window.Sitios.encendida()) S.setAjuste("guiaAMedias", false);   /* vuelven solos */
     else if (primera) setTimeout(function () {
       if (window.Web.hay && window.Web.ios && !window.Web.instalada()) A.abre("instalar", { primera: true });
       else A.abrirGuia();

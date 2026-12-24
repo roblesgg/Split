@@ -25,35 +25,32 @@ python -m http.server
 
 ## La primera vez que se abre
 
-No hay datos de ejemplo cargados por defecto: se arranca en blanco. La primera
-vez sale un cuestionario corto, cinco pasos, que no es un folleto sino cuatro
-preguntas:
+Se arranca en blanco, sin datos de ejemplo, y sale la bienvenida: **una pregunta
+por pantalla y casi todo a toques**. La tarjeta de tu cuenta te acompaña de una
+pantalla a otra y se rellena según contestas, para que se vea para qué sirve
+cada respuesta.
 
-| Paso | Qué pregunta |
+| Pantalla | Qué pregunta |
 |---|---|
-| **Privacidad** | No pregunta: dice que nada sale del móvil. Va primero a propósito, antes de pedirle a nadie que escriba cuánto gana |
-| **Cuentas** | Dónde tienes el dinero, y cuánto hay ahora en cada sitio |
-| **Trabajos** | De dónde te entra: fijo, por horas o variable. Se puede saltar |
-| **Cuándo empieza tu mes** | El día en que se reinicia todo |
-| **Listo** | Un resumen de lo que se va a crear |
+| **Hola** | Nada. Dice que lo que apuntes se queda en el móvil, y ofrece «Ya usaba Split» |
+| **Dónde tienes el dinero** | El nombre de la cuenta: cuatro ya hechos o el tuyo, y su color |
+| **Cuánto hay ahora** | El saldo, con el teclado propio. Vale «Ahora no lo sé» |
+| **Cuándo empieza tu mes** | El día 1 o el día que cobras; los días solo salen si hacen falta |
+| **Cómo te gusta más** | Clara, oscura o automática. Se cambia al tocarla |
+| **Que no se pierda nada** | Dónde va la copia: la nube, una carpeta o más tarde. Es la única que hay que contestar, porque desinstalar la app se lleva lo que haya dentro |
+| **Todo tuyo** | Por dónde empezar: un gasto, lo que cobras, un límite |
 
-Lo que **no** se pregunta —categorías, límites, reparto— se pone sobre la
-marcha. Preguntarlo todo el primer día es la forma más rápida de que alguien
-cierre la app y no vuelva.
+Los cobros, las categorías y los límites **no se preguntan**: se ofrecen al final
+y si no, se ponen sobre la marcha. Preguntarlo todo el primer día es la forma más
+rápida de que alguien cierre la app y no vuelva.
 
-El paso del mes va **después** de los trabajos por una razón: para casi todo el
-mundo el mes empieza el día que cobra, así que en cuanto se sabe cuándo cobra
-la app propone ese día en vez de preguntar a secas. Si has dicho que cobras el
-25, la opción marcada es «El día 25 · el día que cobras»; si no has puesto
-ningún trabajo, ni se ofrece.
-
-Nada se guarda hasta el último botón. Mientras tanto todo vive en `ui.ob`, así
-que se puede ir y volver entre pasos sin dejar cuentas a medias, y **Saltar**
-de verdad no toca nada: quien salte se queda con el mes del calendario, que es
-lo que la app hacía antes de que esto se pudiera elegir.
-
-El cuestionario se enseña una sola vez, la primera vez que hay algo guardado en
-`localStorage`; a partir de ahí no vuelve a aparecer.
+- **Nada de tu dinero se guarda hasta el último botón**, y «Saltar» no toca nada.
+- **Si se cierra a medias, vuelve a salir** (`guiaAMedias`, en los ajustes de este
+  móvil, fuera del estado).
+- **«Ya usaba Split»** enseña las copias que haya en el móvil, la nube o un archivo.
+- Se puede repetir desde **Ajustes → Volver a la bienvenida**. Con movimientos
+  apuntados no pregunta el saldo: ya no es «lo que hay ahora», y contestarlo
+  descuadraría la cuenta.
 
 ## La 2.0 en una página
 
@@ -92,7 +89,7 @@ se encogen lo justo para no salirse (`--zoom`, que se mide al arrancar).
 
 De fábrica el mes de la app es el del calendario: del 1 al último día. Pero si
 cobras el 25 y tu mes de verdad va del 25 al 24, se cambia el día en que se
-reinicia todo: el cuestionario de bienvenida lo pregunta, y después está
+reinicia todo: la bienvenida lo pregunta, y después está
 siempre en **Ajustes → Cuándo empieza tu mes**.
 
 Ese día manda sobre **todo lo que la app cuenta**: los totales del Resumen, el

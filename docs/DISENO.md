@@ -1170,6 +1170,14 @@ dentro, sale una tarjeta arriba del Resumen con **Actualizar** y **Ahora no**.
   cualquier app que declare un lector de notificaciones, así que la normal no lo
   lleva. Son la misma app con la misma firma: se instala una encima de la otra, y
   al actualizar cada uno sigue con la suya (`apkFrom` en `js/update.js`).
+- La de **Google Play** es una tercera compilación (`SPLIT_TIENDA=1`): lee los
+  avisos del banco, pero no pide permiso para instalar paquetes ni se actualiza
+  sola (`deTienda` en `js/update.js`), porque de eso se encarga la tienda. Lleva la
+  misma firma, así que se puede pasar de una a otra sin desinstalar. El número
+  interno sale de la versión (`herramientas/tienda/version.sh`) en las tres.
+- Empujar `tienda/vX.Y.Z` la compila y la sube a la **prueba interna**; empujar
+  `tienda/ficha` sube los textos y las imágenes de `herramientas/tienda/ficha`.
+- Antes de elegir apps del banco sale una hoja que cuenta qué se lee y pide un sí.
 - En el móvil, **Actualizar** descarga el APK de esa release y Android
   lo instala encima del que ya tienes. Al estar firmado con la misma clave, **no
   se pierden los datos**.

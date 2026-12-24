@@ -107,19 +107,6 @@
       P.panel('<div class="con-linea">' + l.map(limiteBreve).join("") + '</div>', "panel--0") : "";
   });
 
-  bloque("objetivo", function (ctx) {
-    var e = S.estadoDeObjetivo(ctx.accId, ctx.key);
-    if (!e) return "";
-    var mal = e.nivel === "pasado";
-    return '<button type="button" class="panel cristal panel--aire ancho" data-a="cuenta-edita" data-v="' +
-        esc(ctx.accId) + '"><span style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">' +
-      '<span class="fila__t">Tope de la cuenta</span><span class="azulejo__n" style="margin:0' +
-        (mal ? ";color:var(--rojo)" : "") + '" data-c>' +
-        esc(mal ? A.justo(-e.queda) + " de más" : "Quedan " + A.justo(e.queda)) + '</span></span>' +
-      P.raya(e.pct, e.nivel) + '<span class="fila__s" style="margin-top:10px">' +
-        esc(A.justo(e.gastado) + " de " + A.justo(e.limite)) + '</span></button>';
-  });
-
   bloque("apartados", function (ctx) {
     var l = S.apartadosDe(ctx.accId);
     return l.length ? P.h2("Apartados") + P.panel('<div class="con-linea">' + l.map(function (ap) {

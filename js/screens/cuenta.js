@@ -53,7 +53,7 @@
   /* ---------- las tres vistas ---------- */
 
   var VISTAS = [["movs", "Movimientos"], ["lim", "Límites"], ["res", "Resumen"]];
-  var PIEZAS = { movs: ["proximos", "recientes"], lim: ["objetivo", "limites", "apartados"], res: ["kpis", "categorias", "evolucion"] };
+  var PIEZAS = { movs: ["proximos", "recientes"], lim: ["limites", "apartados"], res: ["kpis", "categorias", "evolucion"] };
 
   function vista(v, a) {
     var ctx = { accId: a.id, key: S.cicloEnCurso(), cuenta: a };
@@ -62,8 +62,8 @@
       return x ? '<div class="modulo" data-k="m-' + m + '">' + x + '</div>' : "";
     }).join("");
     if (v === "lim") {
-      html = (html || '<div class="modulo" data-k="m-nada">' + P.nada("lim", "Sin límites en esta cuenta",
-                "Ponte un tope o separa dinero para algo. Avisa, nunca bloquea.") + '</div>') +
+      html = (html || '<div class="modulo" data-k="m-nada">' + P.nada("lim", a.limite ? "Solo el tope de la cuenta" : "Sin límites en esta cuenta",
+                "Limita lo que gastas en algo o separa dinero. Avisa, nunca bloquea.") + '</div>') +
         '<div class="modulos-pie" data-k="modpie">' + P.boton("Añadir", "cuenta-pon", a.id, "cristal boton--b", "plus") + '</div>';
     }
     return '<div class="modulos" data-k="v-' + v + '">' + html + '</div>';

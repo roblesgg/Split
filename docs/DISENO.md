@@ -398,7 +398,7 @@ Debajo de los cuatro botones hay **tres pestañas**, una por pregunta:
 | Pestaña | Contesta a | Qué enseña |
 |---|---|---|
 | **Movimientos** | ¿Qué ha pasado? | Los dos próximos programados y los últimos doce apuntes |
-| **Límites** | ¿Cuánto me queda? | El tope de la cuenta, los límites que la miran, los apartados y **«Añadir»** |
+| **Límites** | ¿Cuánto me queda? | Los límites que miran esta cuenta, sus apartados y **«Añadir»**. El tope ya está en la tarjeta: no se repite |
 | **Resumen** | ¿Cómo voy? | Entra, sale y ahorras; en qué se va y mes a mes |
 
 No hay nada que poner, quitar ni colocar. Hubo un panel de quince módulos que

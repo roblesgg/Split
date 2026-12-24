@@ -114,7 +114,7 @@ for (const motor of cual) {
   await p.locator('.opcion[data-v="tope"]').tap(); await p.waitForTimeout(600);
   for (const t of ["9", "0"]) await p.locator('[data-a="hoja-tecla"][data-v="' + t + '"]').tap();
   await p.locator('[data-a="hoja-cierra"]').last().tap(); await p.waitForTimeout(700);
-  es("el tope se pone desde ahí y sale", await p.evaluate((id) => [Store.cuentaPorId(id).limite, document.body.innerText.includes("Tope de la cuenta")], cta), [90, true]);
+  es("el tope se pone desde ahí y sale en la tarjeta", await p.evaluate((id) => [Store.cuentaPorId(id).limite, /de 90 €/.test(document.querySelector('.naipe[data-v="' + id + '"]').innerText.replace(/\s/g, " "))], cta), [90, true]);
   await p.locator('[data-a="cuenta-pon"]').tap(); await p.waitForTimeout(600);
   es("y ya no se ofrece", await p.locator('.opcion[data-v="tope"]').count(), 0);
   await p.locator('.opcion[data-v="limite"]').tap(); await p.waitForTimeout(700);

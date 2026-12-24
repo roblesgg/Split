@@ -34,7 +34,8 @@
         (viejas.length ? P.h2("Archivadas") + P.panel(viejas.map(function (a) {
           return linea(a.icon || "wallet", a.name, A.dinero(S.accountBalance(a.id)), "cuenta-edita", a.id);
         }).join(""), "panel--0") : "") +
-        (window.Comp.hay() ? P.panel(linea("gente", "Cuentas compartidas", A.comoVanCompartidas(), "ve", "compartidas")) : "") +
+        (window.Comp.hay() ? P.panel(linea("gente", "Cuentas compartidas", A.comoVanCompartidas(), "ve", "compartidas") +
+          linea("nube", "En todos tus dispositivos", A.comoVaLaNube(), "ve", "sitios")) : "") +
         '</div><div>' + P.h2("A tu manera") + P.panel(
           linea("cuadros", "Categorías", String(S.categoriasMadre("out").length + S.categoriasMadre("in").length), "ve", "categorias") +
           linea("calendar", "Tu mes", "Empieza el " + S.diaDeCorte(), "ve", "tumes") +
@@ -50,7 +51,7 @@
             : Up.deTienda() ? "" : linea("download", "Buscar actualizaciones", Up.VERSION, "busca-version")) +
           linea("sparkle", "Volver a la guía", "", "guia") +
           linea("info", "Privacidad", "", "privacidad"), "panel--0") +
-        P.nota((window.Web.hay || Up.deTienda() ? "Versión " + Up.VERSION + ". " : "") + "Todo se guarda en " + window.Web.aqui() + ". " + (S.Compartir.compartidas().length ? "Solo sube lo de las cuentas que compartes, para que lo vea quien las lleva contigo."
+        P.nota((window.Web.hay || Up.deTienda() ? "Versión " + Up.VERSION + ". " : "") + "Todo se guarda en " + window.Web.aqui() + ". " + (window.Sitios.encendida() ? "Y también en la nube, con tu usuario, para que lo tengas en tus otros dispositivos." : S.Compartir.compartidas().length ? "Solo sube lo de las cuentas que compartes, para que lo vea quien las lleva contigo."
           : window.Web.hay ? "Nada sale de aquí: lo que apuntes no pasa por ningún servidor."
           : Up.deTienda() ? "Nada sale de aquí: lo que apuntes no pasa por ningún servidor."
           : "No hay servidor y nada sale de aquí: Split solo se conecta a GitHub para mirar si hay una versión nueva.") +

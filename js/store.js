@@ -190,6 +190,7 @@
     recogerRapidos: D.recogerRapidos,   /* lo apuntado desde el widget */
 
     Compartir: D.Compartir,   /* cuentas entre dos o más */
+    Sitios: D.Sitios,         /* las tuyas, en todos tus dispositivos */
 
     /* lo que dice el banco: qué propone y cómo se apunta */
     comercios: D.comercios, loQueYaTengo: D.loQueYaTengo, categoriaDe: D.categoriaDe,

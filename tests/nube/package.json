@@ -3,7 +3,7 @@
   "type": "module",
   "description": "Solo para las pruebas de las cuentas compartidas. La app no usa nada de aquí.",
   "scripts": {
-    "todo": "firebase emulators:exec --config ../../firebase.json --project split-f3853 --only auth,firestore \"node reglas.mjs && node dos.mjs\""
+    "todo": "firebase emulators:exec --config ../../firebase.json --project split-f3853 --only auth,firestore \"node reglas.mjs && node dos.mjs && node sitios.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",

@@ -35,6 +35,8 @@
       : '<div style="margin-top:14px">' + P.cta("Entrar con mi correo", "co-correo") + '</div>');
   }
 
+  A.puertaNube = puerta;
+
   A.pagina("entrar", {
     titulo: "Entrar",
     nace: function () { return { modo: "crear", nombre: "", correo: "", clave: "", ver: false }; },
@@ -49,7 +51,7 @@
           "panel--campo") +
         '<div style="display:flex;justify-content:space-between;gap:16px;margin:6px 8px 0">' + P.enlace(e.ver ? "Ocultar contraseña" : "Ver contraseña", "en-ver") +
           (nuevo ? "" : P.enlace("La he olvidado", "en-olvido")) + '</div>' +
-        P.nota("Solo sirve para compartir cuentas. El resto de Split sigue funcionando sin usuario."),
+        P.nota("Hace falta para compartir cuentas y para tener las tuyas en varios dispositivos. El resto de Split funciona sin usuario."),
         pie: P.cta(e.espera ? "Un momento" : nuevo ? "Crear y entrar" : "Entrar", "en-ok", "", { apagado: !ok || !!e.espera }) };
     }
   });
@@ -223,6 +225,7 @@
      ============================================================ */
 
   X.alCambiar = function (q) {
+    window.Sitios.revisa();
     var l = q.nuevos || [];
     if (q.alDia) A.ponerseAlDia(); else if (q.cosas) A.sincronizarAvisos();
     var aviso = l.length ? A.vigilarLimites() : null;
@@ -318,11 +321,11 @@
       A.pideTexto({ titulo: "Cómo te ven los demás", valor: X.yo().nombre, max: 30 }, function (n) { espera(X.llamarse(n)).then(nada, nada); });
     });
     A.accion("co-salir", function () {
-      A.pregunta({ titulo: "¿Salir?", si: "Salir", texto: C.compartidas().length ? "Tus cuentas se quedan aquí. Lo que cambie cada uno no os llegará hasta que vuelvas a entrar." : "Puedes volver a entrar cuando quieras." },
+      A.pregunta({ titulo: "¿Salir?", si: "Salir", texto: window.Sitios.encendida() ? "Todo se queda aquí, pero lo que apuntes no llegará a tus otros dispositivos hasta que vuelvas a entrar." : C.compartidas().length ? "Tus cuentas se quedan aquí. Lo que cambie cada uno no os llegará hasta que vuelvas a entrar." : "Puedes volver a entrar cuando quieras." },
         function () { espera(X.salir()).then(nada, nada); });
     });
     A.accion("co-borrarme", function () {
-      A.pregunta({ titulo: "¿Borrar tu usuario?", malo: true, si: "Borrar", texto: "Sales de todas las cuentas compartidas y se borra de la nube lo que solo era tuyo. Lo que tienes aquí no se toca." },
+      A.pregunta({ titulo: "¿Borrar tu usuario?", malo: true, si: "Borrar", texto: "Sales de todas las cuentas compartidas y se borra de la nube todo lo que solo era tuyo. Lo que tienes aquí no se toca." },
         function () { espera(X.borrarme()).then(function () { U.toast("Borrado"); }, nada); });
     });
   }

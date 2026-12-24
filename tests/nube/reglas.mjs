@@ -132,6 +132,22 @@ await si("dejándola a otro, sí", updateDoc(doc(ana, "cuentas/c1"), { uids: arr
 await no("y ya no ve nada", getDocs(collection(ana, "cuentas/c1/movs")));
 await si("la última borra lo que queda", deleteDoc(doc(bea, "cuentas/c1/movs/t1")));
 await si("y la cuenta", deleteDoc(doc(bea, "cuentas/c1")));
+console.log("\n  lo tuyo, en todos tus dispositivos");
+const parte = (x) => Object.assign({ j: '{"a":{"id":"a"}}', v: 19, ts: serverTimestamp() }, x || {});
+await si("guardas lo tuyo", setDoc(doc(ana, "nubes/ana/partes/t-3"), parte()));
+await si("y lo lees", getDocs(collection(ana, "nubes/ana/partes")));
+await no("nadie más lo lee", getDoc(doc(bea, "nubes/ana/partes/t-3")));
+await no("ni la lista", getDocs(collection(bea, "nubes/ana/partes")));
+await no("ni lo cambia", setDoc(doc(bea, "nubes/ana/partes/t-3"), parte()));
+await no("ni lo borra", deleteDoc(doc(bea, "nubes/ana/partes/t-3")));
+await no("sin entrar, tampoco", getDoc(doc(env.unauthenticatedContext().firestore(), "nubes/ana/partes/t-3")));
+await no("ni trozos inventados", setDoc(doc(ana, "nubes/ana/partes/otra"), parte()));
+await no("ni con cosas de más", setDoc(doc(ana, "nubes/ana/partes/t-4"), parte({ x: 1 })));
+await no("ni con otra hora", setDoc(doc(ana, "nubes/ana/partes/t-4"), parte({ ts: Timestamp.fromMillis(5) })));
+await no("ni enormes", setDoc(doc(ana, "nubes/ana/partes/t-4"), parte({ j: "x".repeat(900001) })));
+await no("ni colgar algo del dueño", setDoc(doc(ana, "nubes/ana"), { a: 1 }));
+await si("y lo borras", deleteDoc(doc(ana, "nubes/ana/partes/t-3")));
+
 await no("otras rutas, cerradas", setDoc(doc(ana, "otra/x"), { a: 1 }));
 
 await env.cleanup();

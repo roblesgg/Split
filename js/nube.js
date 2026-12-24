@@ -256,12 +256,47 @@
     });
   }
 
+  /* ---------- lo tuyo, para tenerlo en todos tus dispositivos ----------
+     En trozos, dentro de un sitio al que solo entras tú. */
+
+  function pa(p) { return F.doc(bd, "nubes", uid(), "partes", p); }
+  function pas() { return F.collection(bd, "nubes", uid(), "partes"); }
+  function deParte(d) { var x = d.data(); return { p: d.id, j: x.j, v: x.v, ts: x.ts ? x.ts.toMillis() : 0 }; }
+  function partes() { return F.getDocsFromServer(pas()).then(function (s) { return s.docs.map(deParte); }); }
+  function oyePartes(desde, al, fallo) {
+    return F.onSnapshot(F.query(pas(), F.where("ts", ">", F.Timestamp.fromMillis(desde))), function (s) {
+      if (s.metadata.fromCache) return;
+      al(s.docChanges().filter(function (c) { return c.type !== "removed"; }).map(function (c) { return deParte(c.doc); }));
+    }, fallo);
+  }
+  /* Lee unos trozos y escribe otros de una vez: o entra todo o no entra
+     nada, y si alguien los cambia por el medio, se repite. `fn` recibe
+     { parte: { j, v } } y devuelve { parte: { j, v } }, o nada. */
+  function tocaPartes(l, fn) {
+    return F.runTransaction(bd, function (t) {
+      return Promise.all(l.map(function (p) { return t.get(pa(p)); })).then(function (ds) {
+        var hay = {};
+        ds.forEach(function (d) { if (d.exists()) hay[d.id] = deParte(d); });
+        var pon = fn(hay) || {};
+        Object.keys(pon).forEach(function (p) { t.set(pa(p), { j: pon[p].j, v: pon[p].v, ts: F.serverTimestamp() }); });
+      });
+    });
+  }
+  function borraPartes() {
+    return F.getDocsFromServer(pas()).then(function (s) {
+      var b = F.writeBatch(bd);
+      s.docs.forEach(function (d) { b.delete(d.ref); });
+      return b.commit();
+    });
+  }
+
   /* Después de un rato dormido el móvil corta la conexión sin decirlo. */
   function despierta() { return bd ? F.disableNetwork(bd).then(function () { return F.enableNetwork(bd); }) : Promise.resolve(); }
 
   window.Nube = {
     hay: hay, vuelta: vuelta, cargar: cargar, hayGoogle: hayGoogle, entrarGoogle: entrarGoogle, alCambiar: alCambiar, entrar: entrar, crear: crear,
     llamarse: llamarse, olvidada: olvidada, salir: salir, borrarme: borrarme, azar: azar,
+    partes: partes, oyePartes: oyePartes, tocaPartes: tocaPartes, borraPartes: borraPartes,
     creaCuenta: creaCuenta, plazo: plazo, lee: lee, mias: mias, sube: sube, subeCosa: subeCosa, oye: oye, invita: invita, mira: mira, une: une, nombre: nombre,
     echa: echa, deja: deja, despierta: despierta
   };

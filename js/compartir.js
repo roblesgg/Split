@@ -265,7 +265,8 @@
   function borrarme() {
     return conPrisa(N.mias()).then(function (l) {
       return l.reduce(function (va, x) { return va.then(function () { return dejaEn(x.cid); }); }, Promise.resolve());
-    }).then(function () { return N.borrarme(); }).then(function () { delete libro().yo; C.guardaLibro(); });
+    }).then(function () { return window.Sitios ? window.Sitios.borra() : null; })
+      .then(function () { return N.borrarme(); }).then(function () { delete libro().yo; C.guardaLibro(); });
   }
 
   /* ============================================================

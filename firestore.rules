@@ -143,6 +143,20 @@ service cloud.firestore {
       }
     }
 
+    /* Lo de cada uno, para tenerlo en todos sus dispositivos. Solo entra su
+       dueño, y no hay manera de compartirlo. */
+    match /nubes/{uid}/partes/{parte} {
+      function mia() { return request.auth != null && request.auth.uid == uid; }
+      function parteBien() {
+        let d = request.resource.data;
+        return parte.matches('^(c-[a-z]{1,14}|t-[0-9]{1,2})$')
+          && d.keys().hasOnly(['j', 'v', 'ts']) && d.keys().hasAll(['j', 'v', 'ts'])
+          && texto(d.j, 900000) && d.v is int && d.v > 0 && d.ts == request.time;
+      }
+      allow read, delete: if mia();
+      allow create, update: if mia() && parteBien();
+    }
+
     match /invitaciones/{codigo} {
       /* Quien tiene el código puede mirarla; la lista no la ve nadie. */
       allow get: if request.auth != null;

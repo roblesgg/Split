@@ -8,7 +8,7 @@ on:
   push:
     branches: [compartir, web, "nube/**"]
   pull_request:
-    paths: ["firestore.rules", "js/nube.js", "js/compartir.js", "js/data/compartir.js"]
+    paths: ["firestore.rules", "js/nube.js", "js/compartir.js", "js/data/compartir.js", "js/sitios.js", "js/data/sitios.js"]
 
 permissions:
   contents: read

@@ -128,7 +128,7 @@ await foto(C, "4-elige");
 es("y aún no ha tocado nada", [await hay(C, "Solo en este"), await hay(A, "Solo en este")], [1, 0]);
 await a(C, "si-elige", "aqui"); await foto(C, "5-seguro"); await a(C, "hoja-si");
 es("los de aquí pasan a los demás", [await llega(A, "Solo en este"), await llega(B, "Solo en este")], [true, true]);
-es("con copia de lo que tenían", await A.evaluate(() => Store.hayCopiaAntes()), true);
+es("y donde se eligió queda copia de lo de la nube", await C.evaluate(() => Store.hayCopiaAntes() && !JSON.parse(localStorage.getItem("split.state.v1.antes")).transactions.some((x) => x.note === "Solo en este")), true);
 await alDia(A); await alDia(B); await alDia(C);
 es("y los tres iguales", [await iguales(A, C), await iguales(B, C)], [true, true]);
 

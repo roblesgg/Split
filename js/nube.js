@@ -266,12 +266,13 @@
   /* Lo primero puede salir de lo que ya se había leído. Se guarda, y no se
      da por bueno hasta que la nube confirma que no hay más. */
   function oyePartes(desde, al, fallo) {
-    var va = [], primera = true;
+    var va = {}, primera = true;
     return F.onSnapshot(F.query(pas(), F.where("ts", ">", F.Timestamp.fromMillis(desde))), { includeMetadataChanges: true }, function (s) {
-      s.docChanges().forEach(function (c) { if (c.type !== "removed") va.push(deParte(c.doc)); });
-      if (s.metadata.fromCache || (!va.length && !primera)) return;
-      var l = va;
-      va = []; primera = false;
+      s.docChanges().forEach(function (c) { if (c.type !== "removed") va[c.doc.id] = deParte(c.doc); });
+      /* De cada trozo solo lo último: lo ya leído puede estar pasado. */
+      var l = Object.keys(va).map(function (p) { return va[p]; });
+      if (s.metadata.fromCache || (!l.length && !primera)) return;
+      va = {}; primera = false;
       al(l);
     }, fallo);
   }

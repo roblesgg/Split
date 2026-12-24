@@ -114,10 +114,10 @@ jobs:
           SPLIT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           SPLIT_KEY_ALIAS: split
           SPLIT_VERSION_NAME: ${{ steps.v.outputs.version }}
-          # versionCode tiene que subir en cada publicación; el número de
-          # ejecución del workflow sirve y nunca se repite
-          SPLIT_VERSION_CODE: ${{ github.run_number }}
         run: |
+          # Sale de la versión y siempre sube. La misma cuenta que en Google Play,
+          # para poder pasar de una a otra sin desinstalar.
+          export SPLIT_VERSION_CODE=$(bash "$GITHUB_WORKSPACE/herramientas/tienda/version.sh" "$SPLIT_VERSION_NAME")
           chmod +x gradlew
           # Dos: la normal y la que además lee los avisos del banco, que Google
           # Play Protect no deja instalar desde el navegador.

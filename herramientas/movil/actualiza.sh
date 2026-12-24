@@ -26,5 +26,9 @@ if [ "${3:-}" = sin-avisos ]; then
   B="$(web '[Banco.hay(),(App.ve("ajustes"),document.body.innerText.includes("Avisos del banco")),Updater.apkFrom({assets:[{name:"avisos-split.apk",browser_download_url:"a"},{name:"split.apk",browser_download_url:"n"}]})].join(" ")')"
   echo "banco: $B"; [ "$B" = '"false false n"' ] || { echo "::error::La versión normal enseña cosas del banco"; exit 1; }
 fi
+if [ "${3:-}" = tienda ]; then
+  B="$(web '[Updater.deTienda(),Banco.hay(),(App.ve("ajustes"),document.body.innerText.includes("Buscar actualizaciones"))].join(" ")')"
+  echo "tienda: $B"; [ "$B" = '"true true false"' ] || { echo "::error::La versión de la tienda no es como debe"; exit 1; }
+fi
 adb uninstall $P >/dev/null 2>&1
 [ -n "$ANTES" ] && [ "$ANTES" = "$LUEGO" ] && echo "LOS DATOS SON LOS MISMOS" || { echo "::error::Los datos han cambiado al actualizar"; exit 1; }

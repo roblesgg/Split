@@ -43,6 +43,13 @@ android {
             debug { manifest.srcFile 'src/sinavisos/AndroidManifest.xml' }
         }
     }
+    /* Con SPLIT_TIENDA sale la de Google Play, que no se actualiza sola. */
+    if (System.getenv("SPLIT_TIENDA")) {
+        sourceSets {
+            release { manifest.srcFile 'src/tienda/AndroidManifest.xml' }
+            debug { manifest.srcFile 'src/tienda/AndroidManifest.xml' }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false

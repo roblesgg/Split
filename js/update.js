@@ -14,7 +14,7 @@
   /* Versión de ESTA copia de la app. Al publicar una release nueva hay
      que subirla aquí y etiquetar la release igual (vX.Y.Z), porque la
      comparación es entre este número y el tag de la última release. */
-  var VERSION = "2.4.2";
+  var VERSION = "2.4.3";
 
   var REPO = "roblesgg/split";
   var API = "https://api.github.com/repos/" + REPO + "/releases/latest";
@@ -156,6 +156,7 @@
        { status: "skipped" }            no tocaba comprobar todavía
        { status: "offline" }            sin conexión o GitHub no responde */
   function check(manual) {
+    if (deTienda()) return Promise.resolve({ status: "skipped" });
     if (!manual && !dueForAutoCheck()) {
       return Promise.resolve({ status: "skipped" });
     }
@@ -265,6 +266,12 @@
     });
   }
 
+  /* La instalada desde Google Play: allí actualiza la tienda, y la app ni mira
+     GitHub ni ofrece bajarse nada. Se sabe porque no lleva el actualizador. */
+  function deTienda() {
+    return !!window.Capacitor && enCapacitor() && window.Capacitor.getPlatform() === "android" && !pluginNativo();
+  }
+
   function pedirPermisoInstalar() {
     var A = pluginNativo();
     if (A && typeof A.pedirPermiso === "function") {
@@ -285,6 +292,7 @@
     isDismissed: isDismissed,
     isNewer: isNewer,
     apkFrom: apkFrom,
+    deTienda: deTienda,
     parse: parse
   };
 })();

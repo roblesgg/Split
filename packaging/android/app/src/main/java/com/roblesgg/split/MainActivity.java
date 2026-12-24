@@ -53,6 +53,15 @@ public class MainActivity extends BridgeActivity {
     /** Si la página ya está cargada y por tanto hay App a la que llamar. */
     private boolean cargada = false;
 
+    private boolean pideInstalar() {
+        try {
+            String[] l = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_PERMISSIONS).requestedPermissions;
+            return l != null && java.util.Arrays.asList(l).contains(android.Manifest.permission.REQUEST_INSTALL_PACKAGES);
+        } catch (PackageManager.NameNotFoundException e) {
+            return true;
+        }
+    }
+
     private boolean leeAvisos() {
         try {
             getPackageManager().getServiceInfo(new ComponentName(this, BancoServicio.class), 0);
@@ -66,7 +75,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         /* Antes de super.onCreate, que es cuando Capacitor carga la página:
            un plugin registrado después no lo vería el lado web. */
-        registerPlugin(ActualizadorPlugin.class);
+        /* La de Google Play no pide ese permiso: allí actualiza la tienda. */
+        if (pideInstalar()) registerPlugin(ActualizadorPlugin.class);
         registerPlugin(RecordatorioPlugin.class);
         registerPlugin(WidgetsPlugin.class);
         registerPlugin(CopiaPlugin.class);

@@ -1,0 +1,98 @@
+# Google Play. Se lanza empujando una rama:
+#
+#   tienda/vX.Y.Z   compila la versión de la tienda y la sube a la prueba interna
+#   tienda/ficha    sube los textos y las imágenes de la ficha
+#
+# Entra en Google Play con un permiso temporal que solo vale para este repositorio y
+# estas ramas (herramientas/google-play.sh). No hay ninguna clave guardada para eso.
+
+name: Google Play
+
+on:
+  push:
+    branches: ["tienda/**"]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  QUIEN: publica-split@split-f3853.iam.gserviceaccount.com
+  POR: projects/217348067079/locations/global/workloadIdentityPools/github/providers/split
+
+jobs:
+  version:
+    if: startsWith(github.ref_name, 'tienda/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Pasar las pruebas y mirar la versión
+        id: v
+        run: |
+          node tests/run.js > pruebas.txt || { tail -30 pruebas.txt; exit 1; }
+          V=$(printf '%s' "$GITHUB_REF_NAME" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          C=$(grep -oP 'var VERSION = "\K[^"]+' js/update.js)
+          [ "$V" = "$C" ] || { echo "::error::Se pide la $V y el código es la $C"; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "codigo=$(bash herramientas/tienda/version.sh "$V" "$GITHUB_RUN_NUMBER")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - name: Copiar la app y sincronizar Capacitor
+        working-directory: packaging
+        run: npm install && npm run sync
+      - name: Compilar
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          SPLIT_KEYSTORE: ${{ runner.temp }}/split.keystore
+          SPLIT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SPLIT_KEY_ALIAS: split
+          SPLIT_VERSION_NAME: ${{ steps.v.outputs.version }}
+          SPLIT_VERSION_CODE: ${{ steps.v.outputs.codigo }}
+          SPLIT_TIENDA: "1"
+        run: |
+          printf '%s' "$KS_B64" | base64 -d > "$SPLIT_KEYSTORE"
+          cd packaging/android && chmod +x gradlew && ./gradlew --no-daemon bundleRelease
+          rm -f "$SPLIT_KEYSTORE"
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/split.aab"
+          cd "$GITHUB_WORKSPACE"
+          if unzip -p split.aab base/manifest/AndroidManifest.xml | grep -aq REQUEST_INSTALL_PACKAGES; then
+            echo "::error::Lleva el permiso de instalar: la tienda no lo admite"; exit 1
+          fi
+          ls -l split.aab
+      - name: Entrar en Google Play
+        id: g
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.POR }}
+          service_account: ${{ env.QUIEN }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Subir a la prueba interna
+        env:
+          TOKEN: ${{ steps.g.outputs.access_token }}
+        run: >-
+          python3 herramientas/tienda/sube.py --aab split.aab --pista internal
+          --estado "$(cat herramientas/tienda/estado.txt)" --nombre "${{ steps.v.outputs.version }}"
+          --notas herramientas/tienda/novedades.txt
+
+  ficha:
+    if: github.ref_name == 'tienda/ficha'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Entrar en Google Play
+        id: g
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.POR }}
+          service_account: ${{ env.QUIEN }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Subir la ficha
+        env:
+          TOKEN: ${{ steps.g.outputs.access_token }}
+        run: python3 herramientas/tienda/sube.py --ficha herramientas/tienda/ficha

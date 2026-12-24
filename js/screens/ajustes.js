@@ -47,10 +47,12 @@
           linea("copia", "Copia de seguridad", haceCopia(), "ve", "copia"), "panel--0") +
         P.h2("Split") + P.panel(
           (window.Web.hay ? (window.Web.instalada() ? "" : linea("download", "Instalar Split", "", "ve", "instalar"))
-            : linea("download", "Buscar actualizaciones", Up.VERSION, "busca-version")) +
-          linea("sparkle", "Volver a la guía", "", "guia"), "panel--0") +
-        P.nota((window.Web.hay ? "Versión " + Up.VERSION + ". " : "") + "Todo se guarda en " + window.Web.aqui() + ". " + (S.Compartir.compartidas().length ? "Solo sube lo de las cuentas que compartes, para que lo vea quien las lleva contigo."
+            : Up.deTienda() ? "" : linea("download", "Buscar actualizaciones", Up.VERSION, "busca-version")) +
+          linea("sparkle", "Volver a la guía", "", "guia") +
+          linea("info", "Privacidad", "", "privacidad"), "panel--0") +
+        P.nota((window.Web.hay || Up.deTienda() ? "Versión " + Up.VERSION + ". " : "") + "Todo se guarda en " + window.Web.aqui() + ". " + (S.Compartir.compartidas().length ? "Solo sube lo de las cuentas que compartes, para que lo vea quien las lleva contigo."
           : window.Web.hay ? "Nada sale de aquí: lo que apuntes no pasa por ningún servidor."
+          : Up.deTienda() ? "Nada sale de aquí: lo que apuntes no pasa por ningún servidor."
           : "No hay servidor y nada sale de aquí: Split solo se conecta a GitHub para mirar si hay una versión nueva.") +
           (A.teclas() ? " Con el teclado: N apunta, / busca, Escape cierra y los números van al menú." : "")) + '</div></div>';
     }
@@ -298,6 +300,7 @@
     var e = function () { return A.actual().e; };
     A.accion("tema", function (t) { S.setTheme(t); A.temaAlMovil(); U.haptic("light"); A.repinta(); });
     A.accion("guia", function () { A.abrirGuia(); });
+    A.accion("privacidad", function () { Up.open("https://www.dripdev.dev/split/privacidad"); });
     A.accion("busca-version", function () {
       U.toast("Buscando…");
       Up.check(true).then(function (r) {

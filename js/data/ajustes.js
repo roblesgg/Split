@@ -31,7 +31,9 @@
     huella: true,
     espera: 1,                /* minutos fuera antes de volver a pedirlo */
     tapar: true,              /* no enseñar la app en las recientes */
-    pin: null                 /* { sal, resumen }: el PIN no se guarda */
+    pin: null,                /* { sal, resumen }: el PIN no se guarda */
+
+    bancoVale: false          /* ya ha dicho que sí a que se lean los avisos */
   };
 
   var leidos = null;

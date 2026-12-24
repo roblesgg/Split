@@ -81,7 +81,7 @@
         P.h2("De qué apps") + P.panel(l.map(function (k) {
           var x = E.apps[k], c = S.cuentaPorId(x.cuenta) || S.cuentasVivas()[0];
           return P.fila({ icono: "wallet", t: x.nombre, s: c ? "Va a " + c.name : "", a: "bk-app", dv: k, k: k, chev: true, cls: "fila--baja" });
-        }).join("") + P.fila({ icono: "plus", t: l.length ? "Añadir otra" : "Elegir mi banco", a: "ve", dv: "banco-apps", k: "mas", cls: "fila--baja" }), "panel--0") +
+        }).join("") + P.fila({ icono: "plus", t: l.length ? "Añadir otra" : "Elegir mi banco", a: "bk-anade", k: "mas", cls: "fila--baja" }), "panel--0") +
         P.h2("Permiso") + P.panel(
           P.sw("Leer los avisos", E.permiso ? "Solo los de las apps de arriba" : "Se da en los ajustes de Android", E.permiso, "bk-permiso") +
           (E.permiso ? P.sw("Preguntarme al momento", "Con una notificación, sin abrir la app", E.alMomento, "bk-momento") : ""), "panel--0", "permiso") +
@@ -220,10 +220,23 @@
       eligeCuenta(k, E.apps[k] || { nombre: x.nombre });
     });
     A.entrada("bk-busca", function (v) { A.actual().e.busca = v; A.repinta(); });
+    /* Antes de ver tus apps o de pedir el permiso, se dice para qué es y se pide
+       el sí. Una vez dado no se vuelve a preguntar. */
+    A.accion("bk-anade", function () { conPermiso(function () { A.abre("banco-apps", {}); }); });
     A.accion("bk-permiso", function () {
-      if (!E.permiso && !avisadas().length) { A.abre("banco-apps", {}); return; }
-      B.pedirPermiso().then(function () {}, function () { U.toast("Búscalo en los ajustes de Android, en «Acceso a notificaciones»", { duration: 6000 }); });
+      if (E.permiso) { alPermiso(); return; }
+      conPermiso(function () { if (avisadas().length) alPermiso(); else A.abre("banco-apps", {}); });
     });
+    function conPermiso(sigue) {
+      if (S.ajuste("bancoVale")) { sigue(); return; }
+      A.pregunta({ titulo: "Leer los avisos de tu banco", si: "Aceptar", no: "Ahora no",
+        texto: "Para apuntar tus pagos, Split lee las notificaciones de las apps que elijas, también con la app cerrada: el importe, el sitio y la hora. " +
+          "Antes verás la lista de apps de tu móvil para elegir cuáles. Ni los avisos ni la lista salen de tu móvil, y puedes quitarlo cuando quieras." },
+        function () { S.setAjuste("bancoVale", true); sigue(); });
+    }
+    function alPermiso() {
+      B.pedirPermiso().then(function () {}, function () { U.toast("Búscalo en los ajustes de Android, en «Acceso a notificaciones»", { duration: 6000 }); });
+    }
     A.accion("bk-ficha", function () { B.ficha().then(function () {}, function () {}); });
     A.accion("bk-momento", function () { B.guarda({ alMomento: !E.alMomento }); U.haptic("light"); A.repinta(); if (E.alMomento) A.sincronizarAvisos({ pedir: true }); });
   }

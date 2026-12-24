@@ -28,7 +28,7 @@ jobs:
         # dos formas distintas de dibujar.
         include:
           - { api: 34, gpu: swangle_indirect }
-          - { api: 34, gpu: swiftshader_indirect }
+          - { api: 36, gpu: swiftshader_indirect }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,6 +53,8 @@ jobs:
           chmod +x gradlew
           SPLIT_SIN_AVISOS=1 ./gradlew --no-daemon assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/normal.apk"
+          SPLIT_TIENDA=1 ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/tienda.apk"
           ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
@@ -97,11 +99,13 @@ jobs:
         timeout-minutes: 6
         run: bash herramientas/movil/banco.sh
       - name: La versión normal, sin avisos del banco
-        timeout-minutes: 6
+        timeout-minutes: 10
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           [ "$("$BT/aapt2" dump xmltree --file AndroidManifest.xml "$RUNNER_TEMP/normal.apk" | grep -c NOTIFICATION_LISTENER)" = 0 ] || { echo "::error::La normal lee notificaciones"; exit 1; }
           bash herramientas/movil/actualiza.sh packaging/android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/normal.apk" sin-avisos
+          "$BT/aapt2" dump permissions "$RUNNER_TEMP/tienda.apk" | grep -q REQUEST_INSTALL_PACKAGES && { echo "::error::La de la tienda puede instalar paquetes"; exit 1; }
+          bash herramientas/movil/actualiza.sh packaging/android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/tienda.apk" tienda
           adb install -r packaging/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Las cuentas compartidas
         timeout-minutes: 4

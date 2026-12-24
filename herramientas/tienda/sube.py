@@ -42,11 +42,11 @@ if o.ficha:
         if len(d[k]) > n: print("::error::%s pasa de %d letras" % (k, n)); sys.exit(1)
     pide("PUT", e + "/listings/es-ES", d)
     for clase in ("icon", "featureGraphic", "phoneScreenshots"):
-        l = sorted(glob.glob(os.path.join(o.ficha, clase, "*.png")))
+        l = sorted(x for x in glob.glob(os.path.join(o.ficha, clase, "*")) if x.endswith((".png", ".jpg")))
         if not l: continue
         pide("DELETE", e + "/listings/es-ES/" + clase)
         for x in l:
-            pide("POST", e + "/listings/es-ES/" + clase + "?uploadType=media", open(x, "rb").read(), "image/png", True)
+            pide("POST", e + "/listings/es-ES/" + clase + "?uploadType=media", open(x, "rb").read(), "image/png" if x.endswith("png") else "image/jpeg", True)
         print(clase, len(l))
 pide("POST", e + ":commit")
 print("GUARDADO EN GOOGLE PLAY")

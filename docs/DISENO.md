@@ -1159,6 +1159,31 @@ dirección no se puede cambiar una vez publicada: quien ya la use empezaría de 
 Lo que un navegador no puede hacer: widgets, leer los avisos del banco y avisar con
 la app cerrada.
 
+## Tus cuentas en todos tus dispositivos
+
+Opcional y apagado de fábrica (Ajustes, «Tus dispositivos»). Entrar para
+compartir una cuenta no lo enciende: es un toque aparte, con lo que implica
+contado delante.
+
+- **Los datos siguen viviendo en el móvil**, enteros y con la misma forma. La nube
+  es otra copia. Se guarda aquí y luego sube, nunca al revés.
+- `js/data/sitios.js` decide, sin hablar con nadie, comparando cada cosa con cómo
+  estaba la última vez que se vio en la nube. `js/sitios.js` pone el momento y
+  `js/nube.js` lo lleva. Lo sabido vive en `split.sitios` y se puede perder.
+- **Que algo falte no es haberlo borrado**: solo cuenta lo que se quita con la app
+  abierta. Entre borrar y cambiar, gana cambiar. Una cuenta con algo nuevo no se va.
+- Importar, vaciar o cargar los de ejemplo **para y pregunta** qué datos valen. De
+  los que no se eligen queda copia en «Lo que tenías antes».
+- En la nube va en unos cuarenta trozos (`nubes/{uid}/partes`): los movimientos en
+  32, repartidos por su nombre, y cada lista en el suyo. Subir es todo o nada.
+- No suben las fotos ni la cuenta con la que se abre la app.
+- El turno de un programado se llama igual en todos: apuntado en dos, es uno.
+- **Antes de subir la versión del esquema** hay que mirar la cabecera de
+  `js/data/sitios.js`: lo que baje puede ser de una app anterior. Una app vieja que
+  ve datos más nuevos se para y pide actualizar.
+- Pruebas: `tests/sitios.js` (varios aparatos y cambios al azar) y
+  `tests/nube/sitios.mjs` (navegadores de verdad, en GitHub).
+
 ## Actualizaciones
 
 La app avisa sola cuando hay una versión nueva. Al abrirla mira la **última

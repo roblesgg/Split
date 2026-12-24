@@ -314,6 +314,7 @@ a.panel, button.panel { display: block; width: 100%; text-decoration: none; text
   transform: translateX(calc(var(--i, 0) * 100%));
   transition: transform 0.42s var(--suelta);
 }
+.seg[data-vacio="true"] .seg__m { opacity: 0; }
 .seg button {
   position: relative;
   border-radius: 22px;
@@ -339,6 +340,8 @@ a.panel, button.panel { display: block; width: 100%; text-decoration: none; text
 }
 .sw + .sw, .sw--linea { border-top: 1px solid var(--linea); }
 .sw:active { transform: none; }
+.sw[aria-disabled="true"] .sw__t, .sw[aria-disabled="true"] .sw__v { opacity: 0.45; }
+.sw[aria-disabled="true"] .sw__t svg { display: inline-block; vertical-align: -2px; margin-right: 7px; }
 .sw__x { flex: 1; min-width: 0; }
 .sw__t { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 .sw__s { display: block; margin-top: 2px; font-size: 14px; line-height: 1.32; color: var(--suave); }
@@ -375,7 +378,7 @@ a.panel, button.panel { display: block; width: 100%; text-decoration: none; text
 }
 .campo__e--p { font-size: 18px; }
 textarea.campo__e { line-height: 1.4; padding: 7px 0; resize: none; font-size: 17px; font-weight: 500; letter-spacing: 0; }
-.campo__e[data-vacio="true"] { color: var(--tenue); }
+.campo__e[data-vacio="true"] { color: var(--tinta); opacity: 0.34; font-weight: 400; }
 .campo + .campo { border-top: 1px solid var(--linea); margin-top: 4px; padding-top: 10px; }
 .campos-2 { display: flex; gap: 16px; }
 .campos-2 .campo + .campo { border: 0; margin: 0; padding: 0; }
@@ -397,6 +400,8 @@ textarea.campo__e { line-height: 1.4; padding: 7px 0; resize: none; font-size: 1
 .desp__l { color: var(--suave); flex: none; }
 .desp__v { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0; }
 .desp__v > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desp__v[data-vacio="true"] { font-weight: 400; }
+.desp__v[data-vacio="true"] > span:first-child { opacity: 0.45; }
 .desp__b[aria-expanded="true"] .chevron { transform: rotate(90deg); }
 .desp__c { overflow: hidden; }
 .desp__c > div { padding: 2px 0 14px; }

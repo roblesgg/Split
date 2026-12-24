@@ -98,16 +98,16 @@
 
   var ANTES = [[0, "Ese día"], [1, "1 día"], [2, "2 días"], [7, "1 sem."]];
 
-  function unidadDe(d) { return d.freq === "diario" ? "dia" : d.freq === "semanal" ? "semana" : +d.cada === 12 ? "ano" : "mes"; }
+  function unidadDe(d) { return !d.freq ? "" : d.freq === "diario" ? "dia" : d.freq === "semanal" ? "semana" : +d.cada === 12 ? "ano" : "mes"; }
 
+  /* Nace en blanco: lo que viene puesto parece elegido, y así se programaban
+     cosas en la categoría o el día que no eran. Con una sola cuenta no hay nada
+     que elegir. */
   function nuevo(kind) {
-    var m = new Date();
-    m.setDate(m.getDate() + 1);
-    var l = A.categoriasPorUso(kind || "out"), cta = S.cuentaDelPanel();
-    var otra = S.cuentasVivas().find(function (a) { return a.id !== cta; });
+    var l = S.cuentasVivas();
     return { kind: kind || "out", note: "", amount: "", tarifa: "", modo: "fijo",
-      categoryId: l.length ? l[0].id : "otros", accountId: cta, toAccountId: otra ? otra.id : cta,
-      freq: "mensual", cada: 1, weekdays: [S.dowMon(m)], prox: S.ymd(m), day: m.getDate(), pagas: 12, adelantado: false,
+      categoryId: "", accountId: l.length === 1 ? l[0].id : "", toAccountId: "",
+      freq: "", cada: 1, weekdays: [], prox: "", day: 1, pagas: 12, adelantado: false,
       avisar: false, antes: 1, hora: S.ajuste("hora"), confirmar: false, cuotas: "", active: true };
   }
 
@@ -129,10 +129,10 @@
     pinta: function (p, e) {
       var d = e.d, r = p.id && S.state.recurring.find(function (x) { return x.id === p.id; });
       if (p.id && !r) return null;
-      var tras = d.kind === "transfer", c = S.catById(d.categoryId), madre = c.parentId ? S.catById(c.parentId) : c;
-      var hijas = tras ? [] : S.hijasDe(madre.id), mensual = d.freq === "mensual" && +d.cada < 12;
+      var tras = d.kind === "transfer", c = S.catExacta(d.categoryId) || { id: "", name: "" }, madre = c.parentId ? S.catById(c.parentId) : c;
+      var hijas = tras || !c.id ? [] : S.hijasDe(madre.id), mensual = d.freq === "mensual" && +d.cada < 12;
       var u = unidadDe(d), n = u === "ano" ? 1 : d.cada, horas = d.kind === "in" && d.modo === "hora";
-      var suyo = S.ciclo(d.prox), sig = S.cicloQueEmpieza(d.prox);
+      var suyo = d.prox && S.ciclo(d.prox), sig = d.prox && S.cicloQueEmpieza(d.prox), fijo = !d.avisar && !d.confirmar;
 
       return { d:
         P.cab(r ? "Programado" : "Nuevo programado",
@@ -140,7 +140,7 @@
         P.seg([["out", "Gasto"], ["in", "Ingreso"], ["transfer", "Traspaso"]], d.kind, "pr-tipo", "tipo") +
         P.panel('<div class="campos-2">' +
           P.campo({ l: "Nombre", v: d.note, i: "pr-nombre", max: 32,
-                    marca: d.kind === "in" ? "Nómina" : tras ? "Ahorro del mes" : "Luz, alquiler…" }) +
+                    marca: d.kind === "in" ? "Ej. nómina" : tras ? "Ej. ahorro" : "Ej. alquiler" }) +
           (horas ? P.campoImporte("Por hora, €", d.tarifa, "pr-tarifa")
                  : P.campoImporte(d.confirmar ? "Más o menos, €" : "Importe, €", d.amount, "pr-importe")) +
           '</div>', "panel--campo") +
@@ -149,9 +149,9 @@
             ops: A.categoriasPorUso(d.kind).map(function (x) { return { t: x.name, v: x.id, on: x.id === madre.id }; }) },
           hijas.length ? { k: "sub", l: "Subcategoría", v: c.parentId ? c.name : "Ninguna", a: "pr-sub",
             ops: hijas.map(function (x) { return { t: x.name, v: x.id, on: x.id === d.categoryId }; }) } : null,
-          { k: "cta", l: tras ? "Sale de" : "Cuenta", v: S.nombreCuenta(d.accountId), a: "pr-cta", ops: A.opsCuenta(d.accountId) },
-          tras ? { k: "cta2", l: "Entra en", v: S.nombreCuenta(d.toAccountId), a: "pr-cta2", ops: A.opsCuenta(d.toAccountId) } : null,
-          { k: "prox", l: "Próxima vez", v: A.diaDicho(d.prox), toca: "pr-dia" }
+          { k: "cta", l: tras ? "Sale de" : "Cuenta", v: d.accountId && S.nombreCuenta(d.accountId), a: "pr-cta", ops: A.opsCuenta(d.accountId) },
+          tras ? { k: "cta2", l: "Entra en", v: d.toAccountId && S.nombreCuenta(d.toAccountId), a: "pr-cta2", ops: A.opsCuenta(d.toAccountId) } : null,
+          { k: "prox", l: "Día", v: d.prox && A.diaDicho(d.prox), toca: "pr-dia" }
         ], e.abierto)) +
         P.cada(n, u) +
         (d.freq === "semanal"
@@ -166,13 +166,15 @@
                 P.fichas(ANTES.map(function (a) { return { t: a[1], v: a[0], on: +d.antes === a[0] }; }), "pr-antes") + '</div>' +
               P.desplegables([{ k: "hora", l: "A qué hora", v: d.hora.replace(/^0/, ""), toca: "pr-hora" }], e.abierto)
                 .replace('class="desp"', 'class="desp" style="border-top:1px solid var(--linea)"') +
-              '<div style="border-top:1px solid var(--linea)">' +
-              (horas ? "" : P.sw("Importe variable", "Te preguntará la cantidad cada vez", d.confirmar, "pr-varia")) +
-              '</div></div>'
-            : ""), "", "aviso") +
+              '</div>'
+            : "") +
+          /* A la vista aunque no se pueda aún: si no, nadie sabe que existe. */
+          (horas ? "" : P.sw("Importe variable", fijo ? "Activa antes «Avisarme antes»" : "Te preguntará la cantidad cada vez",
+                             d.confirmar, "pr-varia", "", "varia", fijo)),
+          "", "aviso") +
         (d.kind === "in" ? P.panel(
           P.sw("Cobro por horas", "Te pregunta cuántas has echado y hace la cuenta", horas, "pr-horas") +
-          (mensual ? P.sw("Cuenta para el mes siguiente", d.adelantado
+          (mensual && d.prox ? P.sw("Cuenta para el mes siguiente", d.adelantado
               ? "Lo del " + A.diaEnFrase(d.prox).replace(/^el /, "") + " contará para " + S.nombreCiclo(sig)
               : "Ahora cuenta para " + S.nombreCiclo(suyo), d.adelantado, "pr-adelanta") : "") +
           (mensual && +d.cada === 1 ? P.sw("Catorce pagas", "Con extra en junio y en diciembre", +d.pagas === 14, "pr-pagas") : ""),
@@ -182,16 +184,23 @@
         (r ? '<div class="dos" style="margin-top:14px" data-k="fin">' +
               (r.active ? P.boton("Esta vez no", "turno-salta", r.id, "cristal") : '<span></span>') +
               P.boton(r.active ? "Poner en pausa" : "Reanudar", "pr-pausa", r.id, "cristal") + '</div>' : ""),
-        pie: P.cta(r ? "Guardar" : "Crear", "pr-guarda", "", { apagado: !vale(d) }) };
+        pie: P.falta(faltan(d)) +
+          P.cta(r ? "Guardar" : "Crear", "pr-guarda", "", { apagado: !vale(d) }) };
     }
   });
 
-  function vale(d) {
-    if (!String(d.note).trim()) return false;
-    if (d.kind === "transfer" && d.accountId === d.toAccountId) return false;
-    if (d.kind === "in" && d.modo === "hora") return A.valorImporte(d.tarifa) > 0;
-    return A.valorImporte(d.amount) > 0 || d.confirmar;
+  /* Lo que queda por rellenar, en el orden en que se ve. */
+  function faltan(d) {
+    var tras = d.kind === "transfer", horas = d.kind === "in" && d.modo === "hora";
+    return [!String(d.note).trim() && "el nombre",
+      horas ? !(A.valorImporte(d.tarifa) > 0) && "cuánto te pagan la hora"
+            : !(A.valorImporte(d.amount) > 0 || d.confirmar) && "el importe",
+      !tras && !d.categoryId && "la categoría",
+      !d.accountId && (tras ? "de dónde sale" : "la cuenta"),
+      tras && (!d.toAccountId || d.toAccountId === d.accountId) && "dónde entra",
+      !d.prox && "el día", !d.freq && "cada cuánto"].filter(Boolean);
   }
+  function vale(d) { return !faltan(d).length; }
 
   function guarda(h) {
     var d = h.e.d, horas = d.kind === "in" && d.modo === "hora";
@@ -345,13 +354,12 @@
     /* ---------- el formulario ---------- */
     A.accion("pr-tipo", function (k) {
       if (k === d().kind) return;
-      var l = A.categoriasPorUso(k === "in" ? "in" : "out");
-      y({ kind: k, categoryId: k === "transfer" || !l.length ? "otros" : l[0].id, modo: "fijo" });
+      y({ kind: k, categoryId: k === "transfer" ? "otros" : "", modo: "fijo" });
     });
     A.entrada("pr-nombre", function (v) {
-      var antes = vale(d());
+      var antes = !d().note.trim();
       d().note = v;
-      if (antes !== vale(d())) A.repinta();
+      if (antes !== !v.trim()) A.repinta();
     });
     A.accion("pr-importe", function () {
       A.pideImporte({ titulo: "Importe", valor: d().amount }, function (t) { d().amount = t; A.repinta(); });
@@ -364,7 +372,7 @@
     A.accion("pr-cta", function (id) { y({ accountId: id }); });
     A.accion("pr-cta2", function (id) { y({ toAccountId: id }); });
     A.accion("pr-dia", function () {
-      A.pideDia({ titulo: "¿Cuándo toca la próxima vez?", valor: d().prox, min: S.ymd(new Date()) }, function (f) {
+      A.pideDia({ titulo: d().freq ? "¿Qué día toca la próxima vez?" : "¿Qué día?", valor: d().prox, min: S.ymd(new Date()) }, function (f) {
         var w = S.dowMon(S.parseYmd(f)), l = d().weekdays;
         y({ tocado: true, prox: f, day: +f.slice(8), weekdays: l.indexOf(w) >= 0 ? l : l.length > 1 ? l.concat([w]).sort() : [w] });
       });
@@ -380,7 +388,10 @@
     });
     A.accion("pr-avisa", function () { y({ avisar: !d().avisar, confirmar: d().avisar ? false : d().confirmar }); });
     A.accion("pr-antes", function (v) { y({ antes: +v }); });
-    A.accion("pr-varia", function () { y({ confirmar: !d().confirmar }); });
+    A.accion("pr-varia", function () {
+      if (!d().avisar && !d().confirmar) { U.haptic("light"); U.toast("Activa antes «Avisarme antes»"); return; }
+      y({ confirmar: !d().confirmar });
+    });
     A.accion("pr-hora", function () {
       A.pideHora({ valor: d().hora, titulo: "¿A qué hora te aviso?" }, function (t) { d().hora = t; A.repinta(); });
     });
@@ -415,7 +426,9 @@
     function periodo(n, u) {
       n = Math.max(1, Math.min(n, TOPE[u]));
       if (h().id === "programado") {
-        var w = S.dowMon(S.parseYmd(d().prox)), l = d().weekdays;
+        var l = d().weekdays;
+        if (!d().prox) { y({ tocado: true, freq: u === "dia" ? "diario" : u === "semana" ? "semanal" : "mensual", cada: u === "ano" ? 12 : n }); return; }
+        var w = S.dowMon(S.parseYmd(d().prox));
         y({ tocado: true, freq: u === "dia" ? "diario" : u === "semana" ? "semanal" : "mensual",
             cada: u === "ano" ? 12 : n, weekdays: l.indexOf(w) >= 0 ? l : [w], day: d().freq === "mensual" ? d().day : +d().prox.slice(8) });
       } else y({ unidad: u, cada: n });

@@ -119,11 +119,11 @@
 
   /* [[valor, texto], …] */
   function seg(lista, valor, accion, k, cls) {
-    var i = 0;
+    var i = -1;
     lista.forEach(function (o, j) { if (String(o[0]) === String(valor)) i = j; });
     return '<div class="seg cristal' + (cls ? " " + cls : "") + '" role="group"' +
       (k ? ' data-k="' + esc(k) + '"' : "") +
-      ' style="--n:' + lista.length + ';--i:' + i + '">' +
+      ' style="--n:' + lista.length + ';--i:' + Math.max(0, i) + '"' + (i < 0 ? ' data-vacio="true"' : "") + '>' +
       '<i class="seg__m" aria-hidden="true"></i>' +
       lista.map(function (o, j) {
         return '<button type="button"' + a(accion, o[0]) + ' aria-pressed="' + (i === j) + '">' +
@@ -131,10 +131,10 @@
       }).join("") + '</div>';
   }
 
-  function sw(texto, sub, on, accion, v, k) {
+  function sw(texto, sub, on, accion, v, k, fijo) {
     return '<button type="button" class="sw" role="switch" aria-checked="' + !!on + '"' +
-      a(accion, v) + (k ? ' data-k="' + esc(k) + '"' : "") + '>' +
-      '<span class="sw__x"><span class="sw__t">' + esc(texto) + '</span>' +
+      (fijo ? ' aria-disabled="true"' : "") + a(accion, v) + (k ? ' data-k="' + esc(k) + '"' : "") + '>' +
+      '<span class="sw__x"><span class="sw__t">' + (fijo ? ico("lock", 17, 2) : "") + esc(texto) + '</span>' +
         (sub ? '<span class="sw__s">' + esc(sub) + '</span>' : "") + '</span>' +
       '<span class="sw__v" aria-hidden="true"><i></i></span></button>';
   }
@@ -165,6 +165,7 @@
   /* Las líneas «Categoría … Comida ›» de un formulario. Las que llevan
      opciones se abren debajo, en el sitio; las que llevan acción abren su
      propia hoja. `abierto` es cuál está abierta ahora.
+     Sin valor dice «Elegir», en flojo.
      [{ k, l, v, ops: [{t, v, on}], a, toca, dv, html }] */
   function desplegables(lista, abierto) {
     return lista.filter(Boolean).map(function (o) {
@@ -174,7 +175,7 @@
           (o.ops || o.html ? a("desplegar", o.k) : a(o.toca, o.dv)) +
           (o.ops || o.html ? ' aria-expanded="' + !!on + '"' : "") + '>' +
           '<span class="desp__l">' + esc(o.l) + '</span>' +
-          '<span class="desp__v"><span data-c>' + esc(o.v) + '</span>' +
+          '<span class="desp__v"' + (o.v ? "" : ' data-vacio="true"') + '><span data-c>' + esc(o.v || "Elegir") + '</span>' +
             '<span class="chevron" aria-hidden="true">' + ico("chevron", 17) + '</span></span>' +
         '</button>' +
         (on
@@ -194,16 +195,25 @@
   function cada(n, unidad) {
     return panel(
       '<div class="paso"><span class="sw__t">Cada</span>' +
-        '<span class="paso__n">' +
+        (!unidad ? '<span class="desp__v" data-vacio="true"><span>Elegir</span></span></div>' : '<span class="paso__n">' +
           '<button type="button" data-a="cada-menos" aria-label="Menos">−</button>' +
           '<b data-c>' + n + '</b>' +
           '<button type="button" data-a="cada-mas" aria-label="Más">+</button>' +
-        '</span></div>' +
+        '</span></div>') +
       '<div class="fichas--4" style="margin-top:10px">' +
         fichas(UNIDADES.map(function (u) {
           return { t: n > 1 ? u[2] : u[1], v: u[0], on: unidad === u[0] };
         }), "cada-unidad") +
       '</div>', "panel--aire", "cada");
+  }
+
+  /* Encima del botón, lo que queda por rellenar. Con el formulario en blanco no
+     se dice nada: ya se ve. `lista` trae solo lo que falta. */
+  function falta(lista) {
+    var n = lista.length;
+    if (!n || n > 3) return "";
+    return '<p class="bajo falta" data-k="falta" data-c>' + esc("Falta " +
+      (n > 1 ? lista.slice(0, -1).join(", ") + " y " + lista[n - 1] : lista[0])) + '</p>';
   }
 
   /* ---------- cifras ---------- */
@@ -313,7 +323,7 @@
     ico: ico, a: a, red: red, ojo: ojo, cab: cab, cabRaiz: cabRaiz, enlace: enlace, h2: h2,
     nota: nota, cta: cta, boton: boton, panel: panel, insig: insig, fila: fila,
     fichas: fichas, tira: tira, seg: seg, sw: sw, campo: campo, campoImporte: campoImporte,
-    desplegables: desplegables, cada: cada, UNIDADES: UNIDADES,
+    desplegables: desplegables, cada: cada, falta: falta, UNIDADES: UNIDADES,
     cifras: cifras, tecleada: tecleada, gorda: gorda, teclas: teclas,
     raya: raya, aro: aro, marca: marca, nada: nada, movimiento: movimiento, pendiente: pendiente
   };

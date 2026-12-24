@@ -42,10 +42,10 @@
       .map(function (x) { return x.c; });
   }
 
+  /* Ninguna puesta: la primera de la lista parecía elegida y se guardaban
+     gastos en la que no era. Sin categorías no hay nada que elegir. */
   function primera(kind) {
-    if (kind === "transfer") return "otros";
-    var l = madres(kind);
-    return l.length ? l[0].id : "otros";
+    return kind === "transfer" || !madres(kind).length ? "otros" : "";
   }
 
   /* ============================================================
@@ -159,9 +159,10 @@
                         importe: /^\d{1,7}(,\d{0,2})?$/.test(opts.importe || "") ? opts.importe : "" });
   }
 
+  /* Solo se pone sola si no hay otra que elegir. */
   function segundaCuenta(id) {
-    var o = S.cuentasVivas().find(function (a) { return a.id !== id; });
-    return o ? o.id : id;
+    var l = S.cuentasVivas().filter(function (a) { return a.id !== id; });
+    return l.length > 1 ? "" : l.length ? l[0].id : id;
   }
 
   /* A un ingreso siempre se le ofrece el mes; a un gasto, solo cuando es
@@ -181,13 +182,15 @@
 
   function valido(d) {
     if (!(A.valorImporte(d.amount) > 0)) return false;
-    if (d.kind === "transfer") return d.accountId !== d.toAccountId;
-    return !d.reparto || Math.abs(resto(d)) < 0.005;
+    if (d.kind === "transfer") return !!d.toAccountId && d.accountId !== d.toAccountId;
+    return !!d.categoryId && (!d.reparto || Math.abs(resto(d)) < 0.005);
   }
 
   function seQueda(d) {
     var v = A.valorImporte(d.amount), a = d.accountId;
     if (d.kind === "transfer" && a === d.toAccountId) return "Elige dos cuentas distintas";
+    if (v > 0 && d.kind === "transfer" && !d.toAccountId) return "Elige en qué cuenta entra";
+    if (v > 0 && !d.categoryId) return "Elige la categoría";
     if (d.reparto) {
       var r = resto(d);
       return Math.abs(r) < 0.005 ? "Repartido entre tus cuentas"
@@ -232,12 +235,12 @@
 
     pinta: function (p, e) {
       var d = e.d, tras = d.kind === "transfer", v = e.ver;
-      var c = S.catById(d.categoryId), madre = c.parentId ? S.catById(c.parentId) : c;
+      var c = S.catExacta(d.categoryId) || { id: "", name: "" }, madre = c.parentId ? S.catById(c.parentId) : c;
       var zona;
 
       if (v === "nota") {
         zona = '<div class="escribe cristal" data-k="z-nota">' +
-          P.campo({ l: "Nombre o nota", v: d.note, i: "ap-nota", marca: madre.name, id: "apNota" }) +
+          P.campo({ l: "Nombre o nota", v: d.note, i: "ap-nota", marca: madre.name || "Ej. cena", id: "apNota" }) +
           P.boton("Listo", "ap-ver", "", "boton--cta boton--b") + '</div>';
       } else if (v || tras) {
         var t, ops;
@@ -269,10 +272,10 @@
             return { t: x.name, v: x.id, on: x.id === madre.id, k: x.id };
           }).concat([{ t: "Nueva", v: "", a: "d-cat-nueva", icono: "plus", k: "n" }]), "ap-cat", "ficha--g"),
             "cats", "tira--0") +
-          P.tira(P.fichas(S.hijasDe(madre.id).map(function (x) {
+          (!madre.id ? "" : P.tira(P.fichas(S.hijasDe(madre.id).map(function (x) {
             return { t: x.name, v: x.id, on: x.id === d.categoryId, k: x.id };
           }).concat([{ t: "Subcategoría", v: "", a: "d-sub-nueva", icono: "plus", k: "n" }]), "ap-sub", "ficha--g"),
-            "subs-" + madre.id) + '</div>';
+            "subs-" + madre.id)) + '</div>';
       }
 
       var linea = function (k, t, puesta) {
@@ -452,7 +455,7 @@
       A.repinta();
     });
     A.accion("d-tag-nueva", function () {
-      A.pideTexto({ titulo: "Nueva etiqueta", marca: "Vacaciones", max: 24 }, function (t) {
+      A.pideTexto({ titulo: "Nueva etiqueta", marca: "Ej. vacaciones", max: 24 }, function (t) {
         var g = S.addTag(t);
         if (g && d().tags.indexOf(g.id) < 0) d().tags.push(g.id);
         A.repinta();
@@ -460,7 +463,7 @@
     });
     A.accion("d-cat-nueva", function () {
       A.pideTexto({ titulo: d().kind === "in" ? "Nueva categoría de ingreso" : "Nueva categoría de gasto",
-                    marca: "Mascotas", max: 24 }, function (t) {
+                    marca: "Ej. mascotas", max: 24 }, function (t) {
         var c = S.addCategory({ name: t, kind: d().kind, color: S.state.categories.length * 5 % S.CAT_COLORS + 1 });
         cierra({ categoryId: c.id, apartadoId: null });
       });

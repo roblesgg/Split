@@ -45,8 +45,12 @@ W=$(adb shell wm size | grep -oE '[0-9]+x' | tr -d x | tail -1)
 adb shell uiautomator dump /sdcard/u.xml >/dev/null
 pulsa() { local b; b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' '); set -- $b; [ $# -ge 4 ] && toca $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) || echo "no veo eso"; }
 pulsa 1; pulsa 2; pulsa ,; pulsa 5; sleep 0.6; foto 19-rapido-125
-pulsa "Guardar en .*"; sleep 1.2; foto 20-guardado
-adb shell run-as $P cat shared_prefs/split.cola.xml
+# Sin categoría no se guarda.
+pulsa "Guardar en .*"; sleep 0.8
+adb shell run-as $P cat shared_prefs/split.cola.xml 2>/dev/null | grep -q 1250 && { echo "::error::El widget guarda sin categoría"; exit 1; }
+pulsa "Comida"; sleep 0.6; pulsa "Guardar en .*"; sleep 1.2; foto 20-guardado
+adb shell run-as $P cat shared_prefs/split.cola.xml | tee /tmp/cola.txt
+grep -q 1250 /tmp/cola.txt || { echo "::error::El widget no guarda con la categoría puesta"; exit 1; }
 adb shell am start -W -n $P/.MainActivity; sleep 4; conecta; foto 21-recogido
 web "JSON.stringify(Store.state.transactions.slice(0,3).map(t=>[t.id,t.amount,t.note,t.categoryId,t.accountId,t.date,t.time]))"
 adb shell run-as $P cat shared_prefs/split.cola.xml

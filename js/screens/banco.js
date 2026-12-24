@@ -163,7 +163,7 @@
   function abrir(a, desde) {
     var o = S.propuestaDelBanco(a);
     if (!o) return;
-    A.abre("apuntar", { kind: o.kind, accountId: o.accountId, toAccountId: o.toAccountId, categoryId: o.categoryId,
+    A.abre("apuntar", { kind: o.kind, accountId: o.accountId, toAccountId: o.toAccountId, categoryId: o.sabida || o.kind !== "out" ? o.categoryId : "",
                         importe: A.importeDesde(a.importe), note: a.nota, date: a.fecha, time: a.hora, banco: a }, desde);
   }
 

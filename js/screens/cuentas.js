@@ -71,7 +71,7 @@
       return { abierto: null, d: a
         ? { name: a.name, type: a.type, icon: a.icon || "wallet", color: a.color || 1,
             limite: A.importeDesde(a.limite), fueraDelTotal: !!a.fueraDelTotal }
-        : { name: "", type: "Banco", icon: "wallet", color: S.state.accounts.length * 5 % S.CAT_COLORS + 1,
+        : { name: "", type: "", icon: "wallet", color: S.state.accounts.length * 5 % S.CAT_COLORS + 1,
             saldo: "", limite: "", fueraDelTotal: false } };
     },
     pinta: function (p, e) {
@@ -83,10 +83,10 @@
         '<div class="naipe tarjeta tono-' + d.color + '" data-k="naipe" style="width:100%;margin-top:12px;min-height:170px">' +
           '<span class="naipe__a"><span>' + P.ico(d.icon, 23) + '<b>' + esc(d.name.trim() || "Sin nombre") + '</b></span><span>' +
             esc(d.type) + '</span></span><span class="naipe__n" data-c style="--n:' + saldo.length + '">' + esc(saldo) + '</span></div>' +
-        P.panel(P.campo({ l: "Nombre", v: d.name, i: "cu-nombre", marca: "Viajes, ahorro…", max: 28 }) +
+        P.panel(P.campo({ l: "Nombre", v: d.name, i: "cu-nombre", marca: "Ej. viajes", max: 28 }) +
           (a ? "" : P.campoImporte("Cuánto hay ahora, €", d.saldo, "cu-saldo")), "panel--campo") +
         P.panel(P.desplegables([
-          { k: "tipo", l: "Tipo", v: d.type, a: "cu-tipo", ops: (TIPOS.indexOf(d.type) < 0 ? TIPOS.concat([d.type]) : TIPOS)
+          { k: "tipo", l: "Tipo", v: d.type, a: "cu-tipo", ops: (d.type && TIPOS.indexOf(d.type) < 0 ? TIPOS.concat([d.type]) : TIPOS)
               .map(function (t) { return { t: t, v: t, on: t === d.type }; }) },
           { k: "tope", l: "Tope de gasto al " + A.periodo(), toca: "cu-tope", v: d.limite ? A.textoImporte(d.limite) + " €" : "Sin tope" },
           { k: "tono", l: "Color", v: "Cambiar", html: tonos(d.color) }
@@ -97,7 +97,8 @@
               P.boton(a.archivada ? "Volver a usarla" : "Archivar", "cu-archiva", a.id, "cristal") +
               P.boton("Borrar", "cu-borra", a.id, "cristal boton--malo") + '</div>' +
               P.nota("Archivar la quita de en medio y no borra nada.") : ""),
-        pie: P.cta(a ? "Guardar" : "Crear cuenta", "cu-guarda", "", { apagado: !d.name.trim() }) };
+        pie: (d.name.trim() || d.type ? P.falta([!d.name.trim() && "el nombre", !d.type && "el tipo"].filter(Boolean)) : "") +
+          P.cta(a ? "Guardar" : "Crear cuenta", "cu-guarda", "", { apagado: !d.name.trim() || !d.type }) };
     }
   });
 
@@ -159,7 +160,7 @@
             esc(A.justo(est.saldo)) + '</div>' + P.raya(est.pct, est.nivel) + '<p class="sw__s" style="margin-top:10px">' +
             esc("Gastado " + A.justo(est.gastado) + " de " + A.justo(est.metido)) + '</p><div class="dos" style="margin-top:12px">' +
             P.boton("Meter más", "apa-mete") + P.boton("Sacar", "apa-saca") + '</div>', "panel--aire") + '</div>' : "") +
-        P.panel(P.campo({ l: "Nombre", v: d.name, i: "apa-nombre", marca: "Gasolina", max: 24 }), "panel--campo") +
+        P.panel(P.campo({ l: "Nombre", v: d.name, i: "apa-nombre", marca: "Ej. gasolina", max: 24 }), "panel--campo") +
         P.panel(P.desplegables([
           { k: "por", l: "Entra cada " + A.periodo(), toca: "apa-por", v: d.porCiclo ? A.textoImporte(d.porCiclo) + " €" : "Nada" },
           ap ? null : { k: "ini", l: "Metes ahora", toca: "apa-ini", v: (d.inicial || d.porCiclo) ? A.textoImporte(d.inicial || d.porCiclo) + " €" : "Nada" },
@@ -193,11 +194,11 @@
             '</div>' + P.raya(g.target > 0 ? g.saved / g.target * 100 : 0) + '<p class="sw__s" style="margin-top:10px">' +
             esc(g.saved >= g.target ? "Conseguida" : "Faltan " + A.justo(g.target - g.saved) + " de " + A.justo(g.target)) +
             '</p><div style="margin-top:12px">' + P.boton("Aportar", "me-aporta", "", "boton--cta") + '</div>', "panel--aire") + '</div>' : "") +
-        P.panel(P.campo({ l: "Nombre", v: d.name, i: "me-nombre", marca: "Colchón de emergencia", max: 32 }), "panel--campo") +
+        P.panel(P.campo({ l: "Nombre", v: d.name, i: "me-nombre", marca: "Ej. colchón de emergencia", max: 32 }), "panel--campo") +
         P.panel(P.desplegables([
-          { k: "t", l: "Quiero llegar a", toca: "me-n", dv: "target", v: d.target ? A.textoImporte(d.target) + " €" : "Elegir" },
-          { k: "s", l: "Ya tengo", toca: "me-n", dv: "saved", v: A.textoImporte(d.saved) + " €" },
-          { k: "m", l: "Aporto al mes", toca: "me-n", dv: "monthly", v: A.textoImporte(d.monthly) + " €" }
+          { k: "t", l: "Quiero llegar a", toca: "me-n", dv: "target", v: d.target ? A.textoImporte(d.target) + " €" : "" },
+          { k: "s", l: "Ya tengo", toca: "me-n", dv: "saved", v: d.saved ? A.textoImporte(d.saved) + " €" : "Nada" },
+          { k: "m", l: "Aporto al mes", toca: "me-n", dv: "monthly", v: d.monthly ? A.textoImporte(d.monthly) + " €" : "Nada" }
         ], null)),
         pie: P.cta(g ? "Guardar" : "Crear meta", "me-guarda", "", { apagado: !d.name.trim() || !(A.valorImporte(d.target) > 0) }) };
     }
@@ -228,7 +229,7 @@
     A.accion("cu-total", function () { y({ fueraDelTotal: !d().fueraDelTotal }); });
     A.accion("cu-guarda", function () {
       var x = d(), i = id();
-      if (!x.name.trim()) return;
+      if (!x.name.trim() || !x.type) return;
       var o = { name: x.name, type: x.type, icon: x.icon, color: x.color, fueraDelTotal: x.fueraDelTotal,
                 limite: A.valorImporte(x.limite) || "" };
       if (i) S.updateAccount(i, o); else { o.opening = A.valorImporte(x.saldo); S.addAccount(o); }

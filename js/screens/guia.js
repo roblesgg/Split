@@ -55,7 +55,7 @@
     return ["¿Dónde tienes el dinero?", "Una por cada sitio: el banco, la cartera, la hucha. Si no sabes cuánto hay, déjalo y lo corriges luego.",
       g.cuentas.map(function (c, i) {
         return '<div data-k="c' + i + '" data-nace="abre">' + P.panel('<div class="campos-2">' +
-          P.campo({ l: "Nombre", v: c.name, i: "gu-cuenta-" + i, marca: "Banco", max: 28 }) +
+          P.campo({ l: "Nombre", v: c.name, i: "gu-cuenta-" + i, marca: "Ej. banco", max: 28 }) +
           P.campoImporte("Hay ahora, €", c.saldo, "gu-saldo", String(i)) + '</div>', "panel--campo") + '</div>';
       }).join("") + P.enlace("Añadir otra cuenta", "gu-cuenta-mas")];
   }
@@ -74,7 +74,7 @@
           P.red("close", "Quitar " + x.nombre, "gu-cobro-quita", String(i)).replace(" cristal", "") + '</div>';
       }).join(""), "", "puestos") : "") +
       (t ? '<div data-k="nuevo" data-nace="abre" data-pliega><div>' +
-          P.panel(P.campo({ l: "Nombre", v: t.nombre, i: "gu-cobro-nombre", marca: "Nómina", max: 28 }) +
+          P.panel(P.campo({ l: "Nombre", v: t.nombre, i: "gu-cobro-nombre", marca: "Ej. nómina", max: 28 }) +
             (t.modo === "varia" ? "" : P.campoImporte(t.modo === "hora" ? "Te pagan la hora a, €" : "Cobras, €", t.modo === "hora" ? t.tarifa : t.importe, "gu-cobro-importe")), "panel--campo") +
           P.seg([["fijo", "Siempre igual"], ["hora", "Por horas"], ["varia", "Cambia"]], t.modo, "gu-cobro-modo", "modo") +
           P.seg([["mensual", "Cada mes"], ["semanal", "Cada semana"]], t.freq, "gu-cobro-freq", "freq", "seg--0") +

@@ -941,6 +941,22 @@ semana, un puente, una paga que se adelanta por Navidad— y dejan fuera el mes 
 viene. La comprobación está en los datos y no solo en el botón: una regla que
 vive en la pantalla se la salta el primero que llame por otro camino.
 
+### Lo nuevo nace en blanco
+
+Un programado nuevo **no trae nada elegido**: ni categoría, ni cuenta (salvo que solo
+haya una), ni día, ni cada cuánto. Lo que viene puesto parece elegido, y así se
+programan cosas en el sitio que no es. Cada línea dice «Elegir» en flojo, y encima del
+botón pone lo que falta. Los ejemplos de los campos empiezan por «Ej.» y van finos y
+casi transparentes, para que no se lean como algo ya escrito.
+
+Lo mismo en los demás formularios: un **límite** nace sin periodo ni qué gastos
+cuentan; una **cuenta**, sin tipo; y al **apuntar** no hay categoría puesta, ni en la
+app ni en la ventana del widget. Sí viene puesto lo que casi siempre es así y se ve de
+un vistazo: hoy, la hora y la cuenta desde la que apuntas.
+
+**Importe variable se ve siempre**, con un candado mientras «Avisarme antes» esté
+apagado. Escondido, nadie sabía que existía.
+
 ### Los avisos en el móvil
 
 Un programado puede avisar **el mismo día, uno o dos días antes o una semana

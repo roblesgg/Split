@@ -93,7 +93,7 @@
       if (!c || !d) return null;
       var hijas = S.hijasDe(c.id).length, u = S.categoryUsage(c.id);
       return { d: P.cab(d.parentId ? "Subcategoría" : "Categoría", P.enlace("Borrar", "ct-borra", c.id, "enlace--malo")) +
-        P.panel(P.campo({ l: "Nombre", v: d.name, i: "ct-nombre", max: 24, marca: "Comida" }), "panel--campo") +
+        P.panel(P.campo({ l: "Nombre", v: d.name, i: "ct-nombre", max: 24, marca: "Ej. comida" }), "panel--campo") +
         P.panel(P.desplegables([
           hijas ? null : { k: "madre", l: "Dentro de", v: d.parentId ? S.catById(d.parentId).name : "Ninguna", a: "ct-madre",
             ops: [{ t: "Ninguna", v: "", on: !d.parentId }].concat(S.categoriasMadre(c.kind).filter(function (x) {
@@ -313,7 +313,7 @@
     A.accion("ct-abre", function (id) { U.haptic("light"); A.cambia({ ab: e().ab === id ? null : id }); });
     A.accion("ct-nueva", function () {
       var k = e().k;
-      A.pideTexto({ titulo: "Nueva categoría", max: 24, marca: k === "in" ? "Clases" : "Mascotas" }, function (t) {
+      A.pideTexto({ titulo: "Nueva categoría", max: 24, marca: k === "in" ? "Ej. clases" : "Ej. mascotas" }, function (t) {
         var c = S.addCategory({ name: t, kind: k, color: S.state.categories.length * 5 % S.CAT_COLORS + 1 });
         A.cambia({ ab: c.id });
         U.toast(c.name + ", creada");

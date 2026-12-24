@@ -67,7 +67,8 @@ input, textarea {
   user-select: text;
 }
 
-input::placeholder, textarea::placeholder { color: var(--suave); opacity: 0.8; }
+/* Un ejemplo no puede parecer algo ya escrito: más fino y casi transparente. */
+input::placeholder, textarea::placeholder { color: var(--tinta); opacity: 0.34; font-weight: 400; }
 
 /* El cursor de escribir va en la tinta de la app y no en el azul del
    sistema, que es lo primero que delataba un control prestado. */
@@ -158,6 +159,9 @@ input:focus-visible, textarea:focus-visible { outline: none; }
   background: linear-gradient(var(--pared-lisa-0) 0%, var(--pared-lisa) 46%);
   pointer-events: none;
 }
+/* Con el aviso de lo que falta encima, lo de detrás se apaga antes. */
+.pie:has(> .falta) { background: linear-gradient(var(--pared-lisa-0) 0, var(--pared-lisa) 30px); }
+.pie > .falta { margin-top: 0; margin-bottom: 8px; font-size: 15px; }
 .pie > * { pointer-events: auto; max-width: 588px; margin-left: auto; margin-right: auto; }
 
 /* ============================================================
@@ -294,7 +298,7 @@ input:focus-visible, textarea:focus-visible { outline: none; }
   .pant__d { padding-top: calc(var(--sat) + 28px); padding-bottom: 48px; }
   .pant[data-barra="true"] .pant__d { padding-bottom: 48px; }
   .pant[data-ancha="true"] .pant__d { max-width: 1240px; }
-  .pie { background: none; }
+  .pie, .pie:has(> .falta) { background: none; }
 }
 
 /* Sin fondo propio, una lámina dejaría ver la de debajo mientras entra. */

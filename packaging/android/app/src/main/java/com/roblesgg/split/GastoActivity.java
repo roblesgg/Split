@@ -109,7 +109,8 @@ public class GastoActivity extends Activity {
     }
 
     private void elegir(JSONArray cats, String id) {
-        JSONObject k = cats.optJSONObject(0);
+        /* Sin categoría puesta, salvo que la traiga el widget: si no, parece elegida. */
+        JSONObject k = null;
         for (int i = 0; i < cats.length(); i++) {
             JSONObject x = cats.optJSONObject(i);
             if (x != null && x.optString("id").equals(id)) k = x;
@@ -321,7 +322,8 @@ public class GastoActivity extends Activity {
         for (int i = e.length() - 3; i > 0; i -= 3) m.insert(i, '.');
         cifra.setText(m + (coma >= 0 ? s.substring(coma) : "") + " €");
         cifra.setAlpha(txt.isEmpty() ? 0.42f : 1f);
-        boolean ok = cent() > 0;
+        boolean ok = cent() > 0 && !cat.isEmpty();
+        guardar.setText(cent() > 0 && cat.isEmpty() ? "Elige la categoría" : "Guardar en " + nombreCuenta);
         guardar.setEnabled(ok);
         guardar.setAlpha(ok ? 1f : 0.42f);
         for (int i = 0; i < fichas.getChildCount(); i++) {
@@ -337,7 +339,7 @@ public class GastoActivity extends Activity {
     private void toque(View v) { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }
 
     private void guardar() {
-        if (cerrando || cent() <= 0) return;
+        if (cerrando || cent() <= 0 || cat.isEmpty()) return;
         String id = ColaGastos.poner(this, cent(), cat, cuenta, "");
         if (id == null) { guardar.setText("No hay sitio en el móvil"); return; }
         guardar.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);

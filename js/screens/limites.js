@@ -53,7 +53,7 @@
       return { abierto: null, d: l
         ? { name: l.name, importe: A.importeDesde(l.importe), ambito: l.ambito, categoryIds: l.categoryIds.slice(),
             unidad: e.unidad, cada: e.cada, accountIds: e.accountIds }
-        : { name: "", importe: "", ambito: "todas", categoryIds: [], unidad: "mes", cada: 1, accountIds: p.cuenta ? [p.cuenta] : [] } };
+        : { name: "", importe: "", ambito: "", categoryIds: [], unidad: "", cada: 1, accountIds: p.cuenta ? [p.cuenta] : [] } };
     },
     pinta: function (p, e) {
       var d = e.d;
@@ -68,39 +68,41 @@
         cats.push(c);
         cats = cats.concat(S.hijasDe(c.id));
       });
-      var per = S.textoPeriodoLimite(d);
+      var per = d.unidad && S.textoPeriodoLimite(d);
       return { d:
         P.cab(p.id ? "Límite" : "Nuevo límite", p.id ? P.enlace("Borrar", "li-borra", p.id, "enlace--malo") : "") +
-        P.panel('<div class="campos-2">' + P.campo({ l: "Nombre", v: d.name, i: "li-nombre", max: 28, marca: "Gastos del mes" }) +
+        P.panel('<div class="campos-2">' + P.campo({ l: "Nombre", v: d.name, i: "li-nombre", max: 28, marca: "Ej. gastos del mes" }) +
           P.campoImporte("Tope, €", d.importe, "li-importe") + '</div>', "panel--campo") +
         P.cada(d.cada, d.unidad) +
         P.h2("Qué gastos cuentan") +
         P.seg([["todas", "Todos"], ["solo", "Solo estos"], ["salvo", "Menos estos"]], d.ambito, "li-ambito", "amb", "seg--0") +
-        (d.ambito === "todas" ? "" :
+        (!d.ambito || d.ambito === "todas" ? "" :
           '<div data-k="cats" data-nace="abre" data-pliega><div class="fichas" style="padding-top:12px">' +
             P.fichas(cats.map(function (c) {
               return { t: c.name, v: c.id, on: marcada(c), k: c.id };
             }), "li-cat") + '</div></div>') +
-        '<p class="nota" data-k="frase" data-c>' + esc(sobreQue(d) + ". Vuelve a cero " + per + ".") + '</p>' +
+        (!d.ambito || !d.unidad ? "" : '<p class="nota" data-k="frase" data-c>' + esc(sobreQue(d) + ". Vuelve a cero " + per + ".") + '</p>') +
         P.panel(P.desplegables([{ k: "cta", l: "Cuentas", a: "li-cta",
           v: d.accountIds.length ? junta(d.accountIds.map(S.nombreCuenta)) : "Todas",
           ops: [{ t: "Todas", v: "", on: !d.accountIds.length }].concat(S.cuentasVivas().map(function (a) {
             return { t: a.name, v: a.id, on: d.accountIds.indexOf(a.id) >= 0 };
           })) }], e.abierto), "", "ctas"),
-        pie: P.cta("Guardar límite", "li-guarda", "", { apagado: !vale(d) }) };
+        pie: P.falta(faltan(d)) + P.cta("Guardar límite", "li-guarda", "", { apagado: !vale(d) }) };
     }
   });
 
-  function vale(d) {
-    return !!d.name.trim() && A.valorImporte(d.importe) > 0 && (d.ambito !== "solo" || d.categoryIds.length > 0);
+  function faltan(d) {
+    return [!d.name.trim() && "el nombre", !(A.valorImporte(d.importe) > 0) && "el tope", !d.unidad && "cada cuánto",
+      !d.ambito ? "qué gastos cuentan" : d.ambito === "solo" && !d.categoryIds.length && "elegir alguna categoría"].filter(Boolean);
   }
+  function vale(d) { return !faltan(d).length; }
 
   function wire() {
     var d = function () { return A.actual().e.d; };
     var y = function (o) { Object.keys(o).forEach(function (k) { d()[k] = o[k]; }); U.haptic("light"); A.repinta(); };
     A.accion("limite", function (id, n) { A.abre("limite", { id: id }, n); });
     A.accion("limite-nuevo", function (v, n) { A.abre("limite", {}, n); });
-    A.entrada("li-nombre", function (v) { var a = vale(d()); d().name = v; if (a !== vale(d())) A.repinta(); });
+    A.entrada("li-nombre", function (v) { var a = !d().name.trim(); d().name = v; if (a !== !v.trim()) A.repinta(); });
     A.accion("li-importe", function () {
       A.pideImporte({ titulo: "Tope", valor: d().importe }, function (t) { d().importe = t; A.repinta(); });
     });

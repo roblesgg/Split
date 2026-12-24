@@ -22,6 +22,11 @@ adb shell appwidget grantbind --package $P --user 0 || true
 
 adb shell am start -W -n $P/.MainActivity; sleep 3; foto 01-arranque; sleep 5; conecta
 foto 02-guia
+# La bienvenida entera, a toques y en el WebView de verdad.
+web "(async()=>{const w=n=>new Promise(r=>setTimeout(r,n)),t=async(a,v)=>{const b=document.querySelector('.guia [data-a=\"gu-'+a+'\"]'+(v?'[data-v=\"'+v+'\"]':''));if(!b)throw Error('no veo '+a+' '+v);b.click();await w(500)};await t('sigue');await t('ficha','Ahorros');await t('sigue');await t('tecla','9');await t('sigue');await t('mes','cobro');await t('corte','25');await t('sigue');await t('sigue');return [...document.querySelectorAll('.guia__op')].map(x=>x.dataset.v).join()})()"
+sleep 1; foto 02a-guia-copia
+web "(async()=>{const w=n=>new Promise(r=>setTimeout(r,n)),t=async(a,v)=>{document.querySelector('.guia [data-a=\"gu-'+a+'\"]'+(v?'[data-v=\"'+v+'\"]':'')).click();await w(700)};await t('copia','no');await t('sigue');await t('sigue');const c=Store.state.accounts[0],r=[c.name,c.opening,Store.diaDeCorte(),document.querySelectorAll('.guia').length];return JSON.stringify(r)==='[\"Ahorros\",9,25,0]'?'BIENVENIDA BIEN':'BIENVENIDA MAL '+JSON.stringify(r)})()"
+foto 02b-guia-hecha
 web "Store.reset(); Store.setAjuste('avisoCopia',false); localStorage.getItem('split.state.v1').length"
 # El WebView tarda unos segundos en bajar los datos al disco.
 sleep 8; web "setTimeout(()=>location.reload(),200)"; sleep 7; conecta

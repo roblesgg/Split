@@ -27,9 +27,11 @@
 .aviso-g { margin-top: 12px; padding: 18px 22px; border-radius: 36px; display: block; width: 100%; text-align: left; }
 .aviso-g__a { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 600; }
 .aviso-g__a span:last-child { font-weight: 500; opacity: 0.92; white-space: nowrap; }
-.aviso-g__b { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
+.aviso-g__b { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
 .aviso-g__n { font-size: clamp(30px, 10vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -0.05em; white-space: nowrap; }
 .aviso-g .boton { min-height: 48px; border-radius: 24px; flex: none; }
+.aviso-g__c { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0 -10px; }
+.aviso-g__c .enlace { color: inherit; opacity: 0.92; }
 
 /* ---------- lo que cuenta el banco ---------- */
 

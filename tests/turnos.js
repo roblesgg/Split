@@ -139,6 +139,22 @@ module.exports = function () {
   h.deshacer();
   t.es("deshacer quita las dos", foto(), antes);
 
+  t.grupo("no he cobrado la extra");
+  limpio();
+  r = D.addRecurring({ kind: "in", note: "Nómina", amount: 1500, day: 22, freq: "mensual", confirmar: true,
+                       pagas: 14, categoryId: "nomina", accountId: "banco" });
+  D.runRecurring();
+  t.es("esperan la nómina y la extra", D.state.pendientes.length, 2);
+  antes = foto();
+  h = D.saltarTurno({ pendiente: D.state.pendientes.find(function (p) { return /extra/.test(p.note); }).id });
+  t.es("se quita solo la extra", D.state.pendientes.map(function (p) { return p.note; }), ["Nómina"]);
+  t.es("sin apuntar dinero", D.state.transactions.length, 0);
+  D.runRecurring();
+  t.es("y no vuelve al abrir la app", D.state.pendientes.length, 1);
+  t.es("el programado sigue en marcha", [r.active, D.ymd(D.nextDue(r))], [true, "2027-01-22"]);
+  h.deshacer();
+  t.es("deshacer la devuelve", foto(), antes);
+
   t.grupo("las letras se cuentan bien");
   limpio();
   r = luz({ note: "Coche", cuotas: 2 });

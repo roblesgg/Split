@@ -188,6 +188,21 @@ for (const motor of cual) {
   await p.locator('[data-a="hoja-dia"][data-v$="-15"]').tap(); await p.waitForTimeout(600);
   await p.locator('[data-a="pr-guarda"]').tap(); await p.waitForTimeout(700);
   es("y queda para ese día", await p.evaluate(() => { const r = Store.state.recurring.find((x) => x.note === "Luz"), h = new Date(), s = new Date(h.getFullYear(), h.getMonth() + 1, 15); return [r.day, r.freq, r.cada, r.confirmar, Store.ymd(Store.nextDue(r)) === Store.ymd(s)]; }), [15, "mensual", 1, true, true]);
+  /* Lo que no ha llegado se dice en la propia tarjeta. */
+  await p.evaluate(() => {
+    const h = new Date(); h.setDate(h.getDate() - 1);
+    Store.state.pendientes = [{ id: "no-ha-llegado", date: Store.ymd(h), time: "", kind: "in", note: "Paga extra", amount: 1200, categoryId: "nomina", accountId: Store.state.accounts[0].id, tags: [], attachments: [] }];
+    Store.save(); App.ve("programados"); App.repinta();
+  }); await p.waitForTimeout(800);
+  const no = p.locator('.aviso-g [data-a="turno-no"]'), movs = await p.evaluate(() => Store.state.transactions.length);
+  es("la tarjeta deja decir que no", [await no.innerText(), await ancho(p)], ["No lo he cobrado", true]);
+  await p.locator('.aviso-g [data-a="turno-luego"]').tap(); await p.waitForTimeout(700);
+  es("posponer enseña los plazos", await p.locator('[data-a="av-plazo"]').count(), 4);
+  await p.evaluate(() => App.vuelve()); await p.waitForTimeout(700);
+  await no.tap(); await p.waitForTimeout(900);
+  es("se quita sin apuntar nada", await p.evaluate((n) => [Store.pendientes().length, Store.state.transactions.length - n, document.querySelectorAll(".aviso-g").length], movs), [0, 0, 0]);
+  await p.getByText("Deshacer", { exact: true }).last().tap(); await p.waitForTimeout(800);
+  es("y se puede deshacer", [await p.evaluate(() => Store.pendientes().length), await no.count()], [1, 1]);
   await p.evaluate(() => App.abre("copia")); await p.waitForTimeout(500);
   const baja = p.waitForEvent("download", { timeout: 6000 }).then((d) => d.suggestedFilename(), () => null);
   await p.evaluate(() => App.guardarCopia());

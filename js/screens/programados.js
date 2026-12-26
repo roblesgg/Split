@@ -47,6 +47,8 @@
 
   function hecho(r) { return r.kind === "in" ? "Ya lo he cobrado" : r.kind === "transfer" ? "Ya está hecho" : "Ya lo he pagado"; }
 
+  function noHecho(t) { return t.kind === "in" ? "No lo he cobrado" : t.kind === "transfer" ? "No se ha hecho" : "No lo he pagado"; }
+
   /* ---------- lo que espera respuesta ---------- */
 
   function tarjetaPendiente(p) {
@@ -56,7 +58,9 @@
         (t.tarifa ? "Por horas" : "Por confirmar") + '</span></div>' +
       '<div class="aviso-g__b"><span class="aviso-g__n" data-c>' +
         (v > 0 ? (ui.oculto ? "" : "~") + esc(A.justo(v)) : "¿Cuánto?") + '</span>' +
-        P.boton("Confirmar", "aviso-pendiente", p.id, "boton--claro") + '</div></div>';
+        P.boton("Confirmar", "aviso-pendiente", p.id, "boton--claro") + '</div>' +
+      /* A la vista: escondido detrás de «Confirmar» nadie encuentra el no. */
+      '<div class="aviso-g__c">' + P.enlace(noHecho(t), "turno-no", p.id) + P.enlace("Posponer", "turno-luego", p.id) + '</div></div>';
   }
 
   A.pagina("programados", {
@@ -289,7 +293,7 @@
             { apagado: !(total > 0) }) + '</div>' +
         '<div class="dos" style="margin-top:10px">' +
           P.boton(e.posponer ? "No posponer" : "Posponer", "av-posponer", "", "cristal") +
-          P.boton("Esta vez no", "av-no", "", "cristal boton--malo") + '</div>' };
+          P.boton(t.pendiente && t.date <= S.ymd(hoy) ? noHecho(t) : "Esta vez no", "av-no", "", "cristal boton--malo") + '</div>' };
     }
   });
 
@@ -333,6 +337,11 @@
       var x = S.hacerTurno({ rec: id });
       if (!x) return;
       sincroniza(x, r.note + ", apuntado");
+    });
+    A.accion("turno-luego", function (id) { A.abre("aviso", { pendiente: id, posponer: true }); });
+    A.accion("turno-no", function (id) {
+      var t = S.turnoDe({ pendiente: id }), x = t && t.pendiente === id && S.saltarTurno({ pendiente: id });
+      if (x) sincroniza(x, t.note + ", quitado");
     });
     A.accion("turno-salta", function (id) {
       var r = S.state.recurring.find(function (x) { return x.id === id; }), cual = S.turnoDe({ rec: id });

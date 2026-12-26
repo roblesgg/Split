@@ -887,6 +887,10 @@ o descartarlo y que no vuelva a preguntar hasta el mes que viene.
 una semana. Y se puede aplazar **tantas veces como haga falta**, porque cada vez
 se pisa la fecha anterior.
 
+La tarjeta de Programados trae a la vista **«No lo he cobrado»** (o «No lo he
+pagado») y **«Posponer»**, sin pasar por «Confirmar»: nadie busca el no detrás del
+sí. Decir que no quita solo esa vez, se puede deshacer y no toca el programado.
+
 Aplazar **no toca la fecha del movimiento**: sigue siendo el día que tocaba
 cobrar, y el día que de verdad cobres lo dirás al confirmarlo. Aplazar es no
 responder todavía, no responder otra cosa.

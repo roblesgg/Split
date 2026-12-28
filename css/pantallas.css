@@ -208,3 +208,15 @@
 .donut__ley-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .donut__ley-pct { flex: none; font-size: 14.5px; color: var(--suave); }
 .donut__ley-valor { flex: none; font-weight: 600; min-width: 78px; text-align: right; }
+
+/* ---------- instalarla en el iPhone: dónde está el botón ---------- */
+
+.senala {
+  position: fixed; right: 14px; bottom: calc(var(--sab) + 10px); z-index: 5;
+  display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-radius: 24px;
+  background: var(--cta); color: var(--cta-t); font-size: 16px; font-weight: 700;
+  pointer-events: none; animation: senala 0.9s ease-in-out infinite alternate;
+}
+.sigue-aqui { margin: 12px 0 64px; }
+@keyframes senala { to { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .senala { animation: none; } }

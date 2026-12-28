@@ -105,6 +105,8 @@
     moon:     '<path d="M20 14.2A8.4 8.4 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z"/>',
     target:   '<circle cx="12" cy="12" r="8.3"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>',
     download: '<path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/>',
+    /* el cuadrado con la flecha del iPhone, para que se reconozca */
+    compartir:'<path d="M12 15V3.4"/><path d="m8 7.2 4-4 4 4"/><path d="M8.6 10H6v10.5h12V10h-2.6"/>',
     upload:   '<path d="M12 19.5v-11"/><path d="M7.5 13 12 8.5l4.5 4.5"/><path d="M4.5 4.5h15"/>',
     trash:    '<path d="M4.5 6.5h15"/><path d="M9.5 6.5V4.8A1.3 1.3 0 0 1 10.8 3.5h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/><path d="M6.5 6.5 7.4 20h9.2l.9-13.5"/>',
     edit:     '<path d="M4 20h4L19.2 8.8a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16Z"/>',

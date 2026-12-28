@@ -31,6 +31,16 @@
      guardado en una no se ve en la otra: que nadie empiece en la que no es. */
   if (hay && /^split-f3853\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) location.replace("https://split.dripdev.dev/");
 
+  /* En qué se ha abierto un iPhone o un iPad: el botón de compartir cambia de
+     sitio, y desde dentro de otra app no hay ninguno que sirva. */
+  var ipad = ios && !/iPhone|iPod/.test(navigator.userAgent);
+  function donde() {
+    var u = navigator.userAgent, v = +(u.match(/Version\/(\d+)/) || [])[1] || 0;
+    if (/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|Brave/.test(u)) return "otro";
+    if (/FBAN|FBAV|Instagram|GSA\/|Line\/|Twitter|LinkedInApp|musical_ly|TikTok|Snapchat|Pinterest/.test(u) || !/Safari\//.test(u)) return "dentro";
+    return ipad ? "ipad" : v >= 26 ? "safari" : "antiguo";
+  }
+
   function repinta() { if (window.App && window.App.actual && window.App.actual()) window.App.repinta(); }
 
   /* Chrome y Edge avisan de que se puede instalar; Safari no, se explica. */
@@ -76,7 +86,7 @@
   }
 
   window.Web = {
-    hay: hay, ios: ios, aqui: aqui, instalada: instalada, instalar: instalar, arranca: arranca,
+    hay: hay, ios: ios, aqui: aqui, instalada: instalada, instalar: instalar, donde: donde, arranca: arranca,
     sePuede: function () { return hay && !instalada() && (ios || !!pide); }
   };
 })();

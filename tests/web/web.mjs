@@ -104,6 +104,31 @@ for (const motor of cual) {
   es("saltarla no cambia nada", await p.evaluate(() => [Store.state.accounts[0].name, Store.diaDeCorte(), Store.ajuste("guiaAMedias")]), ["Principal", 1, false]);
   await p.ctx.close();
 
+  grupo(motor + ": instalarla, según dónde se abra");
+  const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ";
+  for (const [que, ua, primero, flecha] of [
+    ["Safari de ahora", "Version/27.0 Mobile/15E148 Safari/604.1", "Toca ··· y luego Compartir", 1],
+    ["Safari de antes", "Version/17.5 Mobile/15E148 Safari/604.1", "Toca Compartir", 0],
+    ["Chrome", "CriOS/150.0.0.0 Mobile/15E148 Safari/604.1", "Toca Compartir", 0],
+    ["dentro de Instagram", "Mobile/15E148 Instagram 400.0.0.0", "Copia la dirección", 0]]) {
+    p = await abre(nav, { ...iphone, userAgent: IPHONE + ua }, false);
+    es(que, [await p.locator('.pant[data-pag="instalar"] .fila__t').first().innerText(), await p.locator(".senala").count(), await ancho(p)], [primero, flecha, true]);
+    if (flecha) es("la flecha cae abajo a la derecha", await p.evaluate(() => { const r = document.querySelector(".senala").getBoundingClientRect(); return innerWidth - r.right < 30 && innerHeight - r.bottom < 40; }));
+    es("sin errores", p.fallos, []);
+    await p.ctx.close();
+  }
+  p = await abre(nav, { viewport: { width: 390, height: 844 }, hasTouch: true });
+  es("si el navegador no deja, no se ofrece", await p.locator('[data-a="in-ya"]').count(), 0);
+  const ofrece = () => p.evaluate(() => { const e = new Event("beforeinstallprompt"); window.pedidas = 0; e.prompt = () => { window.pedidas++; }; e.userChoice = Promise.resolve({ outcome: "accepted" }); dispatchEvent(e); });
+  await ofrece(); await p.waitForTimeout(600);
+  await p.locator('[data-a="in-ya"]').tap(); await p.waitForTimeout(700);
+  es("si deja, un botón y ya", [await p.evaluate(() => window.pedidas), await p.locator('[data-a="in-ya"]').count()], [1, 0]);
+  await ofrece(); await p.waitForTimeout(600);
+  await p.locator('[data-a="in-luego"]').tap(); await p.waitForTimeout(700);
+  es("«Ahora no» se recuerda", [await p.locator('[data-a="in-ya"]').count(), await p.evaluate(() => Store.ajuste("instalarLuego"))], [0, true]);
+  es("sin errores", p.fallos, []);
+  await p.ctx.close();
+
   grupo(motor + ": la bienvenida");
   p = await abre(nav, { viewport: { width: 390, height: 844 }, hasTouch: true }, false);
   const gu = async (a, v) => { await p.locator('.guia [data-a="gu-' + a + '"]' + (v ? '[data-v="' + v + '"]' : "")).tap(); await p.waitForTimeout(450); };

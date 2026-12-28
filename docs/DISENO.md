@@ -1154,6 +1154,12 @@ abrirla, y a las que están en la pantalla de inicio no se lo hace. Además, lo
 guardado en Safari y en la instalada son cosas distintas, así que hay que
 instalarla antes de apuntar nada. Quien siga en Safari lo tiene recordado en Inicio.
 
+No puede hacerlo un botón: Apple no lo permite, y el menú de compartir que sí puede
+abrir una página no trae «Añadir a pantalla de inicio». Así que se dice qué tocar
+según el navegador y la versión; con el Safari de ahora, además, una flecha señala
+los tres puntos. Desde dentro de otra app se copia la dirección para abrirla en Safari.
+En Chrome y Edge, móvil u ordenador, sí es un botón, y «Ahora no» se recuerda.
+
 **Los datos viven en cada navegador**, atados a la dirección de la web. Por eso la
 dirección no se puede cambiar una vez publicada: quien ya la use empezaría de cero.
 
